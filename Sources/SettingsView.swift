@@ -449,7 +449,7 @@ struct SettingsView: View {
         let xuQuay = vi.xuDonQuayThangNay ?? 0
         return VStack(alignment: .leading, spacing: 14) {
             // Xu tăng so với lần xem trước → xu bay chui vào rương + số đếm chạy (RuongXuDau, TaiKhoanUI.swift).
-            RuongXuDau(xu: xuApp + xuQuay, tieuDePhai: AnyView(topNhan(vi)), onInfo: { alertMessage = ("Xu tích luỹ", thongTinHang(vi)) }) {
+            RuongXuDau(xu: xuApp + xuQuay, tieuDePhai: AnyView(topNhan(vi)), onInfo: { alertMessage = (chu("Xu tích luỹ"), thongTinHang(vi)) }) {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.right.circle.fill").font(.system(size: 10, weight: .bold))
                     Text(NoiDung.text("ruongXuMoSau").replacingOccurrences(of: "{ngay}", with: "\(t.conLai)"))
@@ -771,7 +771,7 @@ struct SettingsView: View {
             avatarUrl = bustedUrl
             Prefs.avatarUrl = bustedUrl
         } else {
-            alertMessage = ("Lỗi", message ?? "")
+            alertMessage = (chu("Lỗi"), message ?? "")
         }
     }
 
@@ -784,7 +784,7 @@ struct SettingsView: View {
             Prefs.tenKhachHang = ten.isEmpty ? nil : ten
             tenHienThi = ten
         } else {
-            alertMessage = ("Lỗi", res.message ?? "")
+            alertMessage = (chu("Lỗi"), res.message ?? "")
         }
     }
 
@@ -793,7 +793,7 @@ struct SettingsView: View {
         if result.success {
             diaChiList = await APIClient.shared.getDiaChiList()
         } else {
-            alertMessage = ("Lỗi", result.message ?? "")
+            alertMessage = (chu("Lỗi"), result.message ?? "")
         }
     }
 
@@ -802,7 +802,7 @@ struct SettingsView: View {
         if result.success {
             diaChiList = await APIClient.shared.getDiaChiList()
         } else {
-            alertMessage = ("Lỗi", result.message ?? "")
+            alertMessage = (chu("Lỗi"), result.message ?? "")
         }
     }
 

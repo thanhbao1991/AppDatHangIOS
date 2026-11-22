@@ -137,7 +137,7 @@ struct LoginView: View {
                     .foregroundColor(Theme.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            primaryButton("Tiếp tục", disabled: loading || !isPhoneValid) { Task { await continuePhone() } }
+            primaryButton(chu("Tiếp tục"), disabled: loading || !isPhoneValid) { Task { await continuePhone() } }
             #endif
         }
     }
@@ -201,7 +201,7 @@ struct LoginView: View {
                     Image(systemName: showPassword ? "eye.slash" : "eye").foregroundColor(Theme.textMuted)
                 }
             }
-            primaryButton("Đăng nhập", disabled: loading || password.isEmpty) { Task { await submitPassword() } }
+            primaryButton(chu("Đăng nhập"), disabled: loading || password.isEmpty) { Task { await submitPassword() } }
             // Quên mật khẩu = đi lại đúng luồng OTP → đặt mật khẩu mới như lần đăng ký đầu. Backend
             // (KhachHangAuthService.CompletePhoneVerifiedLoginAsync) thấy SĐT đã có mật khẩu + gửi kèm
             // mật khẩu mới sau OTP đúng thì đặt lại và thu hồi mọi phiên cũ.
@@ -220,7 +220,7 @@ struct LoginView: View {
                     .focused($focusedField, equals: "otpCode")
                     .onChange(of: otpCode) { otpCode = String($0.filter(\.isNumber).prefix(6)) }
             }
-            primaryButton("Tiếp tục", disabled: loading || otpCode.trimmingCharacters(in: .whitespaces).isEmpty) {
+            primaryButton(chu("Tiếp tục"), disabled: loading || otpCode.trimmingCharacters(in: .whitespaces).isEmpty) {
                 Task { await continueOtpCode() }
             }
             Button(resendConLai > 0 ? "Gửi lại mã sau \(resendConLai)s" : "Gửi lại mã") { Task { await resendOtp() } }
@@ -258,7 +258,7 @@ struct LoginView: View {
                 }
                 .focused($focusedField, equals: "confirmPassword")
             }
-            primaryButton("Xác nhận", disabled: loading || newPassword.isEmpty || confirmPassword.isEmpty
+            primaryButton(chu("Xác nhận"), disabled: loading || newPassword.isEmpty || confirmPassword.isEmpty
                           || (laDangKy && tenGoi.trimmingCharacters(in: .whitespaces).isEmpty)) {
                 Task { await submitOtpPassword() }
             }

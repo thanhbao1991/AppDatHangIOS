@@ -165,7 +165,7 @@ struct MainTabView: View {
                     Image(systemName: "xmark.circle.fill").font(.system(size: 28)).foregroundColor(.white.opacity(0.9))
                         .padding(16)
                 }
-                .accessibilityLabel("Đóng")
+                .accessibilityLabel(chu("Đóng"))
             }
         }
         .onChange(of: selectedTab) { _ in

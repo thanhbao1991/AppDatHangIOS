@@ -241,7 +241,7 @@ struct UuDaiView: View {
                         .font(.system(size: 12, weight: .medium)).foregroundColor(Theme.textMuted)
                 }
                 Button {
-                    alertMessage = ("Hộp quà may mắn", NoiDung.hopQuaTaiTro)
+                    alertMessage = (chu("Hộp quà may mắn"), NoiDung.hopQuaTaiTro)
                 } label: {
                     Image(systemName: "info.circle")
                         .font(.system(size: 14))
@@ -396,7 +396,7 @@ struct UuDaiView: View {
         let res = await APIClient.shared.quayVongQuay()
         guard res.isSuccess, let data = res.data else {
             dangQuay = false
-            alertMessage = ("Chưa mở được", res.message ?? "")
+            alertMessage = (chu("Chưa mở được"), res.message ?? "")
             return
         }
         soLuotConLai = data.soLuotConLai
@@ -410,7 +410,7 @@ struct UuDaiView: View {
 
     /// Ngày 1–6: không báo gì (chủ quán 10/11: giữ như cũ, ô ngày tick là đủ); ngày 7: popup (có voucher cần đọc).
     private func hienKetQuaDiemDanh(ngay: Int, _ m: String) {
-        if ngay >= 7 { alertMessage = ("🎉 Bạn đã chinh phục 7 ngày điểm danh!", m) }
+        if ngay >= 7 { alertMessage = (chu("Hoàn thành 7 ngày điểm danh"), m) }
     }
 
     private func lamDiemDanh() async {
@@ -424,7 +424,7 @@ struct UuDaiView: View {
             // 10/11/2026: chúc mừng sau khi bấm — câu chữ từ server (ngày 7 kèm voucher "7 Ngày Chăm Chỉ").
             if let m = res.message, !m.isEmpty { hienKetQuaDiemDanh(ngay: res.data?.ngay ?? 0, m) }
         } else {
-            alertMessage = ("Chưa điểm danh được", res.message ?? "")
+            alertMessage = (chu("Chưa điểm danh được"), res.message ?? "")
         }
     }
 }

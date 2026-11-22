@@ -124,7 +124,7 @@ struct OrderStatusView: View {
                 // Icon huy chương sau mã đơn (26/10): đơn đặt qua app được tính hạng; bấm xem giải thích.
                 if item.tinhHang == true {
                     Button {
-                        alertMessage = ("Đơn được tính hạng",
+                        alertMessage = (chu("Đơn được tính hạng"),
                                         NoiDung.text("donTinhHangGiaiThich"))
                     } label: {
                         HStack(spacing: 3) {
@@ -274,14 +274,14 @@ struct OrderStatusView: View {
             }
             Spacer()
             if item.trangThai != .hoanTat && item.trangThai != .huy {
-                actionButton("☎ Hỗ trợ") { goiHotline() }
+                actionButton(chu("☎ Hỗ trợ")) { goiHotline() }
                     .disabled(hotlineQuan?.isEmpty != false)
             }
             // 21/11/2026 chủ quán: ẩn nút "⭐ Đánh giá" trên thẻ đơn.
             if item.trangThai != .hoanTat && item.trangThai != .huy && item.conLai > 0 {
-                actionButton("💳 Thanh toán", filled: true) { path.append(.thanhToan(hoaDonId: item.id)) }
+                actionButton(chu("💳 Thanh toán"), filled: true) { path.append(.thanhToan(hoaDonId: item.id)) }
             }
-            actionButton("Đặt lại", filled: true) { datLai(item) }
+            actionButton(chu("Đặt lại"), filled: true) { datLai(item) }
         }
     }
 

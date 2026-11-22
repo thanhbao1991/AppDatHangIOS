@@ -326,7 +326,7 @@ struct OrderDetailView: View {
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
                 DispatchQueue.main.async {
-                    alertMessage = ("Lưu ảnh", "Chưa có quyền lưu ảnh — vào Cài đặt > Đenn Coffee > Ảnh để cấp quyền.")
+                    alertMessage = (chu("Lưu ảnh"), chu("Chưa có quyền lưu ảnh — vào Cài đặt > Đenn Coffee > Ảnh để cấp quyền."))
                 }
                 return
             }
@@ -334,7 +334,7 @@ struct OrderDetailView: View {
                 PHAssetChangeRequest.creationRequestForAsset(from: qrImage)
             }) { success, _ in
                 DispatchQueue.main.async {
-                    alertMessage = ("Lưu ảnh", success ? "Đã lưu mã QR vào Ảnh." : "Lưu ảnh thất bại, vui lòng thử lại.")
+                    alertMessage = (chu("Lưu ảnh"), success ? chu("Đã lưu mã QR vào Ảnh.") : chu("Lưu ảnh thất bại, vui lòng thử lại."))
                 }
             }
         }
