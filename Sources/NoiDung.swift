@@ -71,7 +71,7 @@ enum NoiDung {
         "moiBanTongSeNhan": "Sẽ nhận",
         "moiBanTuSoBan": "từ {so} bạn",
         "moiBanDaNhan": "+{xu} Xu",
-        "moiBanNhapTieuDe": "SĐT người mời (nếu có)",
+        "moiBanNhapTieuDe": "SĐT người giới thiệu (nếu có)",
         "moiBanNhapGoiY": "Nhập số điện thoại người giới thiệu bạn",
         "moiBanNhapNut": "Xác nhận",
         "moiBanNguoiMoiCuaBan": "Người mời bạn: {ten}",

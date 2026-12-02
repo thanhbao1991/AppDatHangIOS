@@ -261,8 +261,8 @@ struct LoginView: View {
             }
             fieldBox(icon: "lock") {
                 Group {
-                    if showNewPassword { TextField(chu("Nhập lại mật khẩu mới"), text: $confirmPassword) }
-                    else { SecureField(chu("Nhập lại mật khẩu mới"), text: $confirmPassword) }
+                    if showNewPassword { TextField(chu("Nhập lại mật khẩu"), text: $confirmPassword) }
+                    else { SecureField(chu("Nhập lại mật khẩu"), text: $confirmPassword) }
                 }
                 .focused($focusedField, equals: "confirmPassword")
             }
