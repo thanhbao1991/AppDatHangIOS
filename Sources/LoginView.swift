@@ -249,13 +249,6 @@ struct LoginView: View {
                         .onChange(of: tenGoi) { if $0.count > 50 { tenGoi = String($0.prefix(50)) } }
                 }
             }
-            if laDangKy {
-                fieldBox(icon: "person.2") {
-                    TextField(NoiDung.text("moiBanNhapTieuDe"), text: $sdtNguoiMoi)
-                        .keyboardType(.phonePad)
-                        .focused($focusedField, equals: "sdtNguoiMoi")
-                }
-            }
             fieldBox(icon: "lock") {
                 Group {
                     if showNewPassword { TextField(chu("Mật khẩu mới"), text: $newPassword) }
@@ -272,6 +265,14 @@ struct LoginView: View {
                     else { SecureField(chu("Nhập lại mật khẩu mới"), text: $confirmPassword) }
                 }
                 .focused($focusedField, equals: "confirmPassword")
+            }
+            // 03/12/2026 (chủ quán): ô SĐT người mời xuống dưới cùng, ngay trên nút Xác nhận.
+            if laDangKy {
+                fieldBox(icon: "person.2") {
+                    TextField(NoiDung.text("moiBanNhapTieuDe"), text: $sdtNguoiMoi)
+                        .keyboardType(.phonePad)
+                        .focused($focusedField, equals: "sdtNguoiMoi")
+                }
             }
             primaryButton(chu("Xác nhận"), disabled: loading || newPassword.isEmpty || confirmPassword.isEmpty
                           || (laDangKy && tenGoi.trimmingCharacters(in: .whitespaces).isEmpty)) {
