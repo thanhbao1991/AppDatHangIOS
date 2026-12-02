@@ -386,7 +386,7 @@ struct LoginView: View {
             if laDangKy, !so.isEmpty {
                 // Ghi nhận người mời ngay sau khi tài khoản được tạo — báo kết quả rồi mới vào app.
                 let r = await APIClient.shared.nhapMoiBan(sdt: so)
-                ketQuaMoiBan = r.message ?? (r.isSuccess ? "Đã ghi nhận người mời." : "Chưa ghi nhận được người mời. Bạn có thể nhập lại ở mục Mời bạn trong 24 giờ.")
+                ketQuaMoiBan = r.message ?? (r.isSuccess ? "Đã ghi nhận người mời." : "Chưa ghi nhận được người mời.")
                 return
             }
             isLoggedIn = true
