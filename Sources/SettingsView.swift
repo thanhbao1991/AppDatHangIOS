@@ -192,7 +192,6 @@ struct SettingsView: View {
                     if vi.tongNo > 0 { congNoCard(vi) }
                 }
 
-                moiBanCard
                 thongTinCaNhanCard
                 ngaySinhCard
                 danhGiaCard
@@ -288,11 +287,14 @@ struct SettingsView: View {
         .tkThe(dem: 12)
     }
 
-    /// Mời bạn (02/12/2026): thẻ cam nổi bật cùng kiểu banner Nạp Xu → màn MoiBanView.
+    /// Mời bạn (02/12/2026): dòng cam nổi bật cùng kiểu "Nạp Xu", nằm trong thẻ Ví Xu (03/12) → màn MoiBanView.
     private var moiBanCard: some View {
         Button { showMoiBan = true } label: {
-            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTieuDe"), nhan: nil,
-                            phu: NoiDung.text("moiBanTheTaiKhoan"), nut: chu("Xem"), iconNut: "chevron.right")
+            // 03/12: cùng kiểu dòng "Nạp Xu  Có quà" — "Mời bạn bè  Có quà", nút "Mời".
+            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTheTieuDe"),
+                            nhan: NoiDung.text("moiBanTheNhan").isEmpty ? nil : NoiDung.text("moiBanTheNhan"),
+                            phu: NoiDung.text("moiBanTheTaiKhoan").isEmpty ? nil : NoiDung.text("moiBanTheTaiKhoan"),
+                            nut: chu("Mời"), iconNut: "person.badge.plus")
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -334,6 +336,9 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // 03/12/2026 (chủ quán "cho đồng bộ"): "Mời bạn bè  Có quà" nằm ngay dưới "Nạp Xu  Có quà", cùng thẻ Ví Xu.
+            moiBanCard
+                .padding(.top, 10)
         }
         .tkThe(dem: 14)
         .navigationDestination(isPresented: $showLichSuXu) { LichSuViView() }
