@@ -292,7 +292,7 @@ struct SettingsView: View {
     private var moiBanCard: some View {
         Button { showMoiBan = true } label: {
             BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTieuDe"), nhan: nil,
-                            phu: NoiDung.text("moiBanMaGhiChu"), nut: chu("Mời"), iconNut: "paperplane.fill")
+                            phu: NoiDung.text("moiBanTheTaiKhoan"), nut: chu("Xem"), iconNut: "chevron.right")
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

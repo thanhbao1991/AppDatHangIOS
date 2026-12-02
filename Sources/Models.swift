@@ -826,6 +826,7 @@ struct MoiBanCuaToi: Decodable {
     let nguoiMoiCuaToi: MoiBanDong?
     let banDaMoi: [MoiBanDong]
     let tongXuDaNhan: Double
+    let tongXuSeNhan: Double?    // 03/12 — server cũ không có
 }
 
 struct MoiBanDong: Decodable, Identifiable {

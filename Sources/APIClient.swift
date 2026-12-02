@@ -612,11 +612,6 @@ actor APIClient {
         return env.isSuccess ? env.data : nil
     }
 
-    func xemTruocMoiBan(sdt: String) async -> ApiEnvelope<String> {
-        let q = sdt.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? sdt
-        return await decode("/dat-hang/moi-ban/xem-truoc?sdt=\(q)")
-    }
-
     struct MoiBanNhapBody: Encodable { let soDienThoai: String }
     func nhapMoiBan(sdt: String) async -> ApiEnvelope<String> {
         await decode("/dat-hang/moi-ban/nhap", method: "POST", body: jsonBody(MoiBanNhapBody(soDienThoai: sdt)))

@@ -1,16 +1,11 @@
 import SwiftUI
 
 /// Mời bạn (02/12/2026, chủ quán: "thật tiện, thật minh bạch"). Mã mời = SĐT của khách (03/12: bỏ nút "Mời bạn ngay",
-/// chỉ người mời nhận quà, không giới hạn số bạn). Danh sách bạn đã mời + trạng thái từng người; tài khoản vừa đăng
-/// ký (≤24h) còn nhập được SĐT người mời ngay tại đây. Số Xu/điều kiện lấy từ server (cấu hình được), câu chữ NoiDung.
+/// chỉ người mời nhận quà, không giới hạn số bạn). Danh sách bạn đã mời + trạng thái từng người; SĐT người mời chỉ nhập
+/// lúc đăng ký (LoginView), không bổ sung ở đây. Số Xu/điều kiện lấy từ server (cấu hình được), câu chữ NoiDung.
 struct MoiBanView: View {
     @State private var data: MoiBanCuaToi?
     @State private var loading = true
-    @State private var sdtNhap = ""
-    @State private var tenXemTruoc: String?
-    @State private var loiNhap: String?
-    @State private var dangNhap = false
-    @State private var thongBao: String?
     @State private var daChep = false
 
     private static let linkTaiApp = "https://appdathang.denncoffee.com"
@@ -24,7 +19,6 @@ struct MoiBanView: View {
                     } else {
                         bannerCard(d)
                     }
-                    if d.duocNhapNguoiMoi { nhapNguoiMoiCard(d) }
                     if let nm = d.nguoiMoiCuaToi { nguoiMoiCuaToiCard(nm, d) }
                     danhSachCard(d)
                     theLeCard(d)
@@ -41,9 +35,6 @@ struct MoiBanView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await Task { await load() }.value }
-        .alert(thongBao ?? "", isPresented: Binding(get: { thongBao != nil }, set: { if !$0 { thongBao = nil } })) {
-            Button(chu("OK")) {}
-        }
     }
 
     // MARK: - Thẻ
@@ -80,44 +71,6 @@ struct MoiBanView: View {
         .tkThe()
     }
 
-    private func nhapNguoiMoiCard(_ d: MoiBanCuaToi) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TKTieuDe(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanNhapTieuDe"))
-            TextField(NoiDung.text("moiBanNhapGoiY"), text: $sdtNhap)
-                .keyboardType(.phonePad)
-                .tkONhap()
-                .onChange(of: sdtNhap) { moi in
-                    tenXemTruoc = nil; loiNhap = nil
-                    let so = moi.filter(\.isNumber)
-                    guard so.count == 10 else { return }
-                    Task {
-                        let r = await APIClient.shared.xemTruocMoiBan(sdt: so)
-                        guard so == sdtNhap.filter(\.isNumber) else { return }
-                        if r.isSuccess { tenXemTruoc = r.data } else { loiNhap = r.message }
-                    }
-                }
-            if let tenXemTruoc {
-                Label(dien(NoiDung.text("moiBanNguoiMoiCuaBan"), d, ten: tenXemTruoc), systemImage: "checkmark.seal.fill")
-                    .font(.system(size: 13, weight: .semibold)).foregroundColor(.green)
-            }
-            if let loiNhap {
-                Text(loiNhap).font(.system(size: 13)).foregroundColor(Theme.danger)
-            }
-            Button {
-                Task { await nhap() }
-            } label: {
-                Text(NoiDung.text("moiBanNhapNut"))
-                    .font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                    .frame(maxWidth: .infinity).padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(tenXemTruoc == nil ? Theme.textFaint : Theme.primary))
-            }
-            .buttonStyle(.plain)
-            .disabled(tenXemTruoc == nil || dangNhap)
-        }
-        .tkThe()
-    }
-
     private func nguoiMoiCuaToiCard(_ nm: MoiBanDong, _ d: MoiBanCuaToi) -> some View {
         HStack(spacing: 12) {
             TKIcon(ten: nm.trangThai == 1 ? "checkmark.circle.fill" : "hourglass", mau: nm.trangThai == 1 ? .green : .orange)
@@ -134,31 +87,40 @@ struct MoiBanView: View {
     }
 
     private func danhSachCard(_ d: MoiBanCuaToi) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TKTieuDe(icon: "person.3.fill", tieuDe: NoiDung.text("moiBanDanhSachTieuDe")) {
-                if d.tongXuDaNhan > 0 {
-                    Text("+\(SoDuCard.so(d.tongXuDaNhan)) Xu").font(.system(size: 14, weight: .bold)).foregroundColor(.green)
-                }
-            }
+        let daXong = d.banDaMoi.filter { $0.trangThai == 1 }.count
+        let dangCho = d.banDaMoi.count - daXong
+        return VStack(alignment: .leading, spacing: 8) {
+            TKTieuDe(icon: "person.3.fill", tieuDe: NoiDung.text("moiBanDanhSachTieuDe"))
             if d.banDaMoi.isEmpty {
                 Text(NoiDung.text("moiBanDanhSachTrong")).font(.system(size: 13)).foregroundColor(Theme.textMuted).padding(.vertical, 6)
             } else {
+                // Tổng phần thưởng: 2 cột số lớn — đã nhận | sẽ nhận.
+                HStack(spacing: 10) {
+                    tongO(NoiDung.text("moiBanTongDaNhan"), d.tongXuDaNhan, soBan: daXong, mau: .green)
+                    tongO(NoiDung.text("moiBanTongSeNhan"), d.tongXuSeNhan ?? 0, soBan: dangCho, mau: .orange)
+                }
+                .padding(.bottom, 4)
                 ForEach(Array(d.banDaMoi.enumerated()), id: \.offset) { i, b in
                     if i > 0 { TKKe() }
                     HStack(spacing: 12) {
-                        TKIcon(ten: "person.fill", mau: b.trangThai == 1 ? .green : Theme.textMuted)
+                        TKIcon(ten: b.trangThai == 1 ? "checkmark.circle.fill" : "hourglass", mau: b.trangThai == 1 ? .green : .orange)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(b.ten).font(.system(size: 15, weight: .semibold))
-                            Text(Self.ngay(b.ngayTao)).font(.system(size: 12)).foregroundColor(Theme.textFaint)
+                            Text(NoiDung.text(b.trangThai == 1 ? "moiBanDaXongDonDau" : "moiBanChoDonDau"))
+                                .font(.system(size: 12, weight: .semibold)).foregroundColor(b.trangThai == 1 ? .green : .orange)
+                            Text(NoiDung.text("moiBanNgayMoi").replacingOccurrences(of: "{ngay}", with: Self.ngay(b.ngayTao))).font(.system(size: 12)).foregroundColor(Theme.textFaint)
                             if let g = b.ghiChu, !g.isEmpty {
                                 Text(g).font(.system(size: 12)).foregroundColor(Theme.textMuted)
                             }
                         }
                         Spacer(minLength: 8)
-                        if b.trangThai == 1 && b.xu > 0 {
-                            Text(dien(NoiDung.text("moiBanDaNhan"), d, xu: b.xu)).font(.system(size: 14, weight: .bold)).foregroundColor(.green)
-                        } else if b.trangThai == 0 {
-                            Text(NoiDung.text("moiBanChoDonDau")).font(.system(size: 12, weight: .semibold)).foregroundColor(.orange)
+                        if b.xu > 0 {
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(dien(NoiDung.text("moiBanDaNhan"), d, xu: b.xu)).font(.system(size: 14, weight: .bold))
+                                    .foregroundColor(b.trangThai == 1 ? .green : Theme.textMuted)
+                                Text(NoiDung.text(b.trangThai == 1 ? "moiBanTongDaNhan" : "moiBanTongSeNhan"))
+                                    .font(.system(size: 11)).foregroundColor(Theme.textFaint)
+                            }
                         }
                     }
                     .padding(.vertical, 8)
@@ -166,6 +128,18 @@ struct MoiBanView: View {
             }
         }
         .tkThe()
+    }
+
+    private func tongO(_ nhan: String, _ xu: Double, soBan: Int, mau: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(nhan).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
+            Text("\(SoDuCard.so(xu)) Xu").font(.system(size: 22, weight: .heavy, design: .rounded)).monospacedDigit().foregroundColor(mau)
+            Text(NoiDung.text("moiBanTuSoBan").replacingOccurrences(of: "{so}", with: "\(soBan)"))
+                .font(.system(size: 12)).foregroundColor(Theme.textFaint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg))
     }
 
     private func theLeCard(_ d: MoiBanCuaToi) -> some View {
@@ -186,14 +160,6 @@ struct MoiBanView: View {
         loading = true
         if let d = await APIClient.shared.getMoiBan() { data = d }
         loading = false
-    }
-
-    private func nhap() async {
-        dangNhap = true
-        defer { dangNhap = false }
-        let r = await APIClient.shared.nhapMoiBan(sdt: sdtNhap.filter(\.isNumber))
-        thongBao = r.message ?? (r.isSuccess ? chu("Đã ghi nhận.") : chu("Không ghi nhận được, thử lại sau."))
-        if r.isSuccess { sdtNhap = ""; tenXemTruoc = nil; await load() }
     }
 
     /// Thay biến trong câu chữ server: {xuMoi} {xuBan} {sdt} {toiDa} {donToiThieu} {link} {xu} {ten}.
