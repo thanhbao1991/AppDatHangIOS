@@ -47,8 +47,10 @@ struct BangXepHangView: View {
                                 Text(chu("Chưa có ai trong bảng tháng này."))
                                     .foregroundColor(.secondary).padding(.vertical, 60)
                             } else {
-                                buc(bang.dong.filter { $0.viTri <= 3 })
-                                let conLai = bang.dong.filter { $0.viTri > 3 }
+                                // 03/12/2026: bục = 3 dòng ĐẦU theo thứ tự (không theo số hạng) — đồng Xu thì đồng
+                                // hạng (vd 1, 2, 2, 4) nên trước đây người đồng hạng thứ 2 bị mất khỏi bục lẫn danh sách.
+                                buc(Array(bang.dong.prefix(3)))
+                                let conLai = Array(bang.dong.dropFirst(3))
                                 if !conLai.isEmpty {
                                     VStack(spacing: 8) {
                                         ForEach(conLai) { d in dongView(d) }
@@ -135,11 +137,11 @@ struct BangXepHangView: View {
     // MARK: - Bục top 3 (2 · 1 · 3)
 
     private func buc(_ top: [BangXepHangDong]) -> some View {
-        let theoViTri = Dictionary(top.map { ($0.viTri, $0) }, uniquingKeysWith: { a, _ in a })
+        // Ô giữa = người đứng đầu, trái = thứ 2, phải = thứ 3 (theo thứ tự dòng, mỗi người giữ số hạng thật).
         return VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: 0) {
-                ForEach([2, 1, 3], id: \.self) { v in
-                    if let d = theoViTri[v] { cotBuc(d) } else { Color.clear.frame(maxWidth: .infinity) }
+                ForEach([1, 0, 2], id: \.self) { i in
+                    if i < top.count { cotBuc(top[i]) } else { Color.clear.frame(maxWidth: .infinity) }
                 }
             }
             // Bệ trắng dưới chân bục
