@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Mời bạn (02/12/2026, chủ quán: "thật tiện, thật minh bạch"). Mã mời = SĐT của khách; bấm "Mời bạn ngay" là mở
-/// bảng chia sẻ (Zalo/Messenger…) với tin soạn sẵn. Danh sách bạn đã mời + trạng thái từng người; tài khoản vừa đăng
+/// Mời bạn (02/12/2026, chủ quán: "thật tiện, thật minh bạch"). Mã mời = SĐT của khách (03/12: bỏ nút "Mời bạn ngay",
+/// chỉ người mời nhận quà, không giới hạn số bạn). Danh sách bạn đã mời + trạng thái từng người; tài khoản vừa đăng
 /// ký (≤24h) còn nhập được SĐT người mời ngay tại đây. Số Xu/điều kiện lấy từ server (cấu hình được), câu chữ NoiDung.
 struct MoiBanView: View {
     @State private var data: MoiBanCuaToi?
@@ -76,15 +76,6 @@ struct MoiBanView: View {
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg))
-
-            ShareLink(item: dien(NoiDung.text("moiBanTinChiaSe"), d)) {
-                Label(NoiDung.text("moiBanNutChiaSe"), systemImage: "paperplane.fill")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.primaryGradient))
-            }
         }
         .tkThe()
     }

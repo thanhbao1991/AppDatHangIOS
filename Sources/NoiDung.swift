@@ -50,13 +50,13 @@ enum NoiDung {
         "flashSaleTrong": "Chưa có món Flash Sale",
         // Mời bạn (02/12/2026) — giữ khớp NoiDungApp.cs; {xuMoi} {xuBan} {sdt} {toiDa} {donToiThieu} {link} {xu} {ten}
         "moiBanTieuDe": "Mời bạn",
-        "moiBanBanner": "Mời bạn bè dùng app\nCả 2 cùng nhận {xuMoi} Xu",
+        "moiBanBanner": "Giới thiệu bạn bè dùng app\nNhận {xuMoi} Xu cho mỗi người",
         "moiBanMaCuaBan": "Mã mời của bạn",
         "moiBanMaGhiChu": "Bạn bè nhập số này khi đăng ký app.",
         "moiBanNutChiaSe": "Mời bạn ngay",
-        "moiBanTinChiaSe": "Mình đang dùng app đặt món Đenn Coffee nè! Tải app tại {link} , lúc đăng ký nhập SĐT {sdt} của mình là cả 2 cùng được {xuBan} Xu nha 🎁",
-        "moiBanTheLeTieuDe": "Thể lệ",
-        "moiBanTheLe": "• Bạn bè đăng ký app, nhập SĐT của bạn ở ô \"SĐT người mời\".\n• Bạn bè xong đơn app đầu tiên: bạn +{xuMoi} Xu, bạn bè +{xuBan} Xu.\n• Tối đa {toiDa} người/tháng.",
+        "moiBanTinChiaSe": "Mình đang dùng app đặt món Đenn Coffee nè! Tải app tại {link} , lúc đăng ký nhập SĐT người mời {sdt} giúp mình nha 🎁",
+        "moiBanTheLeTieuDe": "Phần thưởng",
+        "moiBanTheLe": "Mỗi người bạn giới thiệu, sau khi hoàn thành đơn đầu tiên trên app, bạn nhận {xuMoi} Xu.\nKhông giới hạn số người — mời càng nhiều, nhận càng nhiều.",
         "moiBanDonToiThieu": "Đơn đầu tiên từ {donToiThieu}đ.",
         "moiBanDanhSachTieuDe": "Bạn bè đã mời",
         "moiBanDanhSachTrong": "Chưa có ai. Gửi lời mời cho bạn bè ngay nhé!",
@@ -67,8 +67,8 @@ enum NoiDung {
         "moiBanNhapGoiY": "Nhập số điện thoại người giới thiệu bạn",
         "moiBanNhapNut": "Xác nhận",
         "moiBanNguoiMoiCuaBan": "Người mời bạn: {ten}",
-        "moiBanQuaCuaBanCho": "Hoàn tất đơn đầu tiên trên app để nhận {xuBan} Xu",
-        "moiBanQuaCuaBanDaNhan": "Bạn đã nhận {xu} Xu quà chào mừng",
+        "moiBanQuaCuaBanCho": "Hoàn tất đơn đầu tiên trên app để người mời bạn nhận quà",
+        "moiBanQuaCuaBanDaNhan": "Người mời bạn đã nhận quà. Cảm ơn bạn!",
         "moiBanTamDung": "Chương trình Mời bạn đang tạm dừng.",
     ]
 
