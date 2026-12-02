@@ -22,6 +22,9 @@ struct LoginView: View {
     /// mới hỏi "Tên gọi" (2026-10-21), để app không hiện SĐT làm tên cho khách mới.
     @State private var laDangKy = false
     @State private var tenGoi = ""
+    /// Mời bạn (02/12/2026): SĐT người mời — chỉ hỏi khi đăng ký mới, bỏ trống được.
+    @State private var sdtNguoiMoi = ""
+    @State private var ketQuaMoiBan: String?
     @State private var loading = false
     @State private var error = ""
     @State private var resendConLai = 0
@@ -101,6 +104,11 @@ struct LoginView: View {
         }
         .onReceive(resendTimer) { _ in
             if resendConLai > 0 { resendConLai -= 1 }
+        }
+        .alert(chu("Mời bạn"), isPresented: Binding(get: { ketQuaMoiBan != nil }, set: { if !$0 { ketQuaMoiBan = nil } })) {
+            Button(chu("OK")) { isLoggedIn = true }
+        } message: {
+            Text(ketQuaMoiBan ?? "")
         }
         .sheet(isPresented: $showChinhSach) {
             NavigationStack {
@@ -241,6 +249,13 @@ struct LoginView: View {
                         .onChange(of: tenGoi) { if $0.count > 50 { tenGoi = String($0.prefix(50)) } }
                 }
             }
+            if laDangKy {
+                fieldBox(icon: "person.2") {
+                    TextField(NoiDung.text("moiBanNhapTieuDe"), text: $sdtNguoiMoi)
+                        .keyboardType(.phonePad)
+                        .focused($focusedField, equals: "sdtNguoiMoi")
+                }
+            }
             fieldBox(icon: "lock") {
                 Group {
                     if showNewPassword { TextField(chu("Mật khẩu mới"), text: $newPassword) }
@@ -367,6 +382,13 @@ struct LoginView: View {
         defer { loading = false }
         let result = await APIClient.shared.dangNhapMatKhau(soDienThoai: phone, matKhau: password)
         if result.isSuccess, result.data != nil {
+            let so = sdtNguoiMoi.filter(\.isNumber)
+            if laDangKy, !so.isEmpty {
+                // Ghi nhận người mời ngay sau khi tài khoản được tạo — báo kết quả rồi mới vào app.
+                let r = await APIClient.shared.nhapMoiBan(sdt: so)
+                ketQuaMoiBan = r.message ?? (r.isSuccess ? "Đã ghi nhận người mời." : "Chưa ghi nhận được người mời. Bạn có thể nhập lại ở mục Mời bạn trong 24 giờ.")
+                return
+            }
             isLoggedIn = true
         } else {
             error = result.message ?? "Đăng nhập thất bại."

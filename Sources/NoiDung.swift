@@ -48,6 +48,28 @@ enum NoiDung {
         "qrNhacNoiDung": "Giữ nguyên số tiền và nội dung chuyển khoản.",
         "napXuGiuNoiDung": "Giữ nguyên số tiền và nội dung \"{noiDung}\" để Xu được cộng tự động.",
         "flashSaleTrong": "Chưa có món Flash Sale",
+        // Mời bạn (02/12/2026) — giữ khớp NoiDungApp.cs; {xuMoi} {xuBan} {sdt} {toiDa} {donToiThieu} {link} {xu} {ten}
+        "moiBanTieuDe": "Mời bạn",
+        "moiBanBanner": "Mời bạn bè dùng app\nCả 2 cùng nhận {xuMoi} Xu",
+        "moiBanMaCuaBan": "Mã mời của bạn",
+        "moiBanMaGhiChu": "Là số điện thoại của bạn. Bạn bè nhập số này khi đăng ký app.",
+        "moiBanNutChiaSe": "Mời bạn ngay",
+        "moiBanTinChiaSe": "Mình đang dùng app đặt món Đenn Coffee nè! Tải app tại {link} , lúc đăng ký nhập SĐT {sdt} của mình là cả 2 cùng được {xuBan} Xu nha 🎁",
+        "moiBanTheLeTieuDe": "Thể lệ",
+        "moiBanTheLe": "1. Bạn bè tải app Đenn Coffee và đăng ký bằng số điện thoại chưa từng dùng app.\n2. Khi đăng ký (hoặc trong 24 giờ sau đó), bạn ấy nhập số điện thoại của bạn ở ô \"SĐT người mời\".\n3. Khi bạn ấy hoàn tất đơn đặt qua app đầu tiên, bạn nhận {xuMoi} Xu, bạn ấy nhận {xuBan} Xu, tự động vào ví.\n4. Mỗi tháng bạn nhận thưởng tối đa {toiDa} người bạn. Xu không hết hạn, chỉ dùng trên app.",
+        "moiBanDonToiThieu": "Đơn đầu tiên từ {donToiThieu}đ.",
+        "moiBanDanhSachTieuDe": "Bạn bè đã mời",
+        "moiBanDanhSachTrong": "Chưa có ai. Gửi lời mời cho bạn bè ngay nhé!",
+        "moiBanTongXu": "Đã nhận {xu} Xu từ Mời bạn",
+        "moiBanChoDonDau": "Chờ đơn đầu tiên",
+        "moiBanDaNhan": "+{xu} Xu",
+        "moiBanNhapTieuDe": "SĐT người mời (nếu có)",
+        "moiBanNhapGoiY": "Nhập số điện thoại người giới thiệu bạn",
+        "moiBanNhapNut": "Xác nhận",
+        "moiBanNguoiMoiCuaBan": "Người mời bạn: {ten}",
+        "moiBanQuaCuaBanCho": "Hoàn tất đơn đầu tiên trên app để nhận {xuBan} Xu",
+        "moiBanQuaCuaBanDaNhan": "Bạn đã nhận {xu} Xu quà chào mừng",
+        "moiBanTamDung": "Chương trình Mời bạn đang tạm dừng.",
     ]
 
     private static var daLuu: [String: String] =

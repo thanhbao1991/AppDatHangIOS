@@ -51,6 +51,7 @@ struct SettingsView: View {
 
     @State private var showLichSuXu = false
     @State private var showNapXu = false
+    @State private var showMoiBan = false
     @State private var showCongNoHienTai = false
     @State private var congNoTraNgay = false
 
@@ -191,6 +192,7 @@ struct SettingsView: View {
                     if vi.tongNo > 0 { congNoCard(vi) }
                 }
 
+                moiBanCard
                 thongTinCaNhanCard
                 ngaySinhCard
                 danhGiaCard
@@ -284,6 +286,17 @@ struct SettingsView: View {
             .buttonStyle(.plain)
         }
         .tkThe(dem: 12)
+    }
+
+    /// Mời bạn (02/12/2026): thẻ cam nổi bật cùng kiểu banner Nạp Xu → màn MoiBanView.
+    private var moiBanCard: some View {
+        Button { showMoiBan = true } label: {
+            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTieuDe"), nhan: nil,
+                            phu: NoiDung.text("moiBanMaGhiChu"), nut: chu("Mời"), iconNut: "paperplane.fill")
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .navigationDestination(isPresented: $showMoiBan) { MoiBanView() }
     }
 
     private func moDanhGia() {

@@ -812,3 +812,28 @@ struct DiemDanhInfo: Decodable {
 struct DiemDanhResult: Decodable { let ngay: Int; let thuong: Double }
 
 struct PushTokenRequest: Encodable { let apnsDeviceToken: String? }
+
+// MARK: - Mời bạn (02/12/2026) — GET /dat-hang/moi-ban. Số Xu/điều kiện do backend cấu hình, câu chữ ở NoiDung.
+
+struct MoiBanCuaToi: Decodable {
+    let bat: Bool
+    let xuNguoiMoi: Double
+    let xuNguoiDuocMoi: Double
+    let donToiThieu: Double
+    let toiDaMoiThang: Int
+    let sdtCuaToi: String
+    let duocNhapNguoiMoi: Bool
+    let nguoiMoiCuaToi: MoiBanDong?
+    let banDaMoi: [MoiBanDong]
+    let tongXuDaNhan: Double
+}
+
+struct MoiBanDong: Decodable, Identifiable {
+    var id: String { ten + ngayTao }
+    let ten: String
+    let ngayTao: String          // giờ VN, không có Z
+    let trangThai: Int           // 0 chờ đơn đầu tiên, 1 đã thưởng
+    let xu: Double
+    let ngayXuLy: String?
+    let ghiChu: String?
+}

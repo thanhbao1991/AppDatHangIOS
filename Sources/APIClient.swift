@@ -606,6 +606,22 @@ actor APIClient {
         return env.isSuccess ? env.data : nil
     }
 
+    // MARK: Mời bạn (02/12/2026) — SĐT người mời là mã mời, chỉ tài khoản app mới đăng ký nhập được.
+    func getMoiBan() async -> MoiBanCuaToi? {
+        let env: ApiEnvelope<MoiBanCuaToi> = await decode("/dat-hang/moi-ban")
+        return env.isSuccess ? env.data : nil
+    }
+
+    func xemTruocMoiBan(sdt: String) async -> ApiEnvelope<String> {
+        let q = sdt.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? sdt
+        return await decode("/dat-hang/moi-ban/xem-truoc?sdt=\(q)")
+    }
+
+    struct MoiBanNhapBody: Encodable { let soDienThoai: String }
+    func nhapMoiBan(sdt: String) async -> ApiEnvelope<String> {
+        await decode("/dat-hang/moi-ban/nhap", method: "POST", body: jsonBody(MoiBanNhapBody(soDienThoai: sdt)))
+    }
+
     func getVi() async -> KhachHangVi? {
         let env: ApiEnvelope<KhachHangVi> = await decode("/dat-hang/vi")
         return env.isSuccess ? env.data : nil
