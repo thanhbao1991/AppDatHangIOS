@@ -234,8 +234,24 @@ struct BangXepHangView: View {
 
     /// Nhãn giải thưởng (03/12/2026, chủ quán: "chưa sang trọng") — kiểu đen-vàng: nền xanh đen sâu, chữ + hộp quà dát
     /// vàng kim, viền kim loại theo hạng (1 vàng, 2 bạc, 3 đồng, còn lại vàng), ánh sáng mép trên + vệt sáng lướt qua.
+    /// 03/12 (chủ quán): chỉ Top 1–3 dùng nhãn bóng đen-vàng; hạng 4 trở đi giữ nhãn xanh đậm phẳng như cũ.
+    @ViewBuilder
     private func nhanQua(_ xu: Double, viTri: Int, laMot: Bool) -> some View {
-        NhanQuaSangTrong(chu: "+\(formatXu(xu))", vien: Self.vienKimLoai(viTri), laMot: laMot)
+        if viTri <= 3 {
+            NhanQuaSangTrong(chu: "+\(formatXu(xu))", vien: Self.vienKimLoai(viTri), laMot: laMot)
+        } else {
+            HStack(spacing: 4) {
+                Image(systemName: "gift.fill").font(.system(size: 11, weight: .bold))
+                Text("+\(formatXu(xu))")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .foregroundColor(.white)
+            .padding(.horizontal, 9).padding(.vertical, 6)
+            .background(Capsule().fill(Self.xanhDam))
+            .overlay(Capsule().stroke(Color(red: 1.0, green: 0.80, blue: 0.35), lineWidth: 1.5))
+            .shadow(color: Self.xanhDam.opacity(0.3), radius: 4, y: 2)
+        }
     }
 
     static func vienKimLoai(_ viTri: Int) -> [Color] {
@@ -362,6 +378,10 @@ struct DemNguocChotSo: View {
                     .foregroundColor(Self.vang1)
                 }
                 HStack(alignment: .top, spacing: 4) {
+                    // 03/12: đồng hồ cát đứng trước ô Ngày (bỏ dòng tiêu đề)
+                    Image(systemName: "hourglass").font(.system(size: 22, weight: .heavy))
+                        .foregroundStyle(LinearGradient(colors: [Self.vang1, Self.vang2], startPoint: .top, endPoint: .bottom))
+                        .frame(height: 52).padding(.trailing, 2)
                     o(con / 86_400, 0)
                     haiCham
                     o(con % 86_400 / 3_600, 1)
