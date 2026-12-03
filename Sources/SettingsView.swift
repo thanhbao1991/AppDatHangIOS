@@ -301,13 +301,13 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showMoiBan) { MoiBanView() }
     }
 
-    /// Thẻ cam "Bảng xếp hạng": trong top 10 nhãn "Top N", ngoài top nhãn bxhTheNhan ("Có quà").
+    /// Thẻ cam "Bảng xếp hạng": nhãn LUÔN là bxhTheNhan ("+50.000 Xu" = giải Top 1, backend dựng) — 03/12 chủ quán:
+    /// "luôn để 50k để phấn đấu", bỏ "Top N" (vị trí vẫn hiện ở nhãn Top trên thẻ Rương Xu).
     private func bangXepHangBanner(_ vi: KhachHangVi) -> some View {
-        let viTri = (vi.topShipper ?? vi.topKhach)?.viTri
         let nhanMacDinh = NoiDung.text("bxhTheNhan")
         return Button { moBangXepHang = true } label: {
             BannerCamNoiBat(icon: "trophy.fill", tieuDe: NoiDung.text("bxhTheTieuDe"),
-                            nhan: viTri.flatMap { $0 <= 10 ? "Top \($0)" : nil } ?? (nhanMacDinh.isEmpty ? nil : nhanMacDinh),
+                            nhan: nhanMacDinh.isEmpty ? nil : nhanMacDinh,
                             phu: NoiDung.text("bxhThePhu").isEmpty ? nil : NoiDung.text("bxhThePhu"),
                             nut: NoiDung.text("bxhTheNut"), iconNut: "chart.bar.fill")
                 .contentShape(Rectangle())
