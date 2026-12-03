@@ -76,8 +76,8 @@ enum NoiDung {
         "moiBanNhapGoiY": "Nhập số điện thoại người giới thiệu bạn",
         "moiBanNhapNut": "Xác nhận",
         "moiBanNguoiMoiCuaBan": "Người mời bạn: {ten}",
-        "moiBanQuaCuaBanCho": "Hoàn tất đơn đầu tiên trên app để người mời bạn nhận quà",
-        "moiBanQuaCuaBanDaNhan": "Người mời bạn đã nhận quà. Cảm ơn bạn!",
+        "moiBanQuaCuaBanCho": "Hoàn tất đơn đầu tiên trên app để cả hai nhận quà: bạn {xuBan} Xu, người mời {xuMoi} Xu",
+        "moiBanQuaCuaBanDaNhan": "Bạn đã nhận {xu} Xu, người mời bạn cũng đã nhận quà. Cảm ơn bạn!",
         "moiBanTamDung": "Chương trình Mời bạn đang tạm dừng.",
     ]
 
