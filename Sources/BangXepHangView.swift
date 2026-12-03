@@ -11,6 +11,8 @@ struct BangXepHang: Decodable {
     let xuCuaBan: Double?
     let conLaiDeVuot: Double
     let lyDo: String?
+    /// 03/12/2026: "Chốt sổ 23:59 ngày 31/12 · còn 28 ngày" — backend dựng sẵn; nil/rỗng = ẩn (backend cũ không có).
+    let chotSo: String?
 }
 
 struct BangXepHangDong: Decodable, Identifiable {
@@ -43,6 +45,7 @@ struct BangXepHangView: View {
                 if let bang {
                     ScrollView {
                         VStack(spacing: 18) {
+                            if let c = bang.chotSo, !c.isEmpty { chotSoView(c) }
                             if bang.dong.isEmpty {
                                 Text(chu("Chưa có ai trong bảng tháng này."))
                                     .foregroundColor(.secondary).padding(.vertical, 60)
@@ -85,6 +88,18 @@ struct BangXepHangView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(chu("Xong")) { dismiss() } } }
         }
         .task { await tai() }
+    }
+
+    /// Nhãn chốt sổ trên đầu bảng: viên thuốc xanh đậm chữ trắng, icon đồng hồ — cùng tông nhãn "+Xu".
+    private func chotSoView(_ c: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "clock.fill").font(.system(size: 13, weight: .bold))
+            Text(c).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundColor(.white)
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(Capsule().fill(Self.xanhDam))
+        .frame(maxWidth: .infinity)
     }
 
     private func tai() async {
