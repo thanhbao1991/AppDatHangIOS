@@ -203,22 +203,23 @@ struct BangXepHangView: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.top, 6).padding(.horizontal, 4).padding(.bottom, 16)
-            // Khối bục 3D: mặt trên sáng, thân chuyển đậm, số lớn trắng; giải thưởng là nhãn xanh đậm vắt qua mép trên
-            VStack(spacing: 2) {
+            // Khối bục 3D. 03/12/2026 (chủ quán): bỏ số 1/2/3 — giá trị giải nằm giữa thân bục (hộp quà + số Xu lớn).
+            VStack(spacing: 1) {
                 if d.thuongXu > 0 {
-                    nhanQua(d.thuongXu, viTri: d.viTri, laMot: laMot)
-                        .padding(.top, -14)
-                } else {
-                    Color.clear.frame(height: 4)
+                    Image(systemName: "gift.fill").font(.system(size: laMot ? 18 : 14, weight: .bold))
+                        .foregroundColor(.white.opacity(0.95))
+                    Text("+" + formatSo(d.thuongXu))
+                        .font(.system(size: laMot ? 24 : 19, weight: .black, design: .rounded)).monospacedDigit()
+                        .foregroundColor(.white)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(chu("Xu")).font(.system(size: laMot ? 13 : 11, weight: .heavy)).foregroundColor(.white.opacity(0.9))
                 }
-                Text("\(d.viTri)")
-                    .font(.system(size: laMot ? 44 : 34, weight: .black, design: .rounded))
-                    .foregroundColor(.white)
-                    .shadow(color: dam.opacity(0.8), radius: 1, y: 2)
             }
+            .shadow(color: dam.opacity(0.9), radius: 0.5, y: 1.5)
+            .padding(.top, laMot ? 22 : 14)
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity, alignment: .top)
-            .frame(height: laMot ? 124 : (d.viTri == 2 ? 96 : 80), alignment: .top)
+            .frame(height: laMot ? 120 : (d.viTri == 2 ? 96 : 84), alignment: .top)
             .background(
                 ZStack(alignment: .top) {
                     LinearGradient(colors: [sang, dam], startPoint: .top, endPoint: .bottom)
@@ -226,40 +227,33 @@ struct BangXepHangView: View {
                     LinearGradient(colors: [.white.opacity(0.7), sang.opacity(0.2)], startPoint: .top, endPoint: .bottom)
                         .frame(height: 10)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous)) // chỉ cắt nền — nhãn quà được tràn mép trên
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             )
         }
         .frame(maxWidth: .infinity)
     }
 
-    /// Nhãn giải thưởng (03/12/2026, chủ quán: "chưa sang trọng") — kiểu đen-vàng: nền xanh đen sâu, chữ + hộp quà dát
-    /// vàng kim, viền kim loại theo hạng (1 vàng, 2 bạc, 3 đồng, còn lại vàng), ánh sáng mép trên + vệt sáng lướt qua.
-    /// 03/12 (chủ quán): chỉ Top 1–3 dùng nhãn bóng đen-vàng; hạng 4 trở đi giữ nhãn xanh đậm phẳng như cũ.
-    @ViewBuilder
-    private func nhanQua(_ xu: Double, viTri: Int, laMot: Bool) -> some View {
-        if viTri <= 3 {
-            NhanQuaSangTrong(chu: "+\(formatXu(xu))", vien: Self.vienKimLoai(viTri), laMot: laMot)
-        } else {
-            HStack(spacing: 4) {
-                Image(systemName: "gift.fill").font(.system(size: 11, weight: .bold))
-                Text("+\(formatXu(xu))")
-                    .font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.6)
-            }
-            .foregroundColor(.white)
-            .padding(.horizontal, 9).padding(.vertical, 6)
-            .background(Capsule().fill(Self.xanhDam))
-            .overlay(Capsule().stroke(Color(red: 1.0, green: 0.80, blue: 0.35), lineWidth: 1.5))
-            .shadow(color: Self.xanhDam.opacity(0.3), radius: 4, y: 2)
+    /// Nhãn giải thưởng hàng 4–10: viên xanh đậm viền vàng. 03/12/2026: cỡ chữ CỐ ĐỊNH + rộng tối thiểu bằng nhau — trước
+    /// đây minimumScaleFactor làm chữ co theo độ dài tên (hàng tên ngắn thì nhãn to hơn hàng khác).
+    private func nhanQua(_ xu: Double) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "gift.fill").font(.system(size: 11, weight: .bold))
+            Text("+\(formatXu(xu))")
+                .font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit()
+                .lineLimit(1)
         }
+        .foregroundColor(.white)
+        .fixedSize()
+        .frame(minWidth: 108)
+        .padding(.horizontal, 9).padding(.vertical, 6)
+        .background(Capsule().fill(Self.xanhDam))
+        .overlay(Capsule().stroke(Color(red: 1.0, green: 0.80, blue: 0.35), lineWidth: 1.5))
+        .shadow(color: Self.xanhDam.opacity(0.3), radius: 4, y: 2)
     }
 
-    static func vienKimLoai(_ viTri: Int) -> [Color] {
-        switch viTri {
-        case 2: return [Color(red: 0.97, green: 0.98, blue: 1.0), Color(red: 0.62, green: 0.66, blue: 0.74), Color(red: 0.90, green: 0.92, blue: 0.96)]
-        case 3: return [Color(red: 1.0, green: 0.85, blue: 0.70), Color(red: 0.70, green: 0.42, blue: 0.22), Color(red: 0.95, green: 0.70, blue: 0.50)]
-        default: return [Color(red: 1.0, green: 0.93, blue: 0.62), Color(red: 0.80, green: 0.56, blue: 0.12), Color(red: 1.0, green: 0.84, blue: 0.40)]
-        }
+    private func formatSo(_ v: Double) -> String {
+        let f = NumberFormatter(); f.numberStyle = .decimal; f.groupingSeparator = "."; f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: v)) ?? "\(Int(v))"
     }
 
     @ViewBuilder
@@ -306,7 +300,7 @@ struct BangXepHangView: View {
             }
             Spacer()
             if coQua {
-                nhanQua(d.thuongXu, viTri: d.viTri, laMot: false)
+                nhanQua(d.thuongXu).layoutPriority(1)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -428,56 +422,3 @@ struct DemNguocChotSo: View {
     }
 }
 
-/// Nhãn "+50.000 Xu" kiểu đen-vàng sang trọng (03/12/2026) — dùng cho bục top 3 và hàng 4–10.
-struct NhanQuaSangTrong: View {
-    let chu: String
-    let vien: [Color]
-    let laMot: Bool
-
-    private static let nen1 = Color(red: 0.16, green: 0.19, blue: 0.32)
-    private static let nen2 = Color(red: 0.05, green: 0.07, blue: 0.14)
-    private static let vang = LinearGradient(colors: [Color(red: 1.0, green: 0.95, blue: 0.70), Color(red: 0.98, green: 0.80, blue: 0.33),
-                                                      Color(red: 0.85, green: 0.60, blue: 0.15)], startPoint: .top, endPoint: .bottom)
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "gift.fill").font(.system(size: laMot ? 13 : 11, weight: .bold))
-                .foregroundStyle(Self.vang)
-            Text(chu)
-                .font(.system(size: laMot ? 16 : 13, weight: .black, design: .rounded)).monospacedDigit()
-                .foregroundStyle(Self.vang)
-                .lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .padding(.horizontal, laMot ? 13 : 10).padding(.vertical, laMot ? 7 : 6)
-        .background(
-            ZStack {
-                Capsule().fill(LinearGradient(colors: [Self.nen1, Self.nen2], startPoint: .top, endPoint: .bottom))
-                // ánh sáng mép trên như mặt men bóng
-                Capsule().inset(by: 2)
-                    .stroke(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center), lineWidth: 1)
-                VetSang().clipShape(Capsule())
-            }
-        )
-        .overlay(Capsule().strokeBorder(LinearGradient(colors: vien, startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        lineWidth: laMot ? 2 : 1.5))
-        .shadow(color: vien[1].opacity(0.45), radius: 6, y: 3)
-    }
-}
-
-/// Vệt sáng chéo lướt qua nhãn mỗi 3 giây.
-private struct VetSang: View {
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.0)
-            let p = min(t / 0.9, 1) // lướt trong 0,9s đầu chu kỳ
-            GeometryReader { g in
-                LinearGradient(colors: [.clear, .white.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: g.size.width * 0.35)
-                    .rotationEffect(.degrees(20))
-                    .offset(x: -g.size.width * 0.5 + p * g.size.width * 1.6)
-                    .opacity(p < 1 ? 1 : 0)
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
