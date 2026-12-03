@@ -6,6 +6,7 @@ import SwiftUI
 struct MoiBanView: View {
     @State private var data: MoiBanCuaToi?
     @State private var loading = true
+    @State private var nhay = false
 
     private static let linkTaiApp = "https://appdathang.denncoffee.com"
 
@@ -41,9 +42,19 @@ struct MoiBanView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 TKIcon(ten: "gift.fill", mau: .orange, co: 44)
-                Text(dien(NoiDung.text("moiBanBanner"), d))
-                    .font(.system(size: 17, weight: .bold))
-                    .fixedSize(horizontal: false, vertical: true)
+                // Số Xu to, nhấp nháy nhẹ (03/12, chủ quán) + câu phụ.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(dien(NoiDung.text("moiBanBanner"), d))
+                        .font(.system(size: 32, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundColor(.orange)
+                        .scaleEffect(nhay ? 1.08 : 1, anchor: .leading)
+                        .opacity(nhay ? 1 : 0.7)
+                        .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: nhay)
+                        .onAppear { nhay = true }
+                    Text(NoiDung.text("moiBanBannerPhu"))
+                        .font(.system(size: 15, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(NoiDung.text("moiBanMaCuaBan")).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)

@@ -50,7 +50,8 @@ enum NoiDung {
         "flashSaleTrong": "Chưa có món Flash Sale",
         // Mời bạn (02/12/2026) — giữ khớp NoiDungApp.cs; {xuMoi} {xuBan} {sdt} {toiDa} {donToiThieu} {link} {xu} {ten}
         "moiBanTieuDe": "Mời bạn",
-        "moiBanBanner": "Giới thiệu bạn bè dùng app\nNhận {xuMoi} Xu cho mỗi người bạn mời",
+        "moiBanBanner": "{xuMoi} Xu",
+        "moiBanBannerPhu": "Cho mỗi người bạn mời thành công!",
         "moiBanMaCuaBan": "Mã mời của bạn",
         "moiBanMaGhiChu": "Bạn bè nhập số này khi đăng ký app.",
         "moiBanNutChiaSe": "Mời bạn ngay",
