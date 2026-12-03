@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Mời bạn (02/12/2026, chủ quán: "thật tiện, thật minh bạch"). Mã mời = SĐT của khách (03/12: bỏ nút "Mời bạn ngay",
 /// chỉ người mời nhận quà, không giới hạn số bạn). Danh sách bạn đã mời + trạng thái từng người; SĐT người mời chỉ nhập
@@ -7,6 +8,15 @@ struct MoiBanView: View {
     @State private var data: MoiBanCuaToi?
     @State private var loading = true
     @State private var nhay = false
+    @State private var daChep = false
+
+    // Cùng bộ màu màn Nạp Xu / Bảng xếp hạng (03/12/2026, chủ quán "làm lại cho đồng bộ").
+    private static let xanh1 = Color(red: 0.16, green: 0.27, blue: 0.52)
+    private static let xanh2 = Color(red: 0.08, green: 0.13, blue: 0.28)
+    private static let vang1 = Color(red: 1.0, green: 0.90, blue: 0.55)
+    private static let vang2 = Color(red: 0.96, green: 0.68, blue: 0.16)
+    private static let nau = Color(red: 0.45, green: 0.27, blue: 0.02)
+    private static var vang: LinearGradient { LinearGradient(colors: [vang1, vang2], startPoint: .top, endPoint: .bottom) }
 
     private static let linkTaiApp = "https://appdathang.denncoffee.com"
 
@@ -18,6 +28,8 @@ struct MoiBanView: View {
                         Text(NoiDung.text("moiBanTamDung")).font(.system(size: 14)).foregroundColor(Theme.textMuted).tkThe()
                     } else {
                         bannerCard(d)
+                        maMoiCard(d)
+                        huongDan(d)
                     }
                     if let nm = d.nguoiMoiCuaToi { nguoiMoiCuaToiCard(nm, d) }
                     danhSachCard(d)
@@ -38,46 +50,102 @@ struct MoiBanView: View {
 
     // MARK: - Thẻ
 
+    /// Thẻ đầu màn kiểu Nạp Xu: nền xanh đậm, hộp quà trong đồng vàng, số Xu vàng lớn (nhấp nháy nhẹ) + câu phụ trắng.
     private func bannerCard(_ d: MoiBanCuaToi) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                TKIcon(ten: "gift.fill", mau: .orange, co: 44)
-                // Số Xu to, nhấp nháy nhẹ (03/12, chủ quán) + câu phụ.
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(dien(NoiDung.text("moiBanBanner"), d))
-                        .font(.system(size: 32, weight: .heavy, design: .rounded)).monospacedDigit()
-                        .foregroundColor(.orange)
-                        .scaleEffect(nhay ? 1.08 : 1, anchor: .leading)
-                        .opacity(nhay ? 1 : 0.7)
-                        .animation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: nhay)
-                        .onAppear { nhay = true }
-                    Text(NoiDung.text("moiBanBannerPhu"))
-                        .font(.system(size: 15, weight: .semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().fill(Self.vang).frame(width: 56, height: 56)
+                    .shadow(color: Self.vang2.opacity(0.5), radius: 8, y: 3)
+                Image(systemName: "person.2.fill").font(.system(size: 22, weight: .bold)).foregroundColor(Self.nau)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                Text(NoiDung.text("moiBanMaCuaBan")).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
-                Text(d.sdtCuaToi).font(.system(size: 24, weight: .heavy, design: .rounded)).monospacedDigit()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(dien(NoiDung.text("moiBanBanner"), d))
+                    .font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(Self.vang)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .scaleEffect(nhay ? 1.05 : 1, anchor: .leading)
+                    .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: nhay)
+                    .onAppear { nhay = true }
+                Text(NoiDung.text("moiBanBannerPhu"))
+                    .font(.system(size: 14, weight: .semibold)).foregroundColor(.white.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg))
-            huongDan(d)
+            Spacer(minLength: 0)
         }
-        .tkThe()
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(LinearGradient(colors: [Self.xanh1, Self.xanh2], startPoint: .topLeading, endPoint: .bottomTrailing))
+                Image(systemName: "circle.circle.fill").font(.system(size: 90))
+                    .foregroundColor(.white.opacity(0.06)).offset(x: 20, y: -20)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: Self.xanh2.opacity(0.25), radius: 10, y: 5)
+        )
     }
 
-    /// Hướng dẫn ngắn nằm chung thẻ mã mời (03/12, chủ quán: thẻ "Phần thưởng" riêng thừa).
+    /// Mã mời: thẻ trắng viền vàng mảnh (như ô gói nạp), số lớn + nút Sao chép.
+    private func maMoiCard(_ d: MoiBanCuaToi) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(NoiDung.text("moiBanMaCuaBan")).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
+                Text(d.sdtCuaToi).font(.system(size: 26, weight: .heavy, design: .rounded)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 8)
+            Button {
+                UIPasteboard.general.string = d.sdtCuaToi
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                daChep = true
+                Task { try? await Task.sleep(nanoseconds: 1_500_000_000); daChep = false }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: daChep ? "checkmark" : "doc.on.doc.fill").font(.system(size: 12, weight: .bold))
+                    Text(NoiDung.text(daChep ? "moiBanDaSaoChep" : "moiBanSaoChep")).font(.system(size: 13, weight: .heavy))
+                }
+                .foregroundColor(Self.nau)
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .background(Capsule().fill(Self.vang))
+                .shadow(color: Self.vang2.opacity(0.4), radius: 4, y: 2)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: TK.bo, style: .continuous)
+                .fill(Color(.systemBackground))
+                .overlay(RoundedRectangle(cornerRadius: TK.bo, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [Self.vang1.opacity(0.9), Self.vang2.opacity(0.25)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+                .shadow(color: Self.vang2.opacity(0.12), radius: 10, y: 4)
+        )
+    }
+
+    /// Hướng dẫn: các bước đánh số tròn xanh đậm như "Cách nạp". Câu server dạng "1. …\n2. …" — bỏ số đầu dòng.
     private func huongDan(_ d: MoiBanCuaToi) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(NoiDung.text("moiBanTheLeTieuDe")).font(.system(size: 13, weight: .semibold))
-            Text(dien(NoiDung.text("moiBanTheLe"), d)).font(.system(size: 13)).foregroundColor(Theme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            if d.donToiThieu > 0 {
-                Text(dien(NoiDung.text("moiBanDonToiThieu"), d)).font(.system(size: 13)).foregroundColor(Theme.textMuted)
+        var buoc = dien(NoiDung.text("moiBanTheLe"), d).split(separator: "\n").map {
+            String($0).replacingOccurrences(of: #"^\s*\d+[.)]\s*"#, with: "", options: .regularExpression)
+        }.filter { !$0.isEmpty }
+        if d.donToiThieu > 0 { buoc.append(dien(NoiDung.text("moiBanDonToiThieu"), d)) }
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(NoiDung.text("moiBanTheLeTieuDe")).font(.system(size: 15, weight: .heavy))
+            ForEach(Array(buoc.enumerated()), id: \.offset) { i, b in
+                HStack(alignment: .top, spacing: 12) {
+                    Text("\(i + 1)")
+                        .font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundColor(.white)
+                        .frame(width: 26, height: 26)
+                        .background(Circle().fill(LinearGradient(colors: [Self.xanh1, Self.xanh2], startPoint: .top, endPoint: .bottom)))
+                    Text(b).font(.system(size: 14, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 3)
+                    Spacer(minLength: 0)
+                }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tkThe()
     }
 
     private func nguoiMoiCuaToiCard(_ nm: MoiBanDong, _ d: MoiBanCuaToi) -> some View {

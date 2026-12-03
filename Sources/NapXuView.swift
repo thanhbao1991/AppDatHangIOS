@@ -160,13 +160,6 @@ struct NapXuView: View {
     private func goiO(_ goi: GoiNapXu) -> some View {
         let nhanTong = NoiDung.text("napXuNhanTong")
         return VStack(spacing: 8) {
-            // đồng Xu vàng chữ "X" (không dùng ký hiệu $)
-            Text("X").font(.system(size: 13, weight: .black, design: .rounded))
-                .foregroundColor(Color(red: 0.45, green: 0.27, blue: 0.02))
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(LinearGradient(colors: [Self.vang1, Self.vang2], startPoint: .top, endPoint: .bottom)))
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
-                .shadow(color: Self.vang2.opacity(0.4), radius: 3, y: 1)
             Text(formatTien(goi.soTien))
                 .font(.system(size: 20, weight: .heavy, design: .rounded)).monospacedDigit()
                 .foregroundColor(.primary)
