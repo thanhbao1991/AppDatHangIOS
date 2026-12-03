@@ -21,7 +21,6 @@ struct MoiBanView: View {
                     }
                     if let nm = d.nguoiMoiCuaToi { nguoiMoiCuaToiCard(nm, d) }
                     danhSachCard(d)
-                    theLeCard(d)
                 } else if loading {
                     ProgressView().padding(.top, 60)
                 } else {
@@ -63,12 +62,24 @@ struct MoiBanView: View {
                     .buttonStyle(.plain)
                     .foregroundColor(Theme.primary)
                 }
-                Text(NoiDung.text("moiBanMaGhiChu")).font(.system(size: 12)).foregroundColor(Theme.textMuted)
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg))
+            huongDan(d)
         }
         .tkThe()
+    }
+
+    /// Hướng dẫn ngắn nằm chung thẻ mã mời (03/12, chủ quán: thẻ "Phần thưởng" riêng thừa).
+    private func huongDan(_ d: MoiBanCuaToi) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(NoiDung.text("moiBanTheLeTieuDe")).font(.system(size: 13, weight: .semibold))
+            Text(dien(NoiDung.text("moiBanTheLe"), d)).font(.system(size: 13)).foregroundColor(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            if d.donToiThieu > 0 {
+                Text(dien(NoiDung.text("moiBanDonToiThieu"), d)).font(.system(size: 13)).foregroundColor(Theme.textMuted)
+            }
+        }
     }
 
     private func nguoiMoiCuaToiCard(_ nm: MoiBanDong, _ d: MoiBanCuaToi) -> some View {
@@ -140,18 +151,6 @@ struct MoiBanView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg))
-    }
-
-    private func theLeCard(_ d: MoiBanCuaToi) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TKTieuDe(icon: "doc.text.fill", mau: .blue, tieuDe: NoiDung.text("moiBanTheLeTieuDe"))
-            Text(dien(NoiDung.text("moiBanTheLe"), d)).font(.system(size: 13)).foregroundColor(Theme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            if d.donToiThieu > 0 {
-                Text(dien(NoiDung.text("moiBanDonToiThieu"), d)).font(.system(size: 13)).foregroundColor(Theme.textMuted)
-            }
-        }
-        .tkThe()
     }
 
     // MARK: - Dữ liệu
