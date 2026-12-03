@@ -6,7 +6,6 @@ import SwiftUI
 struct MoiBanView: View {
     @State private var data: MoiBanCuaToi?
     @State private var loading = true
-    @State private var daChep = false
 
     private static let linkTaiApp = "https://appdathang.denncoffee.com"
 
@@ -48,20 +47,8 @@ struct MoiBanView: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(NoiDung.text("moiBanMaCuaBan")).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
-                HStack {
-                    Text(d.sdtCuaToi).font(.system(size: 24, weight: .heavy, design: .rounded)).monospacedDigit()
-                    Spacer()
-                    Button {
-                        UIPasteboard.general.string = d.sdtCuaToi
-                        daChep = true
-                        Task { try? await Task.sleep(nanoseconds: 1_500_000_000); daChep = false }
-                    } label: {
-                        Label(daChep ? chu("Đã chép") : chu("Chép"), systemImage: daChep ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 13, weight: .semibold))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundColor(Theme.primary)
-                }
+                Text(d.sdtCuaToi).font(.system(size: 24, weight: .heavy, design: .rounded)).monospacedDigit()
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg))
