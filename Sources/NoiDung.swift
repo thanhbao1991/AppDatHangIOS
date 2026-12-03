@@ -57,7 +57,7 @@ enum NoiDung {
         "moiBanNutChiaSe": "Mời bạn ngay",
         "moiBanTinChiaSe": "Mình đang dùng app đặt món Đenn Coffee nè! Tải app tại {link} , lúc đăng ký nhập SĐT người mời {sdt} giúp mình nha 🎁",
         "moiBanTheLeTieuDe": "Hướng dẫn",
-        "moiBanTheLe": "1. Nhắc bạn bè nhập số điện thoại của bạn khi đăng ký app.\n2. Bạn bè hoàn thành đơn đầu tiên, bạn nhận ngay {xuMoi} Xu vào ví.",
+        "moiBanTheLe": "1. Nhắc bạn bè nhập SĐT của bạn vào ô người giới thiệu khi đăng ký app.\n2. Sau khi bạn bè hoàn thành đơn đầu tiên, bạn nhận ngay {xuMoi} Xu vào ví.",
         "moiBanDonToiThieu": "Đơn đầu tiên từ {donToiThieu}đ.",
         "moiBanDanhSachTieuDe": "Bạn bè đã mời",
         "moiBanDanhSachTrong": "Chưa có ai. Gửi lời mời cho bạn bè ngay nhé!",
