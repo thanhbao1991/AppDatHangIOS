@@ -13,6 +13,10 @@ struct BangXepHang: Decodable {
     let lyDo: String?
     /// 03/12/2026: "Chốt sổ 23:59 ngày 31/12 · còn 28 ngày" — backend dựng sẵn; nil/rỗng = ẩn (backend cũ không có).
     let chotSo: String?
+    /// Đồng hồ đếm ngược (03/12/2026): giây còn tới lúc chốt (tính lúc server trả), tiêu đề, nhãn 4 ô — đều từ backend.
+    let chotSoConGiay: Double?
+    let chotSoTieuDe: String?
+    let chotSoDonVi: [String]?
 }
 
 struct BangXepHangDong: Decodable, Identifiable {
@@ -33,6 +37,9 @@ struct BangXepHangView: View {
     // 09/11/2026: hiện ngay bảng lần trước (BoNhoTam), tải lại rồi thay vào.
     @State private var bang: BangXepHang? = BoNhoTam.bangXepHang
     @State private var loi = false
+    /// Mốc chốt sổ theo đồng hồ máy = lúc nhận response + chotSoConGiay. Chỉ có sau lần tải mới (bảng nhớ tạm không đủ
+    /// biết đã trôi bao lâu) — bảng tải lại ngay khi mở nên đồng hồ hiện gần như tức thì.
+    @State private var chotLuc: Date?
 
     private static let kem = Color(red: 1.0, green: 0.976, blue: 0.937)
     private static let kemDam = Color(red: 0.984, green: 0.937, blue: 0.851)
@@ -45,7 +52,8 @@ struct BangXepHangView: View {
                 if let bang {
                     ScrollView {
                         VStack(spacing: 18) {
-                            if let c = bang.chotSo, !c.isEmpty { chotSoView(c) }
+                            if let chotLuc { DemNguocChotSo(den: chotLuc, tieuDe: bang.chotSoTieuDe ?? "",
+                                                            donVi: bang.chotSoDonVi ?? [], phu: bang.chotSo ?? "") }
                             if bang.dong.isEmpty {
                                 Text(chu("Chưa có ai trong bảng tháng này."))
                                     .foregroundColor(.secondary).padding(.vertical, 60)
@@ -90,22 +98,11 @@ struct BangXepHangView: View {
         .task { await tai() }
     }
 
-    /// Nhãn chốt sổ trên đầu bảng: viên thuốc xanh đậm chữ trắng, icon đồng hồ — cùng tông nhãn "+Xu".
-    private func chotSoView(_ c: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "clock.fill").font(.system(size: 13, weight: .bold))
-            Text(c).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .foregroundColor(.white)
-        .padding(.horizontal, 14).padding(.vertical, 8)
-        .background(Capsule().fill(Self.xanhDam))
-        .frame(maxWidth: .infinity)
-    }
-
     private func tai() async {
         loi = false
         if let b = await APIClient.shared.getBangXepHang() {
             bang = b
+            chotLuc = b.chotSoConGiay.map { Date().addingTimeInterval($0) }
             BoNhoTam.bangXepHang = b
         } else if bang == nil { loi = true } // đang hiện bảng cũ thì giữ, không báo lỗi
     }
@@ -209,7 +206,7 @@ struct BangXepHangView: View {
             // Khối bục 3D: mặt trên sáng, thân chuyển đậm, số lớn trắng; giải thưởng là nhãn xanh đậm vắt qua mép trên
             VStack(spacing: 2) {
                 if d.thuongXu > 0 {
-                    nhanQua(d.thuongXu, laMot: laMot, vien: sang)
+                    nhanQua(d.thuongXu, viTri: d.viTri, laMot: laMot)
                         .padding(.top, -14)
                 } else {
                     Color.clear.frame(height: 4)
@@ -235,19 +232,18 @@ struct BangXepHangView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Nhãn giải thưởng — phần nổi nhất của mỗi người có quà: nền xanh đậm, viền màu huy chương, hộp quà + số Xu.
-    private func nhanQua(_ xu: Double, laMot: Bool, vien: Color) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: "gift.fill").font(.system(size: laMot ? 13 : 11, weight: .bold))
-            Text("+\(formatXu(xu))")
-                .font(.system(size: laMot ? 16 : 13, weight: .heavy, design: .rounded)).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.6)
+    /// Nhãn giải thưởng (03/12/2026, chủ quán: "chưa sang trọng") — kiểu đen-vàng: nền xanh đen sâu, chữ + hộp quà dát
+    /// vàng kim, viền kim loại theo hạng (1 vàng, 2 bạc, 3 đồng, còn lại vàng), ánh sáng mép trên + vệt sáng lướt qua.
+    private func nhanQua(_ xu: Double, viTri: Int, laMot: Bool) -> some View {
+        NhanQuaSangTrong(chu: "+\(formatXu(xu))", vien: Self.vienKimLoai(viTri), laMot: laMot)
+    }
+
+    static func vienKimLoai(_ viTri: Int) -> [Color] {
+        switch viTri {
+        case 2: return [Color(red: 0.97, green: 0.98, blue: 1.0), Color(red: 0.62, green: 0.66, blue: 0.74), Color(red: 0.90, green: 0.92, blue: 0.96)]
+        case 3: return [Color(red: 1.0, green: 0.85, blue: 0.70), Color(red: 0.70, green: 0.42, blue: 0.22), Color(red: 0.95, green: 0.70, blue: 0.50)]
+        default: return [Color(red: 1.0, green: 0.93, blue: 0.62), Color(red: 0.80, green: 0.56, blue: 0.12), Color(red: 1.0, green: 0.84, blue: 0.40)]
         }
-        .foregroundColor(.white)
-        .padding(.horizontal, laMot ? 12 : 9).padding(.vertical, laMot ? 7 : 6)
-        .background(Capsule().fill(Self.xanhDam))
-        .overlay(Capsule().stroke(vien, lineWidth: 1.5))
-        .shadow(color: Self.xanhDam.opacity(0.3), radius: 4, y: 2)
     }
 
     @ViewBuilder
@@ -294,7 +290,7 @@ struct BangXepHangView: View {
             }
             Spacer()
             if coQua {
-                nhanQua(d.thuongXu, laMot: false, vien: Color(red: 1.0, green: 0.80, blue: 0.35))
+                nhanQua(d.thuongXu, viTri: d.viTri, laMot: false)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -338,5 +334,130 @@ struct BangXepHangView: View {
             return formatXu(xu).replacingOccurrences(of: " Xu", with: "")
         }
         return "\(soDon) đơn"
+    }
+}
+
+/// Đồng hồ đếm ngược chốt sổ (03/12/2026, chủ quán: nhãn chữ "quá xấu, không hấp dẫn"): thẻ xanh đậm viền vàng,
+/// 4 ô số vàng lớn Ngày : Giờ : Phút : Giây nhảy từng giây, dòng phụ ngày chốt/nhận quà. Câu chữ từ backend.
+struct DemNguocChotSo: View {
+    let den: Date
+    let tieuDe: String
+    let donVi: [String]
+    let phu: String
+
+    private static let xanh1 = Color(red: 0.16, green: 0.24, blue: 0.45)
+    private static let xanh2 = Color(red: 0.09, green: 0.13, blue: 0.26)
+    private static let vang1 = Color(red: 1.0, green: 0.90, blue: 0.55)
+    private static let vang2 = Color(red: 0.96, green: 0.68, blue: 0.16)
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            let con = max(0, Int(den.timeIntervalSince(tl.date).rounded(.down)))
+            VStack(spacing: 10) {
+                if !tieuDe.isEmpty {
+                    HStack(spacing: 6) {
+                        Image(systemName: "hourglass").font(.system(size: 12, weight: .heavy))
+                        Text(tieuDe.uppercased()).font(.system(size: 12, weight: .heavy)).tracking(1.5)
+                    }
+                    .foregroundColor(Self.vang1)
+                }
+                HStack(alignment: .top, spacing: 4) {
+                    o(con / 86_400, 0)
+                    haiCham
+                    o(con % 86_400 / 3_600, 1)
+                    haiCham
+                    o(con % 3_600 / 60, 2)
+                    haiCham
+                    o(con % 60, 3)
+                }
+                if !phu.isEmpty {
+                    Text(phu).font(.system(size: 12, weight: .semibold)).foregroundColor(.white.opacity(0.7))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .padding(.vertical, 14).padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(LinearGradient(colors: [Self.xanh1, Self.xanh2], startPoint: .top, endPoint: .bottom))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(LinearGradient(colors: [Self.vang1.opacity(0.9), Self.vang2.opacity(0.35)],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5))
+                    .shadow(color: Self.xanh2.opacity(0.30), radius: 12, y: 6)
+            )
+        }
+    }
+
+    private func o(_ so: Int, _ i: Int) -> some View {
+        VStack(spacing: 3) {
+            Text(String(format: "%02d", so))
+                .font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
+                .foregroundStyle(LinearGradient(colors: [Self.vang1, Self.vang2], startPoint: .top, endPoint: .bottom))
+                .frame(width: 62, height: 52)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.09))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                )
+            Text(i < donVi.count ? donVi[i] : "").font(.system(size: 11, weight: .bold)).foregroundColor(.white.opacity(0.65))
+        }
+    }
+
+    private var haiCham: some View {
+        Text(":").font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundColor(Self.vang2)
+            .frame(height: 52)
+    }
+}
+
+/// Nhãn "+50.000 Xu" kiểu đen-vàng sang trọng (03/12/2026) — dùng cho bục top 3 và hàng 4–10.
+struct NhanQuaSangTrong: View {
+    let chu: String
+    let vien: [Color]
+    let laMot: Bool
+
+    private static let nen1 = Color(red: 0.16, green: 0.19, blue: 0.32)
+    private static let nen2 = Color(red: 0.05, green: 0.07, blue: 0.14)
+    private static let vang = LinearGradient(colors: [Color(red: 1.0, green: 0.95, blue: 0.70), Color(red: 0.98, green: 0.80, blue: 0.33),
+                                                      Color(red: 0.85, green: 0.60, blue: 0.15)], startPoint: .top, endPoint: .bottom)
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "gift.fill").font(.system(size: laMot ? 13 : 11, weight: .bold))
+                .foregroundStyle(Self.vang)
+            Text(chu)
+                .font(.system(size: laMot ? 16 : 13, weight: .black, design: .rounded)).monospacedDigit()
+                .foregroundStyle(Self.vang)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(.horizontal, laMot ? 13 : 10).padding(.vertical, laMot ? 7 : 6)
+        .background(
+            ZStack {
+                Capsule().fill(LinearGradient(colors: [Self.nen1, Self.nen2], startPoint: .top, endPoint: .bottom))
+                // ánh sáng mép trên như mặt men bóng
+                Capsule().inset(by: 2)
+                    .stroke(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center), lineWidth: 1)
+                VetSang().clipShape(Capsule())
+            }
+        )
+        .overlay(Capsule().strokeBorder(LinearGradient(colors: vien, startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        lineWidth: laMot ? 2 : 1.5))
+        .shadow(color: vien[1].opacity(0.45), radius: 6, y: 3)
+    }
+}
+
+/// Vệt sáng chéo lướt qua nhãn mỗi 3 giây.
+private struct VetSang: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.0)
+            let p = min(t / 0.9, 1) // lướt trong 0,9s đầu chu kỳ
+            GeometryReader { g in
+                LinearGradient(colors: [.clear, .white.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: g.size.width * 0.35)
+                    .rotationEffect(.degrees(20))
+                    .offset(x: -g.size.width * 0.5 + p * g.size.width * 1.6)
+                    .opacity(p < 1 ? 1 : 0)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
