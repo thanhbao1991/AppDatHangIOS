@@ -28,6 +28,8 @@ struct LoginView: View {
     @State private var moiBanLoi = false
     /// Tài khoản đã tạo xong (OTP đã dùng) — bấm Xác nhận lần nữa chỉ gửi lại SĐT người giới thiệu.
     @State private var daTaoTaiKhoan = false
+    /// Bản dev (DEV_LOGIN): bấm "Đăng ký bằng SĐT" để chạy luồng thật — bản thường luôn false.
+    @State private var devLuongThat = false
     @State private var loading = false
     @State private var error = ""
     @State private var resendConLai = 0
@@ -136,8 +138,14 @@ struct LoginView: View {
     private var phoneStep: some View {
         VStack(spacing: 14) {
             #if DEV_LOGIN
-            devKhachSearch
-            #else
+            if !devLuongThat {
+                devKhachSearch
+                // 03/12/2026: bản dev cũng thử được luồng đăng ký thật (OTP, mật khẩu, SĐT người giới thiệu).
+                Button(chu("Đăng ký bằng SĐT (thử luồng thật)")) { devLuongThat = true }
+                    .foregroundColor(Theme.primary).fontWeight(.semibold)
+            }
+            #endif
+            if !laBanDev || devLuongThat {
             fieldBox(icon: "phone") {
                 TextField(chu("Số điện thoại Zalo"), text: $phone)
                     .keyboardType(.numberPad)
@@ -155,9 +163,15 @@ struct LoginView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             primaryButton(chu("Tiếp tục"), disabled: loading || !isPhoneValid) { Task { await continuePhone() } }
-            #endif
+            }
         }
     }
+
+    #if DEV_LOGIN
+    private let laBanDev = true
+    #else
+    private let laBanDev = false
+    #endif
 
     #if DEV_LOGIN
     @State private var devQuery = ""
@@ -370,9 +384,11 @@ struct LoginView: View {
         defer { loading = false }
         #if DEV_LOGIN
         // Bản ipa nội bộ của chủ quán: vào thẳng bằng SĐT, không OTP/mật khẩu (xem build-ios.yml, cờ DEV_LOGIN).
-        let dev = await APIClient.shared.devDangNhap(soDienThoai: phone)
-        if dev.isSuccess, dev.data != nil { isLoggedIn = true } else { error = dev.message ?? "Đăng nhập thất bại." }
-        return
+        if !devLuongThat {
+            let dev = await APIClient.shared.devDangNhap(soDienThoai: phone)
+            if dev.isSuccess, dev.data != nil { isLoggedIn = true } else { error = dev.message ?? "Đăng nhập thất bại." }
+            return
+        }
         #endif
         let result = await APIClient.shared.kiemTraSdt(phone)
         guard result.isSuccess else {
