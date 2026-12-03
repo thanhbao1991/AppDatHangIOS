@@ -25,6 +25,9 @@ struct LoginView: View {
     /// Mời bạn (02/12/2026): SĐT người mời — chỉ hỏi khi đăng ký mới, bỏ trống được.
     @State private var sdtNguoiMoi = ""
     @State private var ketQuaMoiBan: String?
+    @State private var moiBanLoi = false
+    /// Tài khoản đã tạo xong (OTP đã dùng) — bấm Xác nhận lần nữa chỉ gửi lại SĐT người giới thiệu.
+    @State private var daTaoTaiKhoan = false
     @State private var loading = false
     @State private var error = ""
     @State private var resendConLai = 0
@@ -106,7 +109,13 @@ struct LoginView: View {
             if resendConLai > 0 { resendConLai -= 1 }
         }
         .alert(chu("Mời bạn"), isPresented: Binding(get: { ketQuaMoiBan != nil }, set: { if !$0 { ketQuaMoiBan = nil } })) {
-            Button(chu("OK")) { isLoggedIn = true }
+            // 03/12: nhập sai SĐT người giới thiệu → cho sửa ngay (server nhận trong 15 phút đầu), không mất lượt mời.
+            if moiBanLoi {
+                Button(chu("Sửa số")) { focusedField = "sdtNguoiMoi" }
+                Button(chu("Bỏ qua"), role: .cancel) { isLoggedIn = true }
+            } else {
+                Button(chu("OK")) { isLoggedIn = true }
+            }
         } message: {
             Text(ketQuaMoiBan ?? "")
         }
@@ -338,7 +347,7 @@ struct LoginView: View {
 
     private func resetFields() {
         password = ""; otpCode = ""; newPassword = ""; confirmPassword = ""; error = ""
-        laDangKy = false; tenGoi = ""
+        laDangKy = false; tenGoi = ""; sdtNguoiMoi = ""; daTaoTaiKhoan = false
     }
 
     private func backToPhone() {
@@ -383,13 +392,6 @@ struct LoginView: View {
         defer { loading = false }
         let result = await APIClient.shared.dangNhapMatKhau(soDienThoai: phone, matKhau: password)
         if result.isSuccess, result.data != nil {
-            let so = sdtNguoiMoi.filter(\.isNumber)
-            if laDangKy, !so.isEmpty {
-                // Ghi nhận người mời ngay sau khi tài khoản được tạo — báo kết quả rồi mới vào app.
-                let r = await APIClient.shared.nhapMoiBan(sdt: so)
-                ketQuaMoiBan = r.message ?? (r.isSuccess ? "Đã ghi nhận người mời." : "Chưa ghi nhận được người mời.")
-                return
-            }
             isLoggedIn = true
         } else {
             error = result.message ?? "Đăng nhập thất bại."
@@ -417,15 +419,27 @@ struct LoginView: View {
         guard newPassword == confirmPassword else { error = "Mật khẩu nhập lại không khớp."; return }
         loading = true; error = ""
         defer { loading = false }
-        let code = otpCode.trimmingCharacters(in: .whitespaces)
-        let ten = tenGoi.trimmingCharacters(in: .whitespaces)
-        let result = await APIClient.shared.xacNhanOtp(soDienThoai: phone, otp: code, matKhau: newPassword,
-                                                       tenHienThi: laDangKy && !ten.isEmpty ? ten : nil)
-        if result.isSuccess, result.data != nil {
-            isLoggedIn = true
-        } else {
-            error = result.message ?? "Xác nhận thất bại."
+        if !daTaoTaiKhoan {
+            let code = otpCode.trimmingCharacters(in: .whitespaces)
+            let ten = tenGoi.trimmingCharacters(in: .whitespaces)
+            let result = await APIClient.shared.xacNhanOtp(soDienThoai: phone, otp: code, matKhau: newPassword,
+                                                           tenHienThi: laDangKy && !ten.isEmpty ? ten : nil)
+            guard result.isSuccess, result.data != nil else {
+                error = result.message ?? "Xác nhận thất bại."
+                return
+            }
+            daTaoTaiKhoan = true
         }
+        // 03/12/2026: ghi nhận SĐT người giới thiệu ngay sau khi tạo tài khoản (trước đây code này nằm nhầm ở
+        // submitPassword nên đăng ký trên iOS không bao giờ gửi) — báo kết quả rồi mới vào app.
+        let so = sdtNguoiMoi.filter(\.isNumber)
+        if laDangKy, !so.isEmpty {
+            let r = await APIClient.shared.nhapMoiBan(sdt: so)
+            moiBanLoi = !r.isSuccess
+            ketQuaMoiBan = r.message ?? (r.isSuccess ? "Đã ghi nhận người mời." : "Chưa ghi nhận được người mời.")
+            return
+        }
+        isLoggedIn = true
     }
 
     private func forgotPassword() async {
