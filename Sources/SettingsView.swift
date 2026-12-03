@@ -301,6 +301,20 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showMoiBan) { MoiBanView() }
     }
 
+    /// Thẻ cam "Bảng xếp hạng": trong top 10 nhãn "Top N", ngoài top nhãn bxhTheNhan ("Có quà").
+    private func bangXepHangBanner(_ vi: KhachHangVi) -> some View {
+        let viTri = (vi.topShipper ?? vi.topKhach)?.viTri
+        let nhanMacDinh = NoiDung.text("bxhTheNhan")
+        return Button { moBangXepHang = true } label: {
+            BannerCamNoiBat(icon: "trophy.fill", tieuDe: NoiDung.text("bxhTheTieuDe"),
+                            nhan: viTri.flatMap { $0 <= 10 ? "Top \($0)" : nil } ?? (nhanMacDinh.isEmpty ? nil : nhanMacDinh),
+                            phu: NoiDung.text("bxhThePhu").isEmpty ? nil : NoiDung.text("bxhThePhu"),
+                            nut: NoiDung.text("bxhTheNut"), iconNut: "chart.bar.fill")
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private func moDanhGia() {
         requestReview()
     }
@@ -338,6 +352,9 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             // 03/12/2026 (chủ quán "cho đồng bộ"): "Mời bạn bè  Có quà" nằm ngay dưới "Nạp Xu  Có quà", cùng thẻ Ví Xu.
             moiBanCard(vi)
+                .padding(.top, 10)
+            // 03/12/2026 (chủ quán): "Bảng xếp hạng" nổi bật như Nạp / Mời — mở cùng sheet với nhãn Top trên Rương Xu.
+            bangXepHangBanner(vi)
                 .padding(.top, 10)
         }
         .tkThe(dem: 14)
