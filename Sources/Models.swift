@@ -669,6 +669,8 @@ struct KhachHangVi: Decodable {
     var mienShip: Bool? = nil
     /// Nhãn khuyến mãi trên nút "Nạp Xu" ("Lần đầu tặng x2" / "Có Xu tặng") — server quyết định câu chữ, nil thì không vẽ.
     var nhanNapXu: String? = nil
+    /// Nhãn trên dòng "Mời bạn bè" (03/12/2026): chưa mời ai "+20.000 Xu", đã mời "Có quà" — nil thì dùng NoiDung moiBanTheNhan.
+    var nhanMoiBan: String? = nil
     /// Ngày 1 tháng sau có freeship không (chi tiêu tháng này đủ ngưỡng) — chỉ màn "Xem trước ngày 1" dùng.
     var mienShipThangSau: Bool? = nil
     // Null nếu đã ở hạng cao nhất (Kim Cương) trong tháng này.
