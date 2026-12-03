@@ -8,7 +8,7 @@ enum NoiDung {
 
     private static let macDinh: [String: String] = [
         "napXuGhiChu": "Xu dùng để thanh toán đơn đặt trên app (không dùng tại quầy), 1 Xu = 1đ. Xu đã nạp không quy đổi lại thành tiền mặt.",
-        "napXuHeroTieuDe": "Nạp càng nhiều, tặng càng lớn",
+        "napXuHeroTieuDe": "Nạp Xu, nhận thêm Xu tặng",
         "napXuHeroPhu": "Tặng đến +{xu} Xu mỗi lần nạp",
         "napXuLanDauNhan": "Xu tặng đã x2",
         "moiBanSaoChep": "Sao chép",
