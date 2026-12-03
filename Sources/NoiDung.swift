@@ -68,7 +68,7 @@ enum NoiDung {
         "moiBanTheNhan": "Có quà",
         "moiBanTheTaiKhoan": "",
         "bxhTheTieuDe": "Bảng xếp hạng",
-        "bxhTheNhan": "Có quà",
+        "bxhTheNhan": "+50.000 Xu",
         "bxhThePhu": "",
         "bxhTheNut": "Xem",
         "moiBanDaXongDonDau": "Đã hoàn thành đơn đầu tiên",
