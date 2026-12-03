@@ -7,7 +7,6 @@ import UIKit
 struct MoiBanView: View {
     @State private var data: MoiBanCuaToi?
     @State private var loading = true
-    @State private var nhay = false
     @State private var daChep = false
 
     // Cùng bộ màu màn Nạp Xu / Bảng xếp hạng (03/12/2026, chủ quán "làm lại cho đồng bộ").
@@ -62,10 +61,7 @@ struct MoiBanView: View {
                 Text(dien(NoiDung.text("moiBanBanner"), d))
                     .font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
                     .foregroundStyle(Self.vang)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .scaleEffect(nhay ? 1.05 : 1, anchor: .leading)
-                    .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: nhay)
-                    .onAppear { nhay = true }
+                    .lineLimit(1).minimumScaleFactor(0.7) // 03/12 chủ quán: không nhấp nháy nữa
                 Text(NoiDung.text("moiBanBannerPhu"))
                     .font(.system(size: 14, weight: .semibold)).foregroundColor(.white.opacity(0.9))
                     .fixedSize(horizontal: false, vertical: true)
