@@ -85,17 +85,15 @@ struct MoiBanView: View {
     }
 
     private func danhSachCard(_ d: MoiBanCuaToi) -> some View {
-        let daXong = d.banDaMoi.filter { $0.trangThai == 1 }.count
-        let dangCho = d.banDaMoi.count - daXong
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             TKTieuDe(icon: "person.3.fill", tieuDe: NoiDung.text("moiBanDanhSachTieuDe"))
             if d.banDaMoi.isEmpty {
                 Text(NoiDung.text("moiBanDanhSachTrong")).font(.system(size: 13)).foregroundColor(Theme.textMuted).padding(.vertical, 6)
             } else {
                 // Tổng phần thưởng: 2 cột số lớn — đã nhận | sẽ nhận.
                 HStack(spacing: 10) {
-                    tongO(NoiDung.text("moiBanTongDaNhan"), d.tongXuDaNhan, soBan: daXong, mau: .green)
-                    tongO(NoiDung.text("moiBanTongSeNhan"), d.tongXuSeNhan ?? 0, soBan: dangCho, mau: .orange)
+                    tongO(NoiDung.text("moiBanTongDaNhan"), d.tongXuDaNhan, mau: .green)
+                    tongO(NoiDung.text("moiBanTongSeNhan"), d.tongXuSeNhan ?? 0, mau: .orange)
                 }
                 .padding(.bottom, 4)
                 ForEach(Array(d.banDaMoi.enumerated()), id: \.offset) { i, b in
@@ -106,18 +104,17 @@ struct MoiBanView: View {
                             Text(b.ten).font(.system(size: 15, weight: .semibold))
                             Text(NoiDung.text(b.trangThai == 1 ? "moiBanDaXongDonDau" : "moiBanChoDonDau"))
                                 .font(.system(size: 12, weight: .semibold)).foregroundColor(b.trangThai == 1 ? .green : .orange)
-                            Text(NoiDung.text("moiBanNgayMoi").replacingOccurrences(of: "{ngay}", with: Self.ngay(b.ngayTao))).font(.system(size: 12)).foregroundColor(Theme.textFaint)
                             if let g = b.ghiChu, !g.isEmpty {
                                 Text(g).font(.system(size: 12)).foregroundColor(Theme.textMuted)
                             }
                         }
                         Spacer(minLength: 8)
-                        if b.xu > 0 {
-                            VStack(alignment: .trailing, spacing: 2) {
+                        // Ngày mời trên, số Xu dưới (03/12, chủ quán).
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(Self.ngay(b.ngayTao)).font(.system(size: 12)).foregroundColor(Theme.textFaint)
+                            if b.xu > 0 {
                                 Text(dien(NoiDung.text("moiBanDaNhan"), d, xu: b.xu)).font(.system(size: 14, weight: .bold))
                                     .foregroundColor(b.trangThai == 1 ? .green : Theme.textMuted)
-                                Text(NoiDung.text(b.trangThai == 1 ? "moiBanTongDaNhan" : "moiBanTongSeNhan"))
-                                    .font(.system(size: 11)).foregroundColor(Theme.textFaint)
                             }
                         }
                     }
@@ -128,12 +125,10 @@ struct MoiBanView: View {
         .tkThe()
     }
 
-    private func tongO(_ nhan: String, _ xu: Double, soBan: Int, mau: Color) -> some View {
+    private func tongO(_ nhan: String, _ xu: Double, mau: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(nhan).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
             Text("\(SoDuCard.so(xu)) Xu").font(.system(size: 22, weight: .heavy, design: .rounded)).monospacedDigit().foregroundColor(mau)
-            Text(NoiDung.text("moiBanTuSoBan").replacingOccurrences(of: "{so}", with: "\(soBan)"))
-                .font(.system(size: 12)).foregroundColor(Theme.textFaint)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
