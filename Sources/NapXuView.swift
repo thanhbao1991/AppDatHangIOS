@@ -21,15 +21,15 @@ struct NapXuView: View {
             if let info {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        // Đồng bộ bộ khung TK (09/11/2026): tiêu đề thẻ có ô icon.
-                        TKTieuDe(icon: "creditcard.fill", tieuDe: "Chọn gói nạp")
-                            .padding(.horizontal, 4)
+                        // 03/12/2026 (chủ quán "cải thiện giao diện"): thẻ đầu màn thay tiêu đề "Chọn gói nạp".
+                        heroThe(info)
                         LazyVGrid(columns: cot, spacing: 12) {
                             ForEach(info.goi, id: \.self) { goi in
                                 Button { goiChon = goi } label: { goiO(goi) }
                                     .buttonStyle(.plain)
                             }
                         }
+                        cacBuoc
                         VStack(spacing: 6) {
                             Text(NoiDung.napXuGhiChu)
                                 .font(.system(size: 11))
@@ -66,22 +66,127 @@ struct NapXuView: View {
         }
     }
 
-    /// Ô gói tối giản (07/11/2026 user: "màn đơn giản, ít thông tin nhưng hấp dẫn"): chỉ số tiền + viên vàng
-    /// "+N Xu". Lần nạp đầu: backend đã trả soXuTang nhân đôi và viên vàng NHẤP NHÁY để thể hiện x2 (user 2026-11-07, thay
-    /// banner chữ); từ lần sau backend trả giá trị gốc và viên vàng đứng yên.
+    private static let xanh1 = Color(red: 0.16, green: 0.27, blue: 0.52)
+    private static let xanh2 = Color(red: 0.08, green: 0.13, blue: 0.28)
+    private static let vang1 = Color(red: 1.0, green: 0.90, blue: 0.55)
+    private static let vang2 = Color(red: 0.96, green: 0.68, blue: 0.16)
+
+    /// Thẻ đầu màn: nền xanh đậm, chồng đồng xu vàng, tiêu đề + "Tặng đến +N Xu" (N = gói tặng nhiều nhất backend trả);
+    /// lần nạp đầu thêm nhãn "x2 lần đầu" nhấp nháy. Chữ từ backend (napXuHero*).
+    private func heroThe(_ info: NapXuInfoDto) -> some View {
+        let maxTang = info.goi.map(\.soXuTang).max() ?? 0
+        let tieuDe = NoiDung.text("napXuHeroTieuDe")
+        let phu = NoiDung.text("napXuHeroPhu").replacingOccurrences(of: "{xu}", with: formatSoXu(maxTang))
+        return HStack(spacing: 14) {
+            ZStack {
+                Circle().fill(LinearGradient(colors: [Self.vang1, Self.vang2], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 52, height: 52)
+                    .shadow(color: Self.vang2.opacity(0.5), radius: 8, y: 3)
+                Image(systemName: "gift.fill").font(.system(size: 22, weight: .bold))
+                    .foregroundColor(Color(red: 0.45, green: 0.27, blue: 0.02))
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                if !tieuDe.isEmpty {
+                    Text(tieuDe).font(.system(size: 16, weight: .heavy)).foregroundColor(.white)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+                if !phu.isEmpty && maxTang > 0 {
+                    Text(phu).font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(LinearGradient(colors: [Self.vang1, Self.vang2], startPoint: .top, endPoint: .bottom))
+                }
+                if info.lanDau == true, !NoiDung.text("napXuLanDauNhan").isEmpty {
+                    Text(NoiDung.text("napXuLanDauNhan"))
+                        .font(.system(size: 11, weight: .heavy)).foregroundColor(Color(red: 0.45, green: 0.27, blue: 0.02))
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(LinearGradient(colors: [Self.vang1, Self.vang2], startPoint: .top, endPoint: .bottom)))
+                        .padding(.top, 2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(LinearGradient(colors: [Self.xanh1, Self.xanh2], startPoint: .topLeading, endPoint: .bottomTrailing))
+                // đồng xu mờ trang trí góc phải
+                Image(systemName: "circle.circle.fill").font(.system(size: 90))
+                    .foregroundColor(.white.opacity(0.06)).offset(x: 20, y: -20)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: Self.xanh2.opacity(0.25), radius: 10, y: 5)
+        )
+    }
+
+    /// 3 bước nạp (napXuBuoc, cách nhau "|") — lấp khoảng trống cuối màn, giải thích luôn Xu tự cộng.
+    @ViewBuilder
+    private var cacBuoc: some View {
+        let buoc = NoiDung.text("napXuBuoc").split(separator: "|").map { String($0).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        if !buoc.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                if !NoiDung.text("napXuBuocTieuDe").isEmpty {
+                    Text(NoiDung.text("napXuBuocTieuDe")).font(.system(size: 15, weight: .heavy)).foregroundColor(.primary)
+                }
+                ForEach(Array(buoc.enumerated()), id: \.offset) { i, b in
+                    HStack(spacing: 12) {
+                        Text("\(i + 1)")
+                            .font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundColor(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(LinearGradient(colors: [Self.xanh1, Self.xanh2], startPoint: .top, endPoint: .bottom)))
+                        Text(b).font(.system(size: 14, weight: .semibold)).foregroundColor(.primary)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: TK.bo, style: .continuous)
+                    .fill(Color(.systemBackground))
+                    .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
+            )
+        }
+    }
+
+    private func formatSoXu(_ v: Double) -> String {
+        let f = NumberFormatter(); f.numberStyle = .decimal; f.groupingSeparator = "."; f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: v)) ?? "\(Int(v))"
+    }
+
+    /// Ô gói (03/12/2026 làm lại): đồng xu vàng nhỏ trên đầu, số tiền lớn, dòng "Nhận N Xu" (tổng nhận, từ backend),
+    /// viên vàng "+N Xu" tặng (lần đầu nhấp nháy — backend đã nhân đôi). Viền vàng mảnh cho sang.
     private func goiO(_ goi: GoiNapXu) -> some View {
-        VStack(spacing: 10) {
+        let nhanTong = NoiDung.text("napXuNhanTong")
+        return VStack(spacing: 8) {
+            // đồng Xu vàng chữ "X" (không dùng ký hiệu $)
+            Text("X").font(.system(size: 13, weight: .black, design: .rounded))
+                .foregroundColor(Color(red: 0.45, green: 0.27, blue: 0.02))
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(LinearGradient(colors: [Self.vang1, Self.vang2], startPoint: .top, endPoint: .bottom)))
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
+                .shadow(color: Self.vang2.opacity(0.4), radius: 3, y: 1)
             Text(formatTien(goi.soTien))
-                .font(.system(size: 20, weight: .heavy))
+                .font(.system(size: 20, weight: .heavy, design: .rounded)).monospacedDigit()
+                .foregroundColor(.primary)
                 .lineLimit(1).minimumScaleFactor(0.7)
+            if !nhanTong.isEmpty {
+                Text(nhanTong.replacingOccurrences(of: "{xu}", with: formatSoXu(goi.tongXuNhan)))
+                    .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
             chipXu(goi)
         }
-        .padding(.vertical, 18).padding(.horizontal, 10)
+        .padding(.vertical, 16).padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
         .background(
             RoundedRectangle(cornerRadius: TK.bo, style: .continuous)
                 .fill(Color(.systemBackground))
-                .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
+                .overlay(RoundedRectangle(cornerRadius: TK.bo, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [Self.vang1.opacity(0.9), Self.vang2.opacity(0.25)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2))
+                .shadow(color: Self.vang2.opacity(0.12), radius: 10, y: 4)
         )
         .contentShape(Rectangle())
     }
