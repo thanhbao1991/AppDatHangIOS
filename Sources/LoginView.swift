@@ -110,8 +110,8 @@ struct LoginView: View {
         .onReceive(resendTimer) { _ in
             if resendConLai > 0 { resendConLai -= 1 }
         }
-        .alert(chu("Mời bạn"), isPresented: Binding(get: { ketQuaMoiBan != nil }, set: { if !$0 { ketQuaMoiBan = nil } })) {
-            // 03/12: nhập sai SĐT người giới thiệu → cho sửa ngay (server nhận trong 15 phút đầu), không mất lượt mời.
+        .alert(moiBanLoi ? chu("Người giới thiệu") : chu("Đã xác nhận người giới thiệu"), isPresented: Binding(get: { ketQuaMoiBan != nil }, set: { if !$0 { ketQuaMoiBan = nil } })) {
+            // 03/12: nhập sai SĐT người giới thiệu → "Nhập lại" ngay (server nhận trong 15 phút đầu), không mất lượt mời.
             if moiBanLoi {
                 Button(chu("Nhập lại")) { focusedField = "sdtNguoiMoi" }
                 Button(chu("Bỏ qua"), role: .cancel) { isLoggedIn = true }
