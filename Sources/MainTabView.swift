@@ -168,7 +168,8 @@ struct MainTabView: View {
                 .accessibilityLabel(chu("Đóng"))
             }
         }
-        .onChange(of: selectedTab) { _ in
+        .onChange(of: selectedTab) { tab in
+            BaoLoi.manHinh = "tab:\(tab)"
             showThongBao = false
             showTaiKhoanBaoMat = false
             Task { await checkUuDai() }
@@ -187,9 +188,15 @@ struct MainTabView: View {
             }
         }
         .task {
+            BaoLoi.manHinh = "tab:\(selectedTab)"
+            // 04/12/2026: app bị tắt lúc khách sang Zalo xem mã OTP → mở lại là vào thẳng ô nhập mã (OtpDangCho, LoginView).
+            if !isLoggedIn, OtpDangCho.conHieuLuc() != nil { showLogin = true }
             await checkUnread()
             await checkUuDai()
             startPolling()
+        }
+        .onChange(of: showLogin) { dangMo in
+            if !dangMo { BaoLoi.manHinh = "tab:\(selectedTab)" }
         }
         .onDisappear { pollTask?.cancel() }
         .onChange(of: deepLinkRouter.pendingHoaDonId) { hoaDonId in

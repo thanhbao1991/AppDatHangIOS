@@ -7,6 +7,34 @@ private enum LoginStep { case phone, password, otpCode, otpPassword }
 // Khớp OtpResendCooldownSeconds phía backend.
 private let otpResendCooldown = 60
 
+/// Bước nhập mã đang dở (04/12/2026). iOS hay TẮT app khi khách sang Zalo xem mã; trước đây mở lại là về bước nhập SĐT,
+/// nhập lại thì gặp "đợi 60 giây" và không có chỗ nhập mã đang có — tối 03/12 có khách nhận đủ 3 tin mà bỏ cuộc. Giờ nhớ
+/// SĐT + bước 10 phút: mở lại app là tự mở màn đăng nhập ở đúng ô nhập mã (MainTabView). Server cũng coi "gửi lại" khi mã
+/// cũ còn dùng được là thành công (cùng mã) nên bản cũ hơn vẫn qua được.
+struct OtpDangCho: Codable {
+    let phone: String
+    let laDangKy: Bool
+    let guiLuc: Date
+
+    private static let khoa = "otpDangCho"
+    private static let hieuLuc: TimeInterval = 10 * 60
+
+    static func luu(phone: String, laDangKy: Bool) {
+        let p = OtpDangCho(phone: phone, laDangKy: laDangKy, guiLuc: Date())
+        if let data = try? JSONEncoder().encode(p) { UserDefaults.standard.set(data, forKey: khoa) }
+    }
+
+    static func xoa() { UserDefaults.standard.removeObject(forKey: khoa) }
+
+    /// Bước nhập mã còn dở (chưa quá 10 phút), nil nếu không có.
+    static func conHieuLuc() -> OtpDangCho? {
+        guard let data = UserDefaults.standard.data(forKey: khoa),
+              let p = try? JSONDecoder().decode(OtpDangCho.self, from: data) else { return nil }
+        guard Date().timeIntervalSince(p.guiLuc) < hieuLuc else { xoa(); return nil }
+        return p
+    }
+}
+
 struct LoginView: View {
     @Binding var isLoggedIn: Bool
 
@@ -110,6 +138,13 @@ struct LoginView: View {
         .onReceive(resendTimer) { _ in
             if resendConLai > 0 { resendConLai -= 1 }
         }
+        .onAppear {
+            khoiPhucOtp()
+            BaoLoi.manHinh = "dang-nhap:\(step)"
+        }
+        // Đăng nhập xong hoặc bấm đóng → không còn bước dở. App bị tắt thì không chạy tới đây → lần mở sau còn khôi phục.
+        .onDisappear { OtpDangCho.xoa() }
+        .onChange(of: step) { s in BaoLoi.manHinh = "dang-nhap:\(s)" }
         .alert(moiBanLoi ? chu("Người giới thiệu") : chu("Đã xác nhận người giới thiệu"), isPresented: Binding(get: { ketQuaMoiBan != nil }, set: { if !$0 { ketQuaMoiBan = nil } })) {
             // 03/12: nhập sai SĐT người giới thiệu → "Nhập lại" ngay (server nhận trong 15 phút đầu), không mất lượt mời.
             if moiBanLoi {
@@ -245,6 +280,8 @@ struct LoginView: View {
 
     private var otpCodeStep: some View {
         VStack(spacing: 14) {
+            // Mở lại app ở bước này (OtpDangCho) thì khách vẫn thấy mã gửi cho số nào.
+            fieldBox(icon: "checkmark.circle") { Text(phone) }
             fieldBox(icon: "number") {
                 TextField(chu("Mã xác thực (Zalo)"), text: $otpCode)
                     .keyboardType(.numberPad)
@@ -367,6 +404,16 @@ struct LoginView: View {
     private func backToPhone() {
         step = .phone
         resetFields()
+        OtpDangCho.xoa()
+    }
+
+    /// Mở lại màn đăng nhập (kể cả sau khi app bị tắt) mà còn bước nhập mã dở → vào thẳng ô nhập mã.
+    private func khoiPhucOtp() {
+        guard step == .phone, let p = OtpDangCho.conHieuLuc() else { return }
+        phone = p.phone
+        laDangKy = p.laDangKy
+        resendConLai = max(0, otpResendCooldown - Int(Date().timeIntervalSince(p.guiLuc)))
+        step = .otpCode
     }
 
     private func sendOtp() async -> Bool {
@@ -399,6 +446,9 @@ struct LoginView: View {
             step = .password
         } else if await sendOtp() {
             laDangKy = true
+            // Đăng ký mới trước đây KHÔNG đếm ngược (Android có) → bấm "Gửi lại mã" ngay là gặp lỗi đợi 60 giây.
+            resendConLai = otpResendCooldown
+            OtpDangCho.luu(phone: phone, laDangKy: true)
             step = .otpCode
         }
     }
@@ -464,6 +514,7 @@ struct LoginView: View {
         password = ""
         if await sendOtp() {
             resendConLai = otpResendCooldown
+            OtpDangCho.luu(phone: phone, laDangKy: false)
             step = .otpCode
         }
     }
@@ -475,6 +526,7 @@ struct LoginView: View {
         if await sendOtp() {
             error = "Đã gửi lại mã xác thực."
             resendConLai = otpResendCooldown
+            OtpDangCho.luu(phone: phone, laDangKy: laDangKy)
         }
     }
 }

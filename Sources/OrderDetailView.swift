@@ -199,7 +199,7 @@ struct OrderDetailView: View {
     @ViewBuilder
     private func itemThumbnail(_ it: DonHangKhachItem) -> some View {
         if let hinhAnh = it.hinhAnh, let url = URL(string: hinhAnh) {
-            CachedAsyncImage(url: url) { $0.resizable().aspectRatio(contentMode: .fill) } placeholder: { Color(white: 0.93) }
+            CachedAsyncImage(url: url, kichThuoc: 80) { $0.resizable().aspectRatio(contentMode: .fill) } placeholder: { Color(white: 0.93) }
                 .frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 10))
         } else {
             RoundedRectangle(cornerRadius: 10).fill(Theme.primaryTint).frame(width: 56, height: 56)

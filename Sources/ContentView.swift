@@ -73,6 +73,8 @@ struct ContentView: View {
         }
         #endif
         .onChange(of: scenePhase) { phase in
+            // Cờ "đang mở" cho báo lỗi văng app (BaoLoi.swift): chỉ bật khi app thật sự đang hiện.
+            BaoLoi.dangMo(phase == .active)
             // SeasonalEvent.load: iOS chỉ cho đổi icon khi app đang mở → kiểm mỗi lần quay lại app.
             if phase == .active { Task { await kiemTraPhienBan(); await kiemTraQua(); await SeasonalEvent.load(); await NoiDung.taiLai(batBuoc: false) } }
         }
@@ -88,7 +90,9 @@ struct ContentView: View {
                 // Quà kế tiếp (hạng xong tới Top) — đợi màn cũ đóng hẳn rồi mới mở
                 if !quaConLai.isEmpty {
                     try? await Task.sleep(nanoseconds: 500_000_000)
-                    chucMung = quaConLai.removeFirst()
+                    // 04/12/2026: trong 0,5s chờ, kiemTraQua (quay lại app/đăng nhập) có thể đã lấy hết quà → removeFirst trên
+                    // mảng rỗng làm VĂNG app. Kiểm lại sau khi chờ.
+                    if chucMung == nil, !quaConLai.isEmpty { chucMung = quaConLai.removeFirst() }
                 } else {
                     // Hết quà đầu tháng → tới màn chúc mừng sinh nhật (nếu có).
                     try? await Task.sleep(nanoseconds: 500_000_000)

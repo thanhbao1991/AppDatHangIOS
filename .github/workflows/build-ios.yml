@@ -23,9 +23,11 @@ on:
       runner:
         # 18/11/2026: máy macOS arm64 của GitHub quá tải ("capacity constraints"), job testflight xếp hàng 15 phút
         # rồi bị huỷ 3 lần liền → cho chọn máy khác (vd macos-15-intel) mà không phải sửa workflow.
+        # 04/12/2026: mặc định đổi sang macos-15-intel — máy arm64 vẫn quá tải, lượt chạy khi push bị huỷ ("not acquired by
+        # Runner") nên CI đỏ dù test không hỏng.
         description: "Máy chạy job testflight / uitest (macos-15 | macos-15-intel | macos-26)"
         type: string
-        default: macos-15
+        default: macos-15-intel
       ui_test:
         # 19/11/2026: UI test bấm nhóm Thực đơn (UITests/) trên simulator iOS 18 — lỗi LazyVStack đoán chiều cao chỉ có
         # ở iOS 16–18. Cần mạng thật tới api.denncoffee.com nên không chạy mỗi lần push.
@@ -36,7 +38,7 @@ on:
 jobs:
   uitest:
     if: ${{ inputs.ui_test }}
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -90,7 +92,7 @@ jobs:
           path: uitest-anh
 
   test:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -122,7 +124,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
   build:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -211,7 +213,7 @@ jobs:
   # API, role tối thiểu "App Manager").
   testflight:
     if: ${{ inputs.release || inputs.dev_testflight }}
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -367,6 +369,16 @@ jobs:
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee altool.log
           # altool (Xcode 26) co the thoat ma 0 du upload that bai - tu bat, neu khong job bao xanh gia.
           if grep -q "UPLOAD FAILED" altool.log; then echo "altool upload that bai"; exit 1; fi
+
+      # 04/12/2026: giữ dSYM của bản nộp store — báo lỗi văng app (BaoLoiApps, MetricKit) chỉ có địa chỉ, cần dSYM
+      # đúng build để đổi ra tên hàm/dòng code (atos trên máy macOS).
+      - name: Upload dSYM (bản store)
+        if: ${{ inputs.release }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dSYM-${{ github.run_number }}
+          path: build/AppDatHangIOS.xcarchive/dSYMs
+          retention-days: 90
 
       - name: Clean up keychain
         if: always()

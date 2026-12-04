@@ -19,6 +19,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // Lần trước văng/treo → gửi báo lỗi về server (BaoLoi.swift, 04/12/2026).
+        BaoLoi.khoiDong()
         // Không xin quyền lúc mới mở app nữa (30/10/2026 — khách chưa biết app để làm gì, hay từ chối); xin sau khi đặt
         // đơn thành công (QuyenThongBao.xinSauKhiDatDon). Đã cho phép từ trước thì vẫn đăng ký nhận push như cũ.
         QuyenThongBao.dangKyNeuDaChoPhep()
@@ -40,8 +42,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     // Cho phép hiện banner/sound ngay cả khi app đang mở (mặc định iOS tự nuốt im lặng nếu thiếu hàm này).
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        // Báo cho màn đang mở tự tải lại (vd tab Tài khoản tải lại ví khi có tin "Đã nạp … Xu").
-        NotificationCenter.default.post(name: .nhanThongBaoKhiDangMo, object: nil)
+        // Báo cho màn đang mở tự tải lại (vd tab Tài khoản tải lại ví khi có tin "Đã nạp … Xu"). Luôn trên luồng chính —
+        // các màn nhận tin bằng .onReceive rồi đổi @State.
+        DispatchQueue.main.async { NotificationCenter.default.post(name: .nhanThongBaoKhiDangMo, object: nil) }
         completionHandler([.banner, .sound, .badge])
     }
 

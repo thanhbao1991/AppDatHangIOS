@@ -59,7 +59,7 @@ enum ChucMungHang {
                 loai: .chuyenDiem, icon: "🎁",
                 tieuDe: NoiDung.text("chucMungChuyenDiemTieuDe"),
                 mauHang: "Vàng", soXu: q.soXu, ghiChu: NoiDung.text("chucMungChuyenDiemPhu")))
-            daXemChuyenDiemId = q.id
+            daXemChuyenDiemId.value = q.id
         }
         if let t = vi?.thuongHangThang, t.soXu > 0,
            let daCong = trangThai(daNhan: t.daNhan, tuDong: t.tuDong, khoa: "hang-\(t.id)") {
@@ -84,18 +84,23 @@ enum ChucMungHang {
                 tieuDe: dien(NoiDung.text("chucMungTopKhachTieuDe"), ["viTri": "\(t.viTri)", "thang": tenThang(t.thangDat)]),
                 mauHang: "Vàng", soXu: t.soXu, ghiChu: NoiDung.text("chucMungTopKhachPhu"), daCong: daCong, khoaDaXem: "topKhach-\(t.id ?? "")"))
         }
-        return ds.filter { !boQuaPhienNay.contains(khoaPhien($0)) }
+        let boQua = boQuaPhienNay.value
+        return ds.filter { !boQua.contains(khoaPhien($0)) }
     }
 
     /// Quà bấm nút mà API nhận lỗi (lỗi mạng, hoặc phiên dev "xem thử" bị backend chặn ghi — 20/11/2026: màn hiện lại
     /// liên tục mỗi lần tải ví) → không hiện lại tới lần mở app sau. Chỉ nhớ trong RAM nên quà thật không bị mất.
-    private static var boQuaPhienNay: Set<String> = []
+    // 04/12/2026: khoá đa luồng — nhan() chạy ngoài luồng giao diện (xem AnToan.swift).
+    private static let boQuaPhienNay = BienAnToan<Set<String>>([])
     private static func khoaPhien(_ q: QuaChucMung) -> String { "\(Prefs.khachHangId ?? "")|\(q.id)|\(q.tieuDe)" }
 
     /// Gọi API nhận quà. Lỗi thì màn sẽ hiện lại ở lần mở app sau (không hiện lại ngay trong phiên này).
     static func nhan(_ qua: QuaChucMung) async -> Bool {
         let ok = await nhanAPI(qua)
-        if !ok { boQuaPhienNay.insert(khoaPhien(qua)) }
+        if !ok {
+            let k = khoaPhien(qua)
+            boQuaPhienNay.sua { (s: inout Set<String>) -> Void in _ = s.insert(k) }
+        }
         return ok
     }
 
@@ -113,12 +118,12 @@ enum ChucMungHang {
         case .top: return await APIClient.shared.nhanThuongTop().success
         case .topKhach: return await APIClient.shared.nhanThuongTopKhach().success
         case .chuyenDiem:
-            if let id = daXemChuyenDiemId { UserDefaults.standard.set(id, forKey: khoaDaXemChuyenDiem) }
+            if let id = daXemChuyenDiemId.value { UserDefaults.standard.set(id, forKey: khoaDaXemChuyenDiem) }
             return true
         }
     }
 
-    private static var daXemChuyenDiemId: String?
+    private static let daXemChuyenDiemId = BienAnToan<String?>(nil)
 
     /// "2026-11-30T00:00:00" → "30/11"
     static func ngayHetHan(_ iso: String) -> String {

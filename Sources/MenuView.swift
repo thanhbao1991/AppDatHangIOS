@@ -1166,7 +1166,9 @@ struct ProductPickerSheet: View {
                     ?? sanPham.bienThe.first(where: \.macDinh) ?? sanPham.bienThe.first
                 soLuong = existing.soLuong
                 ghiChu = existing.ghiChu ?? ""
-                toppingQty = Dictionary(uniqueKeysWithValues: existing.toppings.map { ($0.id, $0.soLuong) })
+                // 04/12/2026: uniqueKeysWithValues VĂNG APP khi trùng khoá — "Đặt lại" chép topping từ đơn cũ, đơn có cùng
+                // topping 2 dòng là mở sửa món văng ngay. Cộng dồn số lượng.
+                toppingQty = Dictionary(existing.toppings.map { ($0.id, $0.soLuong) }, uniquingKeysWith: +)
             } else {
                 bienThe = sanPham.bienThe.first(where: \.macDinh) ?? sanPham.bienThe.first
             }

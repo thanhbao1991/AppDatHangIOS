@@ -76,7 +76,7 @@ struct LichSuViView: View {
             // 09/11/2026: ô icon TK thay icon đồng xu ảnh (chủ quán: lạc lõng).
             TKIcon(ten: "arrow.down.left", mau: Theme.success, co: 44)
         } else if let hinhAnh = item.hinhAnhSanPhamDauTien, let url = URL(string: hinhAnh) {
-            CachedAsyncImage(url: url) { $0.resizable().aspectRatio(contentMode: .fill) } placeholder: { Color(white: 0.93) }
+            CachedAsyncImage(url: url, kichThuoc: 64) { $0.resizable().aspectRatio(contentMode: .fill) } placeholder: { Color(white: 0.93) }
                 .frame(width: 44, height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         } else {

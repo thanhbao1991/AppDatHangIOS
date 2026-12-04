@@ -75,9 +75,13 @@ actor APIClient {
                     retried.setValue("Bearer \(newToken)", forHTTPHeaderField: "Authorization")
                     return await send(retried, allowRefresh: false)
                 }
-                Prefs.clear()
+                // 04/12/2026: xoá phiên + báo giao diện TRÊN LUỒNG CHÍNH — trước đây chạy ngay trong actor (luồng nền):
+                // KhachHangSession @Published + UINavigationBar.appearance + @State ContentView bị đổi từ luồng nền → dễ văng.
+                await MainActor.run {
+                    Prefs.clear()
+                    NotificationCenter.default.post(name: .sessionExpired, object: nil)
+                }
                 catalogCache.removeAll()
-                NotificationCenter.default.post(name: .sessionExpired, object: nil)
                 return (nil, 401)
             }
             return (data, status)

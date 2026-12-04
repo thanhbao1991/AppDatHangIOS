@@ -19,9 +19,24 @@ final class ImageCache: @unchecked Sendable {
 
     private init() {
         cache.countLimit = 400
+        // 04/12/2026: thêm trần DUNG LƯỢNG (~60MB ảnh đã giải nén) + xả sạch khi app xuống nền / thiếu RAM. Trước chỉ giới hạn
+        // 400 ảnh (ảnh gốc ~1MB/ảnh) — app giữ cả trăm MB lúc ở nền là ứng viên số 1 bị iOS tắt khi khách sang Zalo xem mã
+        // OTP / app ngân hàng chuyển khoản, quay lại thấy app mở lại từ đầu. Ảnh đang hiện vẫn nằm trong @State của view.
+        cache.totalCostLimit = 60 * 1024 * 1024
         diskCacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("ProductImages", isDirectory: true)
         try? FileManager.default.createDirectory(at: diskCacheDir, withIntermediateDirectories: true)
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [cache] _ in
+            cache.removeAllObjects()
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [cache] _ in
+            cache.removeAllObjects()
+        }
+    }
+
+    /// Dung lượng ảnh đã giải nén (byte) — "giá" khi cất vào NSCache.
+    private static func dungLuong(_ img: UIImage) -> Int {
+        Int(img.size.width * img.scale * img.size.height * img.scale * 4)
     }
 
     /// Khoá RAM theo URL + cỡ pixel (0 = cỡ gốc) — cùng 1 ảnh hiện ở dòng món (nhỏ) và màn chọn món (to) là 2 bản.
@@ -38,7 +53,7 @@ final class ImageCache: @unchecked Sendable {
             guard let data = try? Data(contentsOf: path) else { return nil }
             return Self.giaiNen(data, px: px)
         }).value {
-            cache.setObject(img, forKey: khoa(url, px))
+            cache.setObject(img, forKey: khoa(url, px), cost: Self.dungLuong(img))
             return img
         }
         guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
@@ -47,17 +62,21 @@ final class ImageCache: @unchecked Sendable {
             try? data.write(to: path, options: .atomic)
             return img
         }.value
-        if let img { cache.setObject(img, forKey: khoa(url, px)) }
+        if let img { cache.setObject(img, forKey: khoa(url, px), cost: Self.dungLuong(img)) }
         return img
     }
 
     /// Tải NGẦM vào đĩa mọi ảnh chưa có (19/11/2026, chủ quán: "ảnh ít đổi, tải ngầm được mà") — gọi sau khi có thực
     /// đơn. Chỉ tải byte xuống đĩa (không giải nén), lần lượt từng ảnh, ưu tiên thấp; ảnh đã có thì bỏ qua (URL có ?v=
     /// nên ảnh đổi là URL mới). Nhờ vậy cuộn tới món nào cũng đọc từ đĩa, không phải chờ mạng.
-    private var dangTaiNgam = false
+    private let dangTaiNgam = BienAnToan(false)
     func taiNgam(_ urls: [URL]) {
-        if dangTaiNgam { return }
-        dangTaiNgam = true
+        let batDau = dangTaiNgam.sua { (dang: inout Bool) -> Bool in
+            if dang { return false }
+            dang = true
+            return true
+        }
+        guard batDau else { return }
         let ds = urls.map { ($0, diskPath(for: $0)) }
         Task.detached(priority: .background) { [weak self] in
             for (url, path) in ds where !FileManager.default.fileExists(atPath: path.path) {
@@ -65,7 +84,7 @@ final class ImageCache: @unchecked Sendable {
                       (res as? HTTPURLResponse)?.statusCode == 200, UIImage(data: data) != nil else { continue }
                 try? data.write(to: path, options: .atomic)
             }
-            self?.dangTaiNgam = false
+            self?.dangTaiNgam.value = false
         }
     }
 

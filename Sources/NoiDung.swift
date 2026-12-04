@@ -93,8 +93,13 @@ enum NoiDung {
         "moiBanTamDung": "Chương trình Mời bạn đang tạm dừng.",
     ]
 
-    private static var daLuu: [String: String] =
-        (UserDefaults.standard.dictionary(forKey: key) as? [String: String]) ?? [:]
+    // 04/12/2026: khoá đa luồng — taiLai ghi, text()/chu() đọc từ nhiều nơi (xem AnToan.swift).
+    private static let khoDaLuu = BienAnToan<[String: String]>(
+        (UserDefaults.standard.dictionary(forKey: key) as? [String: String]) ?? [:])
+    private static var daLuu: [String: String] {
+        get { khoDaLuu.value }
+        set { khoDaLuu.value = newValue }
+    }
 
     static func text(_ k: String) -> String {
         if let s = daLuu[k], !s.isEmpty { return s }
@@ -105,6 +110,7 @@ enum NoiDung {
     /// phiên bản đang có, server trả rỗng nếu không đổi (vài byte) → giữ nguyên. Gọi lúc mở app + mỗi lần quay lại app,
     /// tối đa 1 lần/30 phút. Lỗi mạng thì giữ bản đã lưu.
     private static var lanTaiCuoi: Date?
+    @MainActor
     static func taiLai(batBuoc: Bool = true) async {
         if !batBuoc, let t = lanTaiCuoi, Date().timeIntervalSince(t) < 30 * 60 { return }
         lanTaiCuoi = Date()
