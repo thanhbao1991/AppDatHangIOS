@@ -24,10 +24,10 @@ struct OrderDetailView: View {
     /// Đơn nhận tại quán không có bước "Đang giao" — trước đây vẫn hiện 4 bước, nhân viên lỡ bấm giao
     /// sau khi đã thu tiền thì thành "Đang giao 08:38" nằm SAU "Hoàn tất 08:35" (ảnh thật 25/10).
     private var steps: [TrangThaiDon] {
-        order.laGiaoHangCoDiaChi ? [.choXacNhan, .daXacNhan, .dangGiao, .hoanTat] : [.choXacNhan, .daXacNhan, .hoanTat]
+        order.laGiaoHangCoDiaChi ? [.choXacNhan, .daXacNhan, .dangGiao, .daGiao, .hoanTat] : [.choXacNhan, .daXacNhan, .hoanTat]
     }
     private var currentStep: Int {
-        let tt = (order.trangThai == .dangGiao && !steps.contains(.dangGiao)) ? .daXacNhan : order.trangThai
+        let tt = ((order.trangThai == .dangGiao || order.trangThai == .daGiao) && !steps.contains(order.trangThai)) ? .daXacNhan : order.trangThai
         return steps.firstIndex(of: tt) ?? 0
     }
 
@@ -347,6 +347,7 @@ struct OrderDetailView: View {
         case .choXacNhan: return order.ngayGio
         case .daXacNhan: return order.ngayXacNhanOnline
         case .dangGiao: return order.ngayShip
+        case .daGiao: return order.ngayDaGiao
         case .hoanTat: return order.ngayHoanTat
         case .huy: return nil
         }

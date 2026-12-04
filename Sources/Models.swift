@@ -423,13 +423,23 @@ enum TrangThaiDon: String, Decodable, Hashable, CaseIterable {
     // xác nhận). Đơn gốc đã bị XOÁ CỨNG khỏi HoaDons (hoàn tồn kho), backend dựng lại DTO này từ
     // snapshot AuditLogs.Detail (xem GetDonDaHuyAsync) — field vẫn đủ để hiện card + chi tiết, chỉ
     // KHÔNG có action "Đặt lại"/"Thanh toán" ý nghĩa (xem OrderStatusView.actionRow).
-    case choXacNhan = "ChoXacNhan", daXacNhan = "DaXacNhan", dangGiao = "DangGiao", hoanTat = "HoanTat", huy = "Huy"
+    // "DaGiao" thêm 04/12/2026: Esc + 30 phút = Đã giao; Đã giao + đủ tiền/ghi nợ = Hoàn tất. Backend chỉ
+    // gửi "DaGiao" khi app báo hỗ trợ (?coDaGiao=true ở APIClient.getDonCuaToi).
+    case choXacNhan = "ChoXacNhan", daXacNhan = "DaXacNhan", dangGiao = "DangGiao", daGiao = "DaGiao", hoanTat = "HoanTat", huy = "Huy"
+
+    /// Giá trị lạ (server thêm trạng thái mới sau này) không được làm hỏng cả danh sách đơn — rơi về
+    /// "Đang chuẩn bị" thay vì ném lỗi decode.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = TrangThaiDon(rawValue: raw) ?? .daXacNhan
+    }
 
     var nhan: String {
         switch self {
         case .choXacNhan: return "Chờ quán xác nhận"
         case .daXacNhan: return "Đang chuẩn bị"
         case .dangGiao: return "Đang giao"
+        case .daGiao: return "Đã giao"
         case .hoanTat: return "Hoàn tất"
         case .huy: return "Đã huỷ"
         }
@@ -444,6 +454,7 @@ enum TrangThaiDon: String, Decodable, Hashable, CaseIterable {
         case .choXacNhan: return "Đặt hàng"
         case .daXacNhan: return "Đã xác nhận"
         case .dangGiao: return "Đang giao"
+        case .daGiao: return "Đã giao"
         case .hoanTat: return "Hoàn tất"
         case .huy: return "Đã huỷ"
         }
@@ -457,6 +468,7 @@ enum TrangThaiDon: String, Decodable, Hashable, CaseIterable {
         // giờ nó đổi theo hạng (vàng/đen/xám...), làm badge "Đã xác nhận" lẫn với màu CTA/hạng.
         case .daXacNhan: return Color(red: 0x1E / 255, green: 0x4E / 255, blue: 0x8C / 255)
         case .dangGiao: return Color(red: 0x19 / 255, green: 0x76 / 255, blue: 0xD2 / 255)
+        case .daGiao: return Color(red: 0x00 / 255, green: 0x89 / 255, blue: 0x7B / 255) // teal — giao rồi, chờ thu đủ tiền
         case .hoanTat: return Theme.success
         case .huy: return Theme.textFaint
         }
@@ -471,7 +483,7 @@ enum TrangThaiDon: String, Decodable, Hashable, CaseIterable {
         switch self {
         case .choXacNhan, .daXacNhan: return .dangXuLy
         case .dangGiao: return .dangGiao
-        case .hoanTat: return .daGiao
+        case .daGiao, .hoanTat: return .daGiao
         case .huy: return nil
         }
     }
@@ -517,6 +529,8 @@ struct DonHangKhach: Decodable, Identifiable, Hashable {
     // dạng ISO thô như ngayGio, format bằng formatThongBaoTime khi hiện.
     let ngayXacNhanOnline: String?
     let ngayShip: String?
+    // Esc + 30 phút (04/12/2026) — nil với backend cũ hoặc đơn chưa tới bước Đã giao.
+    let ngayDaGiao: String?
     let ngayHoanTat: String?
     let daDanhGia: Bool
     let soSaoDaDanh: Int?

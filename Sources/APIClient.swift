@@ -518,13 +518,14 @@ actor APIClient {
     }
 
     /// Lỗi/bị huỷ → nil (phân biệt với "chưa có đơn nào") để màn giữ danh sách cũ.
+    /// coDaGiao=true: app này hiểu trạng thái "DaGiao" (04/12/2026) — thiếu cờ thì backend không gửi.
     func getDonCuaToiOpt() async -> [DonHangKhach]? {
-        let env: ApiEnvelope<[DonHangKhach]> = await decode("/dat-hang/don-cua-toi?take=50")
+        let env: ApiEnvelope<[DonHangKhach]> = await decode("/dat-hang/don-cua-toi?take=50&coDaGiao=true")
         return env.isSuccess ? (env.data ?? []) : nil
     }
 
     func getDonCuaToi() async -> [DonHangKhach] {
-        let env: ApiEnvelope<[DonHangKhach]> = await decode("/dat-hang/don-cua-toi?take=50")
+        let env: ApiEnvelope<[DonHangKhach]> = await decode("/dat-hang/don-cua-toi?take=50&coDaGiao=true")
         return env.isSuccess ? (env.data ?? []) : []
     }
 
