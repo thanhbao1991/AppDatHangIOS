@@ -12,13 +12,19 @@ final class GoiYGhiChuTests: XCTestCase {
         )
     }
 
-    // Ô trống / chỉ có chip → câu của món đang mở trước, rồi câu hay dùng; không trùng; tối đa 3.
-    func test_chuaGo_hienCauMonTruoc() {
+    // Ô trống / chỉ có chip → 2 dòng: câu hay ghi cho món + câu hay ghi chung (không trùng nhau).
+    func test_chuaGo_2Dong_MonRoiChung() {
         XCTAssertEqual(GoiYGhiChu.danhSach(g, sanPhamId: caPhe, ghiChu: ""),
-                       ["7 xay 3 bi, rất ít ngọt nhé", "nửa bi nửa xay", "làm cho c vơ c ghé lấy"])
-        XCTAssertEqual(GoiYGhiChu.danhSach(g, sanPhamId: caPhe, ghiChu: "Ít ngọt, Vừa đá").count, 3)
-        // Món khác: chỉ câu hay dùng.
-        XCTAssertEqual(GoiYGhiChu.danhSach(g, sanPhamId: "khac", ghiChu: "").first, "nửa bi nửa xay")
+                       ["7 xay 3 bi, rất ít ngọt nhé", "nửa bi nửa xay"])
+        XCTAssertEqual(GoiYGhiChu.danhSach(g, sanPhamId: caPhe, ghiChu: "Ít ngọt, Vừa đá").count, 2)
+        // Món chưa ghi chú lần nào: chỉ còn câu hay ghi chung.
+        XCTAssertEqual(GoiYGhiChu.danhSach(g, sanPhamId: "khac", ghiChu: ""), ["nửa bi nửa xay", "làm cho c vơ c ghé lấy"])
+    }
+
+    // Câu hay ghi chung trùng câu của món → dòng 2 lấy câu chung kế tiếp.
+    func test_chuaGo_dong2KhongTrungDong1() {
+        let g2 = GhiChuGoiY(theoMon: [caPhe.lowercased(): ["nửa bi nửa xay"]], hayDung: ["nửa bi nửa xay", "đá xay đá bi"])
+        XCTAssertEqual(GoiYGhiChu.danhSach(g2, sanPhamId: caPhe, ghiChu: ""), ["nửa bi nửa xay", "đá xay đá bi"])
     }
 
     // Đang gõ: không dấu, mỗi chữ gõ khớp đầu 1 chữ trong câu; lọc cả câu chỉ dùng 1 lần (tatCa).

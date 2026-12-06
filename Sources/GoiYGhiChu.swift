@@ -28,13 +28,14 @@ struct GhiChuGoiY: Decodable {
 
 /// Gợi ý ghi chú tự gõ ở màn chọn món (chủ quán 06/12/2026: chip bấm đã nhanh, chỉ cần đỡ phần chữ tự gõ — khách quen gõ
 /// lại đúng câu cũ mỗi ngày, vd "làm cho c vơ c ghé lấy", "nửa bi nửa xay").
-/// - Ô ghi chú chưa có chữ tự gõ (trống hoặc chỉ có chip) → hiện sẵn câu của món đang mở + câu hay dùng.
+/// - Ô ghi chú chưa có chữ tự gõ (trống hoặc chỉ có chip) → hiện sẵn 2 dòng: câu hay ghi cho món đang mở + câu hay ghi chung.
 /// - Đang gõ → lọc mọi câu theo chữ đang gõ: không phân biệt dấu/hoa thường, mỗi chữ gõ khớp đầu một chữ trong câu.
 /// - Bấm câu → thay đoạn đang gõ dở (chip giữ nguyên).
 /// Chip + chữ tự gõ nằm chung 1 chuỗi nối ", " (toggleNote ở MenuView) — khách hay gõ tiếp liền sau chip không phẩy
 /// ("Ít ngọt nửa bi"), nên tách chip ở đầu mảnh như GhiChuGoiYService.ChuTuGo.
 enum GoiYGhiChu {
-    static let soHien = 3
+    /// Chủ quán 06/12: "2 dòng thôi" — dòng 1 câu hay ghi cho món đang mở, dòng 2 câu hay ghi chung mọi món.
+    static let soHien = 2
 
     /// Khớp quickNoteGroups (ProductPickerSheet) và GhiChuGoiYService.Chip (backend).
     static let chip: [String] = [
@@ -53,7 +54,7 @@ enum GoiYGhiChu {
         let ungVien: [String]
         var loc: [String] = []
         if daGo.isEmpty {
-            ungVien = theoMon + g.hayDung
+            ungVien = Array(theoMon.prefix(1)) + g.hayDung
         } else if let dangGo = doanDangGo(manh) {
             loc = tuKhoa(dangGo)
             if loc.isEmpty { return [] }
