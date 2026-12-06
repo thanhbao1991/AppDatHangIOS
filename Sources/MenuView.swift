@@ -898,10 +898,6 @@ struct ProductPickerSheet: View {
     @State private var tab: Int = 0
     /// Câu ghi chú tự gõ của khách từ đơn cũ (GoiYGhiChu) — đã có trong bộ nhớ thì hiện ngay, không chờ mạng.
     @State private var goiY: GhiChuGoiY? = BoNhoTam.ghiChuGoiY
-    /// Số dòng gợi ý giữ chỗ trong lúc đang gõ (đặt khi bấm vào ô) — gõ tới đâu bớt câu khớp tới đó mà ô ghi chú KHÔNG
-    /// nhảy lên xuống theo từng chữ. Rời ô thì bỏ giữ chỗ.
-    @State private var soDongGoiYGiu = 0
-    @FocusState private var dangGoGhiChu: Bool
 
     // ---- Xác minh 18 tuổi (thuốc lá) ----
     @State private var ngaySinhInfo: SinhNhatInfo?
@@ -1184,9 +1180,6 @@ struct ProductPickerSheet: View {
         .task {
             if goiY == nil { goiY = await APIClient.shared.getGhiChuGoiY() }
         }
-        .onChange(of: dangGoGhiChu) { dangGo in
-            soDongGoiYGiu = dangGo ? dsGoiY.count : 0
-        }
         .task {
             guard isThuocLa else { return }
             loadingNgaySinh = true
@@ -1299,7 +1292,6 @@ struct ProductPickerSheet: View {
                     .scrollContentBackground(.hidden)
                     // 06/12/2026 chủ quán: chỉ cần 3 dòng (100 = 4 dòng) — dài hơn thì cuộn trong ô.
                     .frame(height: 80)
-                    .focused($dangGoGhiChu)
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
             // 09/11/2026: cùng kiểu ô nhập TK (nền xám bo 12, không viền).
@@ -1318,9 +1310,9 @@ struct ProductPickerSheet: View {
 
     @ViewBuilder
     private var goiYSection: some View {
+        // 06/12/2026: bỏ giữ chỗ dòng trống lúc gõ (chủ quán thấy khó chịu) — không có câu khớp thì ẩn hẳn.
         let ds = dsGoiY
-        let soDong = max(ds.count, soDongGoiYGiu)
-        if soDong > 0 {
+        if !ds.isEmpty {
             VStack(alignment: .leading, spacing: Self.cachDongGoiY) {
                 ForEach(ds, id: \.self) { cau in
                     Button {
@@ -1344,9 +1336,7 @@ struct ProductPickerSheet: View {
                     .buttonStyle(.plain)
                 }
             }
-            .frame(maxWidth: .infinity,
-                   minHeight: CGFloat(soDong) * Self.caoDongGoiY + CGFloat(max(soDong - 1, 0)) * Self.cachDongGoiY,
-                   alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
     }
 
