@@ -739,6 +739,8 @@ struct CheckoutView: View {
         if result.isSuccess, let data = result.data {
             clientOrderId = nil
             cart.clear()
+            // Ghi chú vừa gõ trong đơn này thành gợi ý cho lần sau (GoiYGhiChu) — bỏ bản cũ, lần mở món tới tự tải lại.
+            BoNhoTam.ghiChuGoiY = nil
             QuyenThongBao.xinSauKhiDatDon()
             let navigate: () -> Void = {
                 if !xuTraDu && hinhThucThanhToan == .chuyenKhoanQR {

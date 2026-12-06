@@ -815,6 +815,8 @@ extension MenuView {
         async let viTask = APIClient.shared.getVi()
         async let banChayTask = APIClient.shared.getBanChayIds()
         async let giaRiengTask = APIClient.shared.getGiaRieng()
+        // Tải ngầm câu ghi chú tự gõ (GoiYGhiChu) để mở món là có sẵn — không chờ, lỗi thì màn chọn món tự tải lại.
+        Task { _ = await APIClient.shared.getGhiChuGoiY() }
         // 09/11/2026: KHÔNG chờ /vi (API chậm nhất, chỉ để lấy Yêu thích + hạng) cùng thực đơn — áp vi ở cuối hàm.
         let (spResult, nhom, top, banChay, giaRieng) = await (spTask, nhomTask, topTask, banChayTask, giaRiengTask)
         giaRiengMap = giaRieng
@@ -894,6 +896,12 @@ struct ProductPickerSheet: View {
     @State private var soLuong = 1
     @State private var ghiChu = ""
     @State private var tab: Int = 0
+    /// Câu ghi chú tự gõ của khách từ đơn cũ (GoiYGhiChu) — đã có trong bộ nhớ thì hiện ngay, không chờ mạng.
+    @State private var goiY: GhiChuGoiY? = BoNhoTam.ghiChuGoiY
+    /// Số dòng gợi ý giữ chỗ trong lúc đang gõ (đặt khi bấm vào ô) — gõ tới đâu bớt câu khớp tới đó mà ô ghi chú KHÔNG
+    /// nhảy lên xuống theo từng chữ. Rời ô thì bỏ giữ chỗ.
+    @State private var soDongGoiYGiu = 0
+    @FocusState private var dangGoGhiChu: Bool
 
     // ---- Xác minh 18 tuổi (thuốc lá) ----
     @State private var ngaySinhInfo: SinhNhatInfo?
@@ -1174,6 +1182,12 @@ struct ProductPickerSheet: View {
             }
         }
         .task {
+            if goiY == nil { goiY = await APIClient.shared.getGhiChuGoiY() }
+        }
+        .onChange(of: dangGoGhiChu) { dangGo in
+            soDongGoiYGiu = dangGo ? dsGoiY.count : 0
+        }
+        .task {
             guard isThuocLa else { return }
             loadingNgaySinh = true
             ngaySinhInfo = await APIClient.shared.getSinhNhat()
@@ -1269,6 +1283,8 @@ struct ProductPickerSheet: View {
                 }
             }
 
+            goiYSection
+
             ZStack(alignment: .topLeading) {
                 if ghiChu.isEmpty {
                     Text(chu("Ghi chú món..."))
@@ -1282,10 +1298,54 @@ struct ProductPickerSheet: View {
                     .font(.system(size: 15))
                     .scrollContentBackground(.hidden)
                     .frame(height: 100)
+                    .focused($dangGoGhiChu)
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
             // 09/11/2026: cùng kiểu ô nhập TK (nền xám bo 12, không viền).
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg))
+        }
+    }
+
+    private static let caoDongGoiY: CGFloat = 40
+    private static let cachDongGoiY: CGFloat = 6
+
+    /// Câu ghi chú khách từng tự gõ (GoiYGhiChu) — ngay trên ô ghi chú: lúc gõ vẫn thấy (ô nằm trên bàn phím), bấm 1 lần
+    /// là điền. Xếp dọc từng dòng (câu dài cắt "…" gọn). Khách chưa từng tự gõ thì không có gì, màn như cũ.
+    private var dsGoiY: [String] {
+        goiY.map { GoiYGhiChu.danhSach($0, sanPhamId: sanPham.id, ghiChu: ghiChu) } ?? []
+    }
+
+    @ViewBuilder
+    private var goiYSection: some View {
+        let ds = dsGoiY
+        let soDong = max(ds.count, soDongGoiYGiu)
+        if soDong > 0 {
+            VStack(alignment: .leading, spacing: Self.cachDongGoiY) {
+                ForEach(ds, id: \.self) { cau in
+                    Button {
+                        ghiChu = GoiYGhiChu.chen(cau, vao: ghiChu)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text(cau)
+                                .font(.system(size: 13, weight: .semibold))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: Self.caoDongGoiY)
+                        .background(Theme.primary.opacity(0.08))
+                        .foregroundColor(Theme.primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: .infinity,
+                   minHeight: CGFloat(soDong) * Self.caoDongGoiY + CGFloat(max(soDong - 1, 0)) * Self.cachDongGoiY,
+                   alignment: .topLeading)
         }
     }
 

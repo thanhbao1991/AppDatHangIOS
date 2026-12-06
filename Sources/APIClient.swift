@@ -443,6 +443,17 @@ actor APIClient {
         return env.isSuccess ? (env.data ?? [:]) : [:]
     }
 
+    /// Câu ghi chú tự gõ của chính khách (GoiYGhiChu) — có sẵn trong bộ nhớ thì dùng luôn, không thì tải rồi giữ lại.
+    /// Lỗi mạng/server cũ chưa có API → nil, màn chọn món chỉ không hiện gợi ý.
+    func getGhiChuGoiY() async -> GhiChuGoiY? {
+        guard Prefs.isLoggedIn else { return nil }
+        if let daCo = BoNhoTam.ghiChuGoiY { return daCo }
+        let env: ApiEnvelope<GhiChuGoiY> = await decode("/dat-hang/ghi-chu-goi-y")
+        guard env.isSuccess, let g = env.data else { return nil }
+        BoNhoTam.ghiChuGoiY = g
+        return g
+    }
+
     // ===== Đặt món =====
 
     func datMon(items: [DatMonItem], diaChiText: String, ghiChu: String?, soDienThoaiText: String?, deliveryLat: Double?, deliveryLong: Double?, ghimDoKhachChinh: Bool = false, clientOrderId: String?, nhanTaiQuan: Bool = false, dungVi: Bool = false, hinhThucThanhToan: String? = nil, voucherId: String? = nil, laDatLai: Bool = false, muaHo: Bool = false) async -> ApiEnvelope<DatMonResponse> {

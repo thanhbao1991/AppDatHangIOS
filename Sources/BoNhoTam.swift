@@ -20,6 +20,7 @@ enum BoNhoTam {
         var donCuaToi: [DonHangKhach]?
         var thongBao: [ThongBao]?
         var bangXepHang: BangXepHang?
+        var ghiChuGoiY: GhiChuGoiY?
 
         /// Gọi ở đầu mọi lần đọc/ghi: khách đổi → xoá sạch, nhận chủ mới.
         mutating func dungChu() {
@@ -75,6 +76,11 @@ enum BoNhoTam {
     static var bangXepHang: BangXepHang? {
         get { doc(\.bangXepHang) }
         set { ghi(\.bangXepHang, newValue) }
+    }
+    /// Câu ghi chú tự gõ của khách (GoiYGhiChu) — tải khi mở Thực đơn, đặt đơn xong xoá để lần mở món sau tải lại.
+    static var ghiChuGoiY: GhiChuGoiY? {
+        get { doc(\.ghiChuGoiY) }
+        set { ghi(\.ghiChuGoiY, newValue) }
     }
 
     static func xoa() {
