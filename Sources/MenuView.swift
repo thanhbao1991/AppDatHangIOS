@@ -1297,7 +1297,8 @@ struct ProductPickerSheet: View {
                 TextEditor(text: $ghiChu)
                     .font(.system(size: 15))
                     .scrollContentBackground(.hidden)
-                    .frame(height: 100)
+                    // 06/12/2026 chủ quán: chỉ cần 3 dòng (100 = 4 dòng) — dài hơn thì cuộn trong ô.
+                    .frame(height: 80)
                     .focused($dangGoGhiChu)
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
