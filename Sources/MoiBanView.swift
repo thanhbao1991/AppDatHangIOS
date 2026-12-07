@@ -187,7 +187,9 @@ struct MoiBanView: View {
                         // Ngày mời trên, số Xu dưới (03/12, chủ quán).
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(Self.ngay(b.ngayTao)).font(.system(size: 12)).foregroundColor(Theme.textFaint)
-                            if b.xu > 0 {
+                            // 07/12/2026: dòng đang chờ KHÔNG hiện "+N Xu" — khách tưởng đã cộng mà ví không thấy;
+                            // số sắp nhận đã có ở ô "Sẽ nhận", bước đơn của bạn nằm ở ghiChu (backend).
+                            if b.xu > 0 && b.trangThai == 1 {
                                 Text(dien(NoiDung.text("moiBanDaNhan"), d, xu: b.xu)).font(.system(size: 14, weight: .bold))
                                     .foregroundColor(b.trangThai == 1 ? .green : Theme.textMuted)
                             }
