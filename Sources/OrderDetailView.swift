@@ -94,7 +94,7 @@ struct OrderDetailView: View {
                         if (order.daThuBangXuTang ?? 0) > 0 {
                             let cau = NoiDung.text("xuTangKhongTichXu")
                             if !cau.isEmpty {
-                                Label(chu(cau), systemImage: "info.circle")
+                                Label(cau, systemImage: "info.circle")
                                     .font(.system(size: 12)).foregroundColor(Theme.textMuted)
                             }
                         }
