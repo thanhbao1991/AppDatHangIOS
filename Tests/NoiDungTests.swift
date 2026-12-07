@@ -6,7 +6,7 @@ final class NoiDungTests: XCTestCase {
     func test_coCauMacDinh() {
         for k in ["napXuGhiChu", "xoaTaiKhoanMoTa", "hangGhiChu", "hopQuaTaiTro", "chucMungHangTieuDe", "chucMungHangPhu", "chucMungTopTieuDe", "chucMungTopPhu",
                   "shipMienPhiGhiChu", "muaHoGiam", "muaHoGiuVoucher", "tangLuotQuaKhiHoanThanh", "napLanDauTieuDe",
-                  "voucherKhongApDung", "donTinhHangGiaiThich", "sinhNhatDaNhan",
+                  "voucherKhongApDung", "donTinhHangGiaiThich", "xuTangKhongTichXu", "sinhNhatDaNhan",
                   "otpNhapMa", "qrNhacNoiDung", "napXuGiuNoiDung"] {
             XCTAssertFalse(NoiDung.text(k).isEmpty, k)
         }

@@ -540,6 +540,8 @@ struct DonHangKhach: Decodable, Identifiable, Hashable {
     // Phần đã thu trả bằng Xu (nil với backend cũ chưa trả field này). Dòng Xu không phải chuyển khoản
     // nên daThuBangChuyenKhoan = false → trước đây đơn trả bằng Xu hiện nhầm "Tiền mặt" (25/10).
     let daThuBangXu: Double?
+    // Phần Xu QUÁN TẶNG trong daThuBangXu (đơn từ 01/12/2026) → hiện "Phần trả bằng Xu tặng không tích Xu".
+    let daThuBangXuTang: Double?
     // Đơn được tính vào hạng/điểm (chỉ đơn đặt qua app, 26/10) — nil với backend cũ.
     let tinhHang: Bool?
     // Đơn app Xu x2 (đơn quầy x0,5) → hiện 2 huân chương.

@@ -49,6 +49,7 @@ enum NoiDung {
         "goiYVoucherSizePhu": "Bấm để đổi {mon} sang {size}",
         "goiYVoucherTopping": "Topping miễn phí",
         "goiYVoucherToppingPhu": "Thêm 1 topping đến {tien} cho {mon}",
+        "xuTangKhongTichXu": "Phần trả bằng Xu tặng không tích Xu",
         "donTinhHangGiaiThich": "Đơn đặt qua app và đơn đặt tại quầy đều được tính vào hạng thành viên; đặt qua app được Xu gấp đôi. Nước lon, ăn vặt và món không pha chế không được tính.",
         "sinhNhatDaNhan": "Bạn đã dùng Voucher Chúc Mừng Sinh Nhật năm nay, nên năm sau mới sửa được ngày sinh.",
         "otpGhiChu": "",

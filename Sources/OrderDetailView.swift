@@ -90,6 +90,14 @@ struct OrderDetailView: View {
                             Text(httt).font(.system(size: 14, weight: .medium))
                             Spacer()
                         }
+                        // Chủ quán 08/12/2026: khách trả (một phần) bằng Xu tặng thì nói rõ phần đó không tích Xu.
+                        if (order.daThuBangXuTang ?? 0) > 0 {
+                            let cau = NoiDung.text("xuTangKhongTichXu")
+                            if !cau.isEmpty {
+                                Label(chu(cau), systemImage: "info.circle")
+                                    .font(.system(size: 12)).foregroundColor(Theme.textMuted)
+                            }
+                        }
                     }
                 }
 
