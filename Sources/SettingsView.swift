@@ -426,14 +426,13 @@ struct SettingsView: View {
     /// Cột "Đặt qua app [x2]" | "Đặt tại quầy" (10/11/2026 chủ quán: 2 cột cạnh nhau, CÙNG một style — lấy cột quầy làm
     /// chuẩn: nền xám nhạt, icon tròn trắng, nhãn + số Xu xám, dòng phụ hổ phách). App: dòng phụ "2.900 × 2" (gốc bằng mức
     /// quầy, app gấp đôi); quầy: gợi ý "Nếu đặt qua app: …". Câu chữ lấy từ backend (NoiDung).
+    /// 09/12/2026 (chủ quán gạch trên ảnh): bỏ dòng phụ "7.750 × 2" / "Nếu đặt qua app: …" — 2 ô chỉ còn nhãn + số.
     private func cotXuApp(_ xu: Double) -> some View {
-        cotXu(icon: "iphone.gen3", nhan: NoiDung.text("theHangApp"), xu: xu, x2: true,
-              phu: xu > 0 ? "\(formatSo((xu / 2).rounded(.down))) × 2" : nil)
+        cotXu(icon: "iphone.gen3", nhan: NoiDung.text("theHangApp"), xu: xu, x2: true, phu: nil, dongPhu: false)
     }
 
     private func cotXuQuay(_ xu: Double) -> some View {
-        cotXu(icon: "storefront", nhan: NoiDung.text("theHangQuay"), xu: xu, x2: false,
-              phu: xu > 0 ? NoiDung.text("theHangGoiYApp").replacingOccurrences(of: "{xu}", with: formatXu(xu * 2)) : nil)
+        cotXu(icon: "storefront", nhan: NoiDung.text("theHangQuay"), xu: xu, x2: false, phu: nil, dongPhu: false)
     }
 
     /// 2 ô "Xu tặng | Xu nạp" ở thẻ Ví Xu (chủ quán 09/12/2026: "trình bày giống xu quầy và xu app") — dùng lại cotXu của
@@ -450,7 +449,7 @@ struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// dongPhu = false: không vẽ dòng phụ (ô thấp hơn). Thẻ Rương Xu luôn giữ dòng này để 2 ô cao bằng nhau.
+    /// dongPhu = false: không vẽ dòng phụ (ô thấp hơn). 09/12/2026: thẻ Rương Xu đã bỏ dòng phụ.
     private func cotXu(icon: String, nhan: String, xu: Double, x2: Bool, phu: String?, dongPhu: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
@@ -482,11 +481,6 @@ struct SettingsView: View {
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(white: 0.96)))
-    }
-
-    private func formatSo(_ v: Double) -> String {
-        let f = NumberFormatter(); f.numberStyle = .decimal; f.groupingSeparator = "."; f.maximumFractionDigits = 0
-        return f.string(from: NSNumber(value: v)) ?? "\(Int(v))"
     }
 
     /// Nội dung popup ⓘ trên thẻ hạng.
