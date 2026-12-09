@@ -486,9 +486,8 @@ struct SettingsView: View {
     /// Nội dung popup ⓘ trên thẻ hạng.
     private func thongTinHang(_ vi: KhachHangVi) -> String {
         // Cách tính Xu nằm hết trong hangGhiChu ở backend (09/11/2026) — đổi tỉ lệ không phải nộp lại store.
-        var dong = ["Tháng này: App \(formatXu(vi.xuDonAppThangNay ?? 0)) · Quầy \(formatXu(vi.xuDonQuayThangNay ?? 0))."]
-        dong.append(NoiDung.hangGhiChu)
-        return dong.joined(separator: "\n\n")
+        // 10/12/2026 chủ quán: bỏ dòng "Tháng này: App … · Quầy …" (2 ô app | quầy đã hiện ngay dưới).
+        NoiDung.hangGhiChu
     }
 
     /// Thẻ RƯƠNG XU (chủ quán 09/11/2026: "xu tích thành heo đất tích tích", heo Gemini xấu → "dùng rương cũng được") — tách
