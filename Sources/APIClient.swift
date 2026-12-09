@@ -45,7 +45,16 @@ actor APIClient {
     // (incident_multiclient_refresh_token_race_2026_09): nhiều màn hình bắn request song song lúc
     // mount, nếu mỗi request tự refresh riêng thì request thắng race lưu token mới, các request thua
     // bị BE từ chối refresh token cũ (đã tiêu) → xoá sạch luôn token mới vừa refresh thành công.
-    private var refreshTask: Task<String?, Never>?
+    private var refreshTask: Task<KetQuaLamMoi, Never>?
+
+    /// Kết quả xin token mới. `tuChoi` = máy chủ TRẢ LỜI dứt khoát refresh token không còn hiệu lực (thu hồi/hết hạn/
+    /// đăng xuất ở máy khác) → đăng xuất thật. `loi(status)` = không tới được máy chủ (-1) hoặc máy chủ bận/lỗi (5xx,
+    /// 429…) → GIỮ phiên, lượt gọi sau tự xin lại (09/12/2026 — trước đây cũng đăng xuất, bắt OTP lại: 4 lần/30 ngày).
+    private enum KetQuaLamMoi {
+        case moi(String)
+        case tuChoi
+        case loi(Int)
+    }
 
     // 19/11/2026 (rà API chậm): lúc mở app 5 màn cùng gọi /vi (22% lượt /vi là trùng cùng giây), điểm danh/vòng quay/sinh
     // nhật cũng vậy → GET cùng URL + cùng token đang chạy thì dùng chung 1 request (kết quả "mới tại lúc này" như nhau).
@@ -70,10 +79,17 @@ actor APIClient {
             let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
             if status == 401, allowRefresh, req.value(forHTTPHeaderField: "Authorization") != nil {
                 let usedToken = req.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: "")
-                if let newToken = await refreshTokenCoalesced(previousToken: usedToken) {
+                switch await refreshTokenCoalesced(previousToken: usedToken) {
+                case .moi(let newToken):
                     var retried = req
                     retried.setValue("Bearer \(newToken)", forHTTPHeaderField: "Authorization")
                     return await send(retried, allowRefresh: false)
+                case .loi(let s):
+                    // Rớt mạng/máy chủ bận lúc xin token mới: GIỮ phiên, báo như lỗi mạng thường. Lượt sau xin lại được —
+                    // máy chủ cho dùng lại token cũ 2 phút nếu lượt này đã đổi mà câu trả lời không về tới máy.
+                    return (nil, s)
+                case .tuChoi:
+                    break
                 }
                 // 04/12/2026: xoá phiên + báo giao diện TRÊN LUỒNG CHÍNH — trước đây chạy ngay trong actor (luồng nền):
                 // KhachHangSession @Published + UINavigationBar.appearance + @State ContentView bị đổi từ luồng nền → dễ văng.
@@ -90,30 +106,36 @@ actor APIClient {
         }
     }
 
-    private func refreshTokenCoalesced(previousToken: String?) async -> String? {
-        if let current = Prefs.token, !current.isEmpty, current != previousToken { return current }
+    private func refreshTokenCoalesced(previousToken: String?) async -> KetQuaLamMoi {
+        if let current = Prefs.token, !current.isEmpty, current != previousToken { return .moi(current) }
         if let existing = refreshTask { return await existing.value }
-        guard let rt = Prefs.refreshToken else { return nil }
-        let task = Task<String?, Never> { await self.doRefresh(rt) }
+        guard let rt = Prefs.refreshToken else { return .tuChoi }
+        let task = Task<KetQuaLamMoi, Never> { await self.doRefresh(rt) }
         refreshTask = task
         let result = await task.value
         refreshTask = nil
         return result
     }
 
-    private func doRefresh(_ refreshToken: String) async -> String? {
+    private func doRefresh(_ refreshToken: String) async -> KetQuaLamMoi {
         let req = makeRequest(
             "/khachhang-auth/refresh", method: "POST",
             body: jsonBody(RefreshRequest(refreshToken: refreshToken, thietBi: deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)),
             authorized: false
         )
         let (data, status) = await send(req, allowRefresh: false)
+        // Máy chủ trả lời dứt khoát (KhachHangAuthController.Refresh: 401 khi token thu hồi/hết hạn/sai; 400 = yêu cầu hỏng).
+        if status == 401 || status == 400 { return .tuChoi }
+        // Không tới được máy chủ, máy chủ bận/lỗi, hay trang lạ (Wi-Fi bắt đăng nhập trả HTML 200) → chưa biết token
+        // còn hay không → giữ phiên.
         guard status == 200, let data,
-              let env = try? JSONDecoder().decode(ApiEnvelope<KhachHangLoginResponse>.self, from: data),
-              env.isSuccess, let resp = env.data,
-              let token = resp.token, let rt = resp.refreshToken, let ten = resp.tenKhachHang else { return nil }
+              let env = try? JSONDecoder().decode(ApiEnvelope<KhachHangLoginResponse>.self, from: data) else {
+            return .loi(status == 200 || status <= 0 ? -1 : status)
+        }
+        guard env.isSuccess, let resp = env.data,
+              let token = resp.token, let rt = resp.refreshToken, let ten = resp.tenKhachHang else { return .tuChoi }
         Prefs.saveSession(token: token, refreshToken: rt, khachHangId: resp.khachHangId, tenKhachHang: ten, avatarUrl: resp.avatarUrl)
-        return token
+        return .moi(token)
     }
 
     private func deviceName() -> String { UIDevice.current.name }
