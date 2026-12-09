@@ -17,9 +17,7 @@ enum NoiDung {
         "napXuBuocTieuDe": "Cách nạp",
         "napXuBuoc": "Chọn gói|Quét QR chuyển khoản|Xu tự cộng sau vài giây",
         "xoaTaiKhoanMoTa": "Nếu tài khoản còn công nợ, bạn cần thanh toán hết trước khi xoá. Số dư Xu (nếu có) vẫn được quán giữ nguyên, dùng lại được khi bạn đăng ký lại app bằng cùng số điện thoại.\n\nXoá tài khoản sẽ xoá mật khẩu hiện tại và ngày sinh đã khai, thu hồi mọi phiên đăng nhập. Bạn sẽ không còn thấy lại đơn hàng, thẻ tích điểm, lịch sử Xu hay địa chỉ đã lưu trong app, kể cả nếu đăng ký lại sau này. Số điện thoại, tên và lịch sử mua hàng vẫn được quán lưu giữ (kế toán, chăm sóc khách hàng ngoài app) — xem Chính sách bảo mật. Không thể hoàn tác.",
-        "hangGhiChu": "Mỗi 400.000đ: app 20.000 Xu, quầy 10.000 Xu. Nhận trong tháng sau, quá tháng chưa nhận thì mất. Phần trả bằng Xu được tặng không tính.
-
-Chương trình do Đenn Coffee tổ chức, miễn phí cho khách hàng. Apple không tài trợ và không liên quan đến chương trình này.",
+        "hangGhiChu": "Mỗi 400.000đ: app 20.000 Xu, quầy 10.000 Xu. Nhận trong tháng sau, quá tháng chưa nhận thì mất. Phần trả bằng Xu được tặng không tính.\n\nChương trình do Đenn Coffee tổ chức, miễn phí cho khách hàng. Apple không tài trợ và không liên quan đến chương trình này.",
         "theHangQua": "Quà tháng này",
         "theHangNhanSau": "Nhận sau {ngay} ngày",
         "ruongXuTieuDe": "Tổng xu tích luỹ",
