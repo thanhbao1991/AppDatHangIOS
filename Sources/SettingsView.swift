@@ -343,6 +343,11 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .padding(.bottom, 12)
+            // 09/12/2026 (chủ quán): tách Xu tặng | Xu nạp thành 2 ô ngay dưới số dư. Backend cũ (nil) thì không vẽ.
+            if let tang = vi.soDuXuTang, let nap = vi.soDuXuNap {
+                viXuHaiO(tang: tang, nap: nap)
+                    .padding(.bottom, 12)
+            }
             // Chủ quán 11/11/2026: Nạp Xu dùng chung thẻ cam nổi bật với thẻ "Bạn có N voucher dùng được" ở Giỏ hàng.
             Button { showNapXu = true } label: {
                 BannerCamNoiBat(icon: "gift.fill", tieuDe: "Nạp Xu", nhan: vi.nhanNapXu,
@@ -431,7 +436,22 @@ struct SettingsView: View {
               phu: xu > 0 ? NoiDung.text("theHangGoiYApp").replacingOccurrences(of: "{xu}", with: formatXu(xu * 2)) : nil)
     }
 
-    private func cotXu(icon: String, nhan: String, xu: Double, x2: Bool, phu: String?) -> some View {
+    /// 2 ô "Xu tặng | Xu nạp" ở thẻ Ví Xu (chủ quán 09/12/2026: "trình bày giống xu quầy và xu app") — dùng lại cotXu của
+    /// thẻ Rương Xu. Dòng phụ lấy từ backend (viXuTangPhu/viXuNapPhu); cả hai rỗng thì bỏ hẳn dòng đó cho gọn.
+    private func viXuHaiO(tang: Double, nap: Double) -> some View {
+        let phuTang = NoiDung.text("viXuTangPhu"), phuNap = NoiDung.text("viXuNapPhu")
+        let coDongPhu = !phuTang.isEmpty || !phuNap.isEmpty
+        return HStack(alignment: .top, spacing: 10) {
+            cotXu(icon: "gift", nhan: NoiDung.text("viXuTang"), xu: tang, x2: false,
+                  phu: phuTang.isEmpty ? nil : phuTang, dongPhu: coDongPhu)
+            cotXu(icon: "creditcard", nhan: NoiDung.text("viXuNap"), xu: nap, x2: false,
+                  phu: phuNap.isEmpty ? nil : phuNap, dongPhu: coDongPhu)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// dongPhu = false: không vẽ dòng phụ (ô thấp hơn). Thẻ Rương Xu luôn giữ dòng này để 2 ô cao bằng nhau.
+    private func cotXu(icon: String, nhan: String, xu: Double, x2: Bool, phu: String?, dongPhu: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
@@ -453,9 +473,11 @@ struct SettingsView: View {
             Text(formatXu(xu))
                 .font(.system(size: 20, weight: .heavy)).monospacedDigit().foregroundColor(Theme.textMuted)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Text(phu ?? " ")
-                .font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundColor(Theme.xuTangChu)
-                .lineLimit(2).minimumScaleFactor(0.8)
+            if dongPhu {
+                Text(phu ?? " ")
+                    .font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundColor(Theme.xuTangChu)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -909,6 +931,8 @@ enum XemTruocNgay1 {
             "yeuThichSanPhamIds": v.yeuThichSanPhamIds,
         ]
         if let mienShip = v.mienShipThangSau { json["mienShip"] = mienShip }
+        // Xu thưởng hạng cộng ngày 1 là Xu tặng.
+        if let tang = v.soDuXuTang, let nap = v.soDuXuNap { json["soDuXuTang"] = tang + xu; json["soDuXuNap"] = nap }
         if xu > 0 {
             json["thuongHangThang"] = [
                 "id": "xem-truoc-\(UUID().uuidString)", "hang": v.hang,

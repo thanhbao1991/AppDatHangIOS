@@ -22,6 +22,17 @@ final class ChucMungHangTests: XCTestCase {
         XCTAssertTrue(ChucMungHang.quaCho(v).isEmpty)
     }
 
+    // Thẻ Ví Xu 2 ô (09/12/2026): đọc được Xu tặng/Xu nạp; backend cũ không gửi thì nil (app không vẽ 2 ô).
+    func test_vi_tachXuTangXuNap() throws {
+        let goc = #"{"soDu":102000,"diemThangNay":0,"diemThangTruoc":0,"duocNhanVoucher":false,"daNhanVoucher":false,"tongNo":0,"tongChiTieuThangNay":0,"hang":"Thành Viên","hangThangTruoc":"","yeuThichSanPhamIds":[],"conLaiDeLenHang":0,"phanTramTienDoLenHang":0"#
+        let moi = try JSONDecoder().decode(KhachHangVi.self, from: Data((goc + #","soDuXuTang":2000,"soDuXuNap":100000}"#).utf8))
+        XCTAssertEqual(moi.soDuXuTang, 2000)
+        XCTAssertEqual(moi.soDuXuNap, 100000)
+        let cu = try JSONDecoder().decode(KhachHangVi.self, from: Data((goc + "}").utf8))
+        XCTAssertNil(cu.soDuXuTang)
+        XCTAssertNil(cu.soDuXuNap)
+    }
+
     private func vi(hangDaNhan: Bool?, topDaNhan: Bool?) throws -> KhachHangVi {
         var hang = #""thuongHangThang":{"id":"00000000-0000-0000-0000-000000000000","hang":"Bạc","thangDat":"10/2026","soXu":10000,"conLai":10000,"hetHan":"2026-11-30T00:00:00""#
         hang += hangDaNhan.map { #","daNhan":\#($0)}"# } ?? "}"

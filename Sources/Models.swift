@@ -668,6 +668,10 @@ struct HangVoucherThuong: Decodable {
 
 struct KhachHangVi: Decodable {
     let soDu: Double
+    /// Tách soDu cho 2 ô "Xu tặng | Xu nạp" ở thẻ Ví Xu (09/12/2026) — server kẹp sẵn, luôn cộng đúng soDu.
+    /// Nil = backend cũ chưa có → không vẽ 2 ô.
+    var soDuXuTang: Double? = nil
+    var soDuXuNap: Double? = nil
     let diemThangNay: Double
     let diemThangTruoc: Double
     let duocNhanVoucher: Bool

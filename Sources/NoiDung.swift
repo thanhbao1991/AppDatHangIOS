@@ -25,6 +25,11 @@ enum NoiDung {
         "theHangApp": "Đặt qua app",
         "theHangQuay": "Đặt tại quầy",
         "theHangGoiYApp": "Nếu đặt qua app: {xu}",
+        // Thẻ Ví Xu (09/12/2026): 2 ô Xu tặng | Xu nạp; dòng phụ rỗng = ẩn.
+        "viXuTang": "Xu tặng",
+        "viXuNap": "Xu nạp",
+        "viXuTangPhu": "",
+        "viXuNapPhu": "",
         "bxhCamOn": "Cảm ơn bạn",
         "bxhCamOnPhu": "vì đã luôn đồng hành!",
         "hopQuaTaiTro": "Chương trình do Đenn Coffee tổ chức, miễn phí cho khách hàng. Apple không tài trợ và không liên quan đến chương trình này.",

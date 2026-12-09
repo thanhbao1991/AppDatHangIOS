@@ -7,11 +7,11 @@ final class NoiDungTests: XCTestCase {
         for k in ["napXuGhiChu", "xoaTaiKhoanMoTa", "hangGhiChu", "hopQuaTaiTro", "chucMungHangTieuDe", "chucMungHangPhu", "chucMungTopTieuDe", "chucMungTopPhu",
                   "shipMienPhiGhiChu", "muaHoGiam", "muaHoGiuVoucher", "tangLuotQuaKhiHoanThanh", "napLanDauTieuDe",
                   "voucherKhongApDung", "donTinhHangGiaiThich", "xuTangKhongTichXu", "sinhNhatDaNhan",
-                  "otpNhapMa", "qrNhacNoiDung", "napXuGiuNoiDung"] {
+                  "otpNhapMa", "qrNhacNoiDung", "napXuGiuNoiDung", "viXuTang", "viXuNap"] {
             XCTAssertFalse(NoiDung.text(k).isEmpty, k)
         }
         // 17/11/2026 (app gọn gàng): cố ý để trống → màn ẩn dòng đó.
-        for k in ["napLanDauMoTa", "otpGhiChu", "napXuBannerPhu"] {
+        for k in ["napLanDauMoTa", "otpGhiChu", "napXuBannerPhu", "viXuTangPhu", "viXuNapPhu"] {
             XCTAssertEqual(NoiDung.text(k), "", k)
         }
         XCTAssertTrue(NoiDung.hopQuaTaiTro.contains("Apple"))
