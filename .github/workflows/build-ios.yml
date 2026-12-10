@@ -35,6 +35,11 @@ on:
         type: boolean
         default: false
 
+# Kiem toan 10/12/2026: repo public + job cam chung chi ky/khoa App Store Connect -> GITHUB_TOKEN chi doc;
+# action ben thu ba ghim theo commit SHA (tag co the bi doi ruot, kieu vu tj-actions 3/2025).
+permissions:
+  contents: read
+
 jobs:
   uitest:
     if: ${{ inputs.ui_test }}
