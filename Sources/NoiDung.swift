@@ -85,6 +85,8 @@ enum NoiDung {
         "bxhTheNhan": "+50.000 Xu",
         "bxhThePhu": "",
         "bxhTheNut": "Xem",
+        "danhGiaGoogleTieuDe": "Đánh giá quán trên Google Maps",
+        "danhGiaGoogleLink": "", // rỗng = ẩn dòng tới khi tải chữ từ backend (backend quyết định bật/tắt)
         "moiBanDaXongDonDau": "Đã hoàn thành đơn đầu tiên",
         "moiBanTongDaNhan": "Đã nhận",
         "moiBanTongSeNhan": "Sẽ nhận",

@@ -10,6 +10,7 @@ struct SettingsView: View {
     var accountSettingsGear: AnyView
 
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.openURL) private var openURL
 
     @State private var diaChiList: [DiaChiKhachHang] = BoNhoTam.diaChiList ?? []
     // Hiện ĐẦY ĐỦ cả địa chỉ nhân viên nhập qua Desktop lẫn khách tự thêm (đổi lại 2026-09-24 — trước
@@ -283,8 +284,23 @@ struct SettingsView: View {
                 TKDong(icon: "star.fill", mau: .yellow, tieuDe: "Đánh giá Đenn trên App Store")
             }
             .buttonStyle(.plain)
+            // 13/12/2026: mở trang đánh giá Google Maps của quán — link + chữ từ backend (NoiDungApp
+            // danhGiaGoogle*), link rỗng = ẩn dòng. Không kèm quà (Google cấm), hiện cho mọi khách.
+            if let url = linkDanhGiaGoogle {
+                TKKe()
+                Button { openURL(url) } label: {
+                    TKDong(icon: "mappin.and.ellipse", mau: .red, tieuDe: NoiDung.text("danhGiaGoogleTieuDe"))
+                }
+                .buttonStyle(.plain)
+            }
         }
         .tkThe(dem: 12)
+    }
+
+    private var linkDanhGiaGoogle: URL? {
+        let s = NoiDung.text("danhGiaGoogleLink").trimmingCharacters(in: .whitespaces)
+        guard s.hasPrefix("https://") else { return nil }
+        return URL(string: s)
     }
 
     /// Mời bạn (02/12/2026): dòng cam nổi bật cùng kiểu "Nạp Xu", nằm trong thẻ Ví Xu (03/12) → màn MoiBanView.
