@@ -692,11 +692,6 @@ actor APIClient {
         return env.isSuccess ? env.data : nil
     }
 
-    func danhGiaDon(hoaDonId: String, soSao: Int, nhanXet: String?) async -> ActionResult {
-        let env: ApiEnvelope<Bool> = await decode("/dat-hang/danh-gia", method: "POST", body: jsonBody(DanhGiaDonRequest(hoaDonId: hoaDonId, soSao: soSao, nhanXet: nhanXet)))
-        return ActionResult(success: env.isSuccess, message: env.message)
-    }
-
     func getSinhNhat() async -> SinhNhatInfo? {
         let env: ApiEnvelope<SinhNhatInfo> = await decode("/dat-hang/sinh-nhat")
         return env.isSuccess ? env.data : nil

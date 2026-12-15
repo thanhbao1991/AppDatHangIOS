@@ -536,8 +536,6 @@ struct DonHangKhach: Decodable, Identifiable, Hashable {
     // Esc + 30 phút (04/12/2026) — nil với backend cũ hoặc đơn chưa tới bước Đã giao.
     let ngayDaGiao: String?
     let ngayHoanTat: String?
-    let daDanhGia: Bool
-    let soSaoDaDanh: Int?
     // Thực tế đã thu bằng chuyển khoản hay không (nil = chưa thu đồng nào) — KHÁC "hình thức thanh
     // toán" khách tự khai lúc đặt đơn (gắn tiền tố vào ghiChu, có thể lệch thực tế lúc thu tiền).
     let daThuBangChuyenKhoan: Bool?
@@ -804,8 +802,6 @@ struct CongNoLichSu: Decodable, Identifiable {
 
     var id: String { hoaDonId }
 }
-
-struct DanhGiaDonRequest: Encodable { let hoaDonId: String; let soSao: Int; let nhanXet: String? }
 
 
 struct SinhNhatInfo: Decodable { let ngaySinh: String?; let dangTrongThangSinhNhat: Bool; let coTheSua: Bool }

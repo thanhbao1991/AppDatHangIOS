@@ -26,9 +26,6 @@ struct OrderStatusView: View {
     /// Chỉ tự chọn tab mặc định 1 LẦN ở lần load đầu — poll/refresh sau đó không được tự nhảy tab
     /// trong lúc khách đang xem, dù đơn ở tab hiện tại vừa rỗng đi.
     @State private var filterInitialized = false
-    /// Đơn đang mở sheet đánh giá — mở NGAY từ card, không bắt vào Chi tiết đơn hàng mới đánh giá
-    /// được (feedback 2026-09-28), xem DanhGiaSheet.swift.
-    @State private var danhGiaTarget: DonHangKhach?
 
     private var filteredOrders: [DonHangKhach] {
         orders.filter { $0.trangThai.nhom == filter }
@@ -88,16 +85,6 @@ struct OrderStatusView: View {
             } message: {
                 Text(alertMessage?.message ?? "")
             }
-        }
-        .sheet(item: $danhGiaTarget) { item in
-            DanhGiaSheet(
-                hoaDonId: item.id,
-                onDone: { _ in
-                    danhGiaTarget = nil
-                    Task { await load(silent: true) }
-                },
-                onCancel: { danhGiaTarget = nil }
-            )
         }
     }
 
@@ -257,10 +244,9 @@ struct OrderStatusView: View {
         .tkThe(dem: 14)
     }
 
-    /// Hàng dưới cùng mỗi card — góc trái hiện KẾT QUẢ đánh giá (đơn đã đánh giá rồi, không cần nút
-    /// nữa), góc phải là nút hành động. Đổi thứ tự 2 nút 2026-09-24: "Đánh giá"/"Thanh toán" đứng
-    /// TRƯỚC "Đặt lại" (trước đây "Đặt lại" luôn đứng đầu bên trái, nay nhường vị trí ngoài cùng —
-    /// dễ bấm nhất bằng ngón cái — cho nút cần hành động gấp hơn).
+    /// Hàng dưới cùng mỗi card — nút hành động dồn sang phải (16/12/2026 bỏ hẳn đánh giá đơn, góc trái
+    /// không còn số sao). "Thanh toán" đứng TRƯỚC "Đặt lại" (2026-09-24): vị trí ngoài cùng dễ bấm nhất
+    /// bằng ngón cái dành cho nút cần hành động gấp hơn.
     ///
     /// "☎ Hỗ trợ" thêm 2026-09-28 (chuyển từ trang Chi tiết đơn hàng ra đây) — đứng NGOÀI CÙNG BÊN
     /// TRÁI trong cụm nút phải (TRƯỚC cả "Thanh toán"), chỉ hiện với đơn CHƯA HOÀN THÀNH (khác Thanh
@@ -268,16 +254,11 @@ struct OrderStatusView: View {
     /// lý/giao).
     private func actionRow(_ item: DonHangKhach) -> some View {
         HStack(spacing: 8) {
-            if item.daDanhGia {
-                Text(String(repeating: "⭐", count: item.soSaoDaDanh ?? 0))
-                    .font(.system(size: 13))
-            }
             Spacer()
             if item.trangThai != .hoanTat && item.trangThai != .huy {
                 actionButton(chu("☎ Hỗ trợ")) { goiHotline() }
                     .disabled(hotlineQuan?.isEmpty != false)
             }
-            // 21/11/2026 chủ quán: ẩn nút "⭐ Đánh giá" trên thẻ đơn.
             if item.trangThai != .hoanTat && item.trangThai != .huy && item.conLai > 0 {
                 actionButton(chu("💳 Thanh toán"), filled: true) { path.append(.thanhToan(hoaDonId: item.id)) }
             }

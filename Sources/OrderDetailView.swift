@@ -3,8 +3,6 @@ import UIKit
 import Photos
 
 /// Port từ OrderDetailScreen.tsx — timeline trạng thái, danh sách món, tổng kết tiền, đặt lại.
-/// Đánh giá đơn đã chuyển hẳn sang DanhGiaSheet mở thẳng từ card OrderStatusView (feedback
-/// 2026-09-28: "ko cần thiết phải vào chi tiết hoá đơn để đánh giá") — trang này không còn phần đó.
 /// Nút "☎ Hỗ trợ" cũng chuyển hẳn ra card đơn hàng ở OrderStatusView (feedback 2026-09-28) — trang
 /// này không còn gọi hotline nữa.
 struct OrderDetailView: View {
