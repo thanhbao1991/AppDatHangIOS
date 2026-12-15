@@ -464,14 +464,14 @@ struct CheckoutView: View {
                         if let ghiChu = item.ghiChu, !ghiChu.trimmingCharacters(in: .whitespaces).isEmpty {
                             Text(ghiChu).font(.system(size: 12)).italic().foregroundColor(Theme.warning)
                         }
-                        if item.giamPhaKem > 0 {
-                            // Pha kèm: giá dòng đã trừ sẵn (CartItem.donGia), nhãn cho khách biết vì sao rẻ hơn.
-                            Text(chu("⚡ Flash Sale, giảm \(formatTienShort(item.giamPhaKem).uppercased())/ly"))
+                        if let nhan = cart.nhanPhaKem(item) {
+                            // Pha kèm: giá dòng đã trừ sẵn (CartStore.thanhTien), nhãn cho khách biết vì sao rẻ hơn.
+                            Text(nhan)
                                 .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.danger)
                         }
                     }
                     Spacer()
-                    Text(formatTien(item.thanhTien)).font(.system(size: 13, weight: .semibold))
+                    Text(formatTien(cart.thanhTien(item))).font(.system(size: 13, weight: .semibold))
                 }
             }
         }
@@ -723,7 +723,7 @@ struct CheckoutView: View {
         loading = true; error = ""
         defer { loading = false }
         if clientOrderId == nil { clientOrderId = UUID().uuidString }
-        let items = cart.items.map { DatMonItem(sanPhamBienTheId: $0.sanPhamBienTheId, soLuong: $0.soLuong, ghiChu: $0.ghiChu, toppings: $0.toppings.map { DatMonToppingItem(toppingId: $0.id, soLuong: $0.soLuong) }, giamPhaKem: $0.giamPhaKem > 0 ? $0.giamPhaKem : nil) }
+        let items = cart.items.map { DatMonItem(sanPhamBienTheId: $0.sanPhamBienTheId, soLuong: $0.soLuong, ghiChu: $0.ghiChu, toppings: $0.toppings.map { DatMonToppingItem(toppingId: $0.id, soLuong: $0.soLuong) }, giamPhaKem: cart.lyPhaKem($0) > 0 ? $0.giamPhaKem : nil) }
         // Chỉ gửi ghi chú thật của khách — tiền tố hình thức thanh toán server tự gắn từ hinhThucThanhToan/
         // dungVi (02/11/2026, xem GhiChuThanhToanApp bên Backend), API trả về vẫn kèm emoji như cũ nên
         // DonHangKhach.hinhThucThanhToanPrefixes không đổi.

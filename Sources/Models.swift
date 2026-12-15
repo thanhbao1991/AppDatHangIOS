@@ -312,7 +312,11 @@ struct DatMonItem: Encodable {
 }
 
 /// GET /dat-hang/menu/pha-kem — xem PhaKemStore.
-struct PhaKemMon: Decodable { let sanPhamId: String; let giamGia: Double; let conGiay: Int }
+struct PhaKemMon: Decodable {
+    let sanPhamId: String; let giamGia: Double; let conGiay: Int
+    /// Số ly tối đa được giảm mỗi đơn (server 15/12/2026; server cũ không gửi → mặc định 2).
+    let toiDaLyMoiDon: Int?
+}
 struct DatMonRequest: Encodable {
     let items: [DatMonItem]
     let ghiChu: String?

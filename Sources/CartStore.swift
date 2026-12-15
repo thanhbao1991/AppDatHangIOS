@@ -20,9 +20,11 @@ struct CartItem: Identifiable, Hashable, Codable {
     var sanPhamId: String?
 
     /// Giảm "Pha kèm" mỗi ly đang còn hiệu lực (0 khi không) — tính sống theo PhaKemBang, hết giờ tự về giá thường.
+    /// Số ly THẬT được giảm do CartStore.lyPhaKem quyết (tối đa PhaKemBang.toiDaMoiDon ly/đơn) — thành tiền dòng
+    /// lấy qua CartStore.thanhTien(_:), không tính thẳng trên CartItem.
     var giamPhaKem: Double { PhaKemBang.giam(sanPhamId) }
-    var donGia: Double { giaBan - giamPhaKem + toppings.reduce(0) { $0 + $1.gia * Double($1.soLuong) } }
-    var thanhTien: Double { donGia * Double(soLuong) }
+    /// Giá 1 ly gồm topping, CHƯA trừ Flash Sale.
+    var donGiaGoc: Double { giaBan + toppings.reduce(0) { $0 + $1.gia * Double($1.soLuong) } }
 }
 
 @MainActor
@@ -84,7 +86,31 @@ final class CartStore: ObservableObject {
     }
 
     var totalCount: Int { items.reduce(0) { $0 + $1.soLuong } }
-    var totalPrice: Double { items.reduce(0) { $0 + $1.thanhTien } }
+    var totalPrice: Double { items.reduce(0) { $0 + thanhTien($1) } }
+
+    /// Số ly của dòng được giảm Flash Sale: mỗi đơn tối đa PhaKemBang.toiDaMoiDon ly, chia theo thứ tự dòng —
+    /// khớp DatHangService.DatMonAsync (server cũng chia đúng thứ tự này).
+    func lyPhaKem(_ item: CartItem) -> Int {
+        var con = PhaKemBang.toiDaMoiDon
+        for it in items where it.giamPhaKem > 0 {
+            let ly = min(max(it.soLuong, 0), con)
+            if it.id == item.id { return ly }
+            con -= ly
+        }
+        return 0
+    }
+
+    func thanhTien(_ item: CartItem) -> Double {
+        item.donGiaGoc * Double(item.soLuong) - item.giamPhaKem * Double(lyPhaKem(item))
+    }
+
+    /// Nhãn (đã qua chu — backend đổi câu được) "⚡ Flash Sale, giảm 3K/ly" hoặc "… giảm 3K × 2 ly" khi dòng vượt số ly được giảm. nil = dòng không giảm.
+    func nhanPhaKem(_ item: CartItem) -> String? {
+        let ly = lyPhaKem(item)
+        guard ly > 0 else { return nil }
+        let giam = formatTienShort(item.giamPhaKem).uppercased()
+        return ly < item.soLuong ? chu("⚡ Flash Sale, giảm \(giam) × \(ly) ly") : chu("⚡ Flash Sale, giảm \(giam)/ly")
+    }
 
     func addItem(sanPhamBienTheId: String, tenSanPham: String, tenBienThe: String, giaBan: Double, soLuong: Int, ghiChu: String?, toppings: [CartTopping], hinhAnh: String? = nil, sanPhamId: String? = nil) {
         items.append(CartItem(id: UUID(), sanPhamBienTheId: sanPhamBienTheId, tenSanPham: tenSanPham, tenBienThe: tenBienThe, giaBan: giaBan, soLuong: soLuong, ghiChu: ghiChu, toppings: toppings, hinhAnh: hinhAnh, sanPhamId: sanPhamId))
@@ -164,7 +190,7 @@ final class CartStore: ObservableObject {
         }
     }
     var coMonKhongApDungVoucher: Bool { itemsApDungVoucher.count < items.count }
-    var tongTienApDungVoucher: Double { itemsApDungVoucher.reduce(0) { $0 + $1.thanhTien } }
+    var tongTienApDungVoucher: Double { itemsApDungVoucher.reduce(0) { $0 + thanhTien($1) } }
 
     func voucherDuDieuKien(_ v: Voucher) -> Bool {
         let items = itemsApDungVoucher

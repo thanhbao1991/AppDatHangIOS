@@ -455,7 +455,9 @@ actor APIClient {
     /// và ghi đè ngay sau đó (xem MenuView.load) — không phải nguồn sự thật lâu dài.
     /// Món đang "Pha kèm" (giảm 3K/ly trong 3 phút) — KHÔNG cache, xem PhaKemStore. nil = lỗi mạng.
     func getPhaKem() async -> [PhaKemMon]? {
-        let env: ApiEnvelope<[PhaKemMon]> = await decode("/dat-hang/menu/pha-kem", authorized: false)
+        // Đã đăng nhập thì gửi token: server bỏ món chỉ đang giảm nhờ đơn của CHÍNH khách (15/12/2026 — khách đặt 2 đơn liền
+        // để đơn sau được giảm; server đã tính giá thường cho trường hợp này, gửi token để giỏ hiện đúng giá).
+        let env: ApiEnvelope<[PhaKemMon]> = await decode("/dat-hang/menu/pha-kem", authorized: Prefs.isLoggedIn)
         return env.isSuccess ? (env.data ?? []) : nil
     }
 

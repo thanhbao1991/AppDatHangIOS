@@ -9,6 +9,10 @@ import Foundation
 enum PhaKemBang {
     private static let lock = NSLock()
     private static var bang: [String: (giam: Double, hetLuc: Date)] = [:]
+    /// Mỗi đơn chỉ giảm tối đa bấy nhiêu ly (15/12/2026) — server tính lại y hệt, chia theo thứ tự dòng trong giỏ.
+    private static var _toiDaMoiDon = 2
+    static var toiDaMoiDon: Int { lock.lock(); defer { lock.unlock() }; return _toiDaMoiDon }
+    static func ganToiDa(_ n: Int) { lock.lock(); _toiDaMoiDon = max(0, n); lock.unlock() }
 
     static func giam(_ sanPhamId: String?, luc: Date = Date()) -> Double {
         guard let sanPhamId else { return 0 }
@@ -57,6 +61,7 @@ final class PhaKemStore: ObservableObject {
         if !batBuoc, let t = lanTaiCuoi, Date().timeIntervalSince(t) < 8 { return }
         lanTaiCuoi = Date()
         guard let ds = await APIClient.shared.getPhaKem() else { return } // lỗi mạng: giữ bảng cũ, tự hết giờ theo hetLuc
+        if let n = ds.first?.toiDaLyMoiDon { PhaKemBang.ganToiDa(n) }
         let bayGio = Date()
         var moi: [String: (giam: Double, hetLuc: Date)] = [:]
         for m in ds where m.conGiay > 0 && m.giamGia > 0 {

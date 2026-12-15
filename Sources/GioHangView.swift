@@ -427,9 +427,9 @@ struct GioHangView: View {
                     if let itemGhiChu = item.ghiChu, !itemGhiChu.trimmingCharacters(in: .whitespaces).isEmpty {
                         Text(itemGhiChu).font(.system(size: 12)).italic().foregroundColor(Theme.warning)
                     }
-                    if item.giamPhaKem > 0 {
-                        // Pha kèm: giá dòng đã trừ sẵn (CartItem.donGia), nhãn cho khách biết vì sao rẻ hơn.
-                        Text(chu("⚡ Flash Sale, giảm \(formatTienShort(item.giamPhaKem).uppercased())/ly"))
+                    if let nhan = cart.nhanPhaKem(item) {
+                        // Pha kèm: giá dòng đã trừ sẵn (CartStore.thanhTien), nhãn cho khách biết vì sao rẻ hơn.
+                        Text(nhan)
                             .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.danger)
                     }
                 }
@@ -444,7 +444,7 @@ struct GioHangView: View {
             VStack(alignment: .trailing, spacing: 6) {
                 HStack(spacing: 4) {
                     if giaRiengMap[item.sanPhamBienTheId] != nil { giaRiengBadge() }
-                    Text(formatTien(item.thanhTien)).font(.system(size: 14, weight: .semibold))
+                    Text(formatTien(cart.thanhTien(item))).font(.system(size: 14, weight: .semibold))
                 }
                 quantityStepper(item)
             }
