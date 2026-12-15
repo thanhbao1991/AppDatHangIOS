@@ -120,7 +120,7 @@ actor APIClient {
     private func doRefresh(_ refreshToken: String) async -> KetQuaLamMoi {
         let req = makeRequest(
             "/khachhang-auth/refresh", method: "POST",
-            body: jsonBody(RefreshRequest(refreshToken: refreshToken, thietBi: deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)),
+            body: jsonBody(RefreshRequest(refreshToken: refreshToken, thietBi: await deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)),
             authorized: false
         )
         let (data, status) = await send(req, allowRefresh: false)
@@ -138,7 +138,8 @@ actor APIClient {
         return .moi(token)
     }
 
-    private func deviceName() -> String { UIDevice.current.name }
+    // UIDevice thuộc MainActor — đọc từ actor này phải qua MainActor (Swift 6 coi đọc thẳng là lỗi).
+    private func deviceName() async -> String { await MainActor.run { UIDevice.current.name } }
 
     /// Envelope chuẩn — mọi lỗi mạng/HTTP đều gói lại thành cùng shape để UI chỉ cần đọc 1 chỗ,
     /// khớp hành vi request() bên bản RN cũ (không throw ra ngoài).
@@ -178,11 +179,11 @@ actor APIClient {
     }
 
     func dangNhapMatKhau(soDienThoai: String, matKhau: String) async -> ApiEnvelope<KhachHangLoginResponse> {
-        let body = LoginRequest(soDienThoai: soDienThoai, matKhau: matKhau, thietBi: deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)
+        let body = LoginRequest(soDienThoai: soDienThoai, matKhau: matKhau, thietBi: await deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)
         let result: ApiEnvelope<KhachHangLoginResponse> = await decode("/khachhang-auth/dang-nhap", method: "POST", body: jsonBody(body), authorized: false)
         if result.isSuccess, let d = result.data, let token = d.token, let rt = d.refreshToken, let ten = d.tenKhachHang {
             Prefs.saveSession(token: token, refreshToken: rt, khachHangId: d.khachHangId, tenKhachHang: ten, avatarUrl: d.avatarUrl)
-            if let pushToken = AppDelegate.deviceTokenHex { await registerPushToken(pushToken) }
+            if let pushToken = await AppDelegate.deviceTokenHex { await registerPushToken(pushToken) }
         }
         return result
     }
@@ -214,11 +215,11 @@ actor APIClient {
         guard let key = devKey() else {
             return ApiEnvelope(isSuccess: false, message: "Thiếu DevLogin.local.json trong bản build.", data: nil, warnings: nil)
         }
-        let body = DevLoginRequest(soDienThoai: soDienThoai, key: key, thietBi: deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)
+        let body = DevLoginRequest(soDienThoai: soDienThoai, key: key, thietBi: await deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)
         let result: ApiEnvelope<KhachHangLoginResponse> = await decode("/khachhang-auth/dev-dang-nhap", method: "POST", body: jsonBody(body), authorized: false)
         if result.isSuccess, let d = result.data, let token = d.token, let rt = d.refreshToken, let ten = d.tenKhachHang {
             Prefs.saveSession(token: token, refreshToken: rt, khachHangId: d.khachHangId, tenKhachHang: ten, avatarUrl: d.avatarUrl)
-            if let pushToken = AppDelegate.deviceTokenHex { await registerPushToken(pushToken) }
+            if let pushToken = await AppDelegate.deviceTokenHex { await registerPushToken(pushToken) }
         }
         return result
     }
@@ -240,11 +241,11 @@ actor APIClient {
     }
 
     func xacNhanOtp(soDienThoai: String, otp: String, matKhau: String, tenHienThi: String? = nil) async -> ApiEnvelope<KhachHangLoginResponse> {
-        let body = OtpConfirmRequest(soDienThoai: soDienThoai, otp: otp, matKhau: matKhau, tenHienThi: tenHienThi, thietBi: deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)
+        let body = OtpConfirmRequest(soDienThoai: soDienThoai, otp: otp, matKhau: matKhau, tenHienThi: tenHienThi, thietBi: await deviceName(), nenTang: "iOS", thietBiId: Prefs.thietBiId)
         let result: ApiEnvelope<KhachHangLoginResponse> = await decode("/khachhang-auth/xac-nhan-otp", method: "POST", body: jsonBody(body), authorized: false)
         if result.isSuccess, let d = result.data, let token = d.token, let rt = d.refreshToken, let ten = d.tenKhachHang {
             Prefs.saveSession(token: token, refreshToken: rt, khachHangId: d.khachHangId, tenKhachHang: ten, avatarUrl: d.avatarUrl)
-            if let pushToken = AppDelegate.deviceTokenHex { await registerPushToken(pushToken) }
+            if let pushToken = await AppDelegate.deviceTokenHex { await registerPushToken(pushToken) }
         }
         return result
     }
