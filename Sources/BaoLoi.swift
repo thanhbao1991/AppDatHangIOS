@@ -20,6 +20,15 @@ enum BaoLoi {
     private static let khoaMaCaiDat = "baoLoi.maCaiDat"
     private static let toiDaHangCho = 20
 
+    /// Máy ảo iPhone KHÔNG báo lỗi (15/12/2026). Chỉ CI GitHub chạy app trên máy ảo: UI test mở bản Release gọi API thật,
+    /// mỗi bài `app.launch()` giết bản đang chạy → bị tính "tat-dot-ngot" → "Cần xử lý" báo nhầm "1 khách bị văng app liên
+    /// tục" (máy x86_64, bản 1.0.21 (1)). Khách không chạy app trên máy ảo nên không mất báo lỗi thật nào.
+    #if targetEnvironment(simulator)
+    static let laMayAo = true
+    #else
+    static let laMayAo = false
+    #endif
+
     /// Mã ngẫu nhiên riêng cho báo lỗi (KHÔNG phải thietBiId đăng nhập) — server chỉ dùng để đếm số máy.
     static let maCaiDat: String = {
         if let m = UserDefaults.standard.string(forKey: khoaMaCaiDat) { return m }
@@ -59,6 +68,7 @@ enum BaoLoi {
 
     /// Gọi 1 lần lúc khởi động (AppDelegate).
     static func khoiDong() {
+        guard !laMayAo else { return }
         let d = UserDefaults.standard
         if d.bool(forKey: khoaDangMo) {
             them(loai: "tat-dot-ngot", manHinh: d.string(forKey: khoaManHinh),
@@ -95,6 +105,7 @@ enum BaoLoi {
 
     /// Gửi các báo lỗi đang chờ. Lỗi mạng / server 5xx / 429 thì giữ lại gửi lần sau; bị từ chối (4xx) thì bỏ.
     static func gui() async {
+        guard !laMayAo else { return }
         let batDau = dangGui.sua { (dang: inout Bool) -> Bool in
             if dang { return false }
             dang = true
