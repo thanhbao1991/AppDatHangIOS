@@ -40,15 +40,40 @@ on:
 permissions:
   contents: read
 
+# XcodeGen bản dựng sẵn — đổi phiên bản thì đổi CẢ mã băm (sha256 của xcodegen.zip trên trang release).
+env:
+  XCODEGEN_VERSION: "2.49.0"
+  XCODEGEN_SHA256: "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+
 jobs:
   uitest:
     if: ${{ inputs.ui_test }}
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
+      # 15/12/2026: MỌI job dùng CÙNG Xcode = bản 26.x mới nhất có trên máy (macos-15-intel: 26.3, macos-26: 26.6).
+      # Trước đó job build/test chạy Xcode 16.4 mặc định của máy, còn bản TestFlight/App Store build bằng 26.0.1 →
+      # test không cùng trình biên dịch/SDK với bản phát hành (lỗi kiểu libswiftWebKit SDK 26 của AppQuanLyIOS 10/2026
+      # sẽ lọt). Apple bắt SDK >= 26 khi nộp; lên Xcode 27 (hạn 4/2027) là việc riêng — đổi mẫu "Xcode_26.*" lúc đó.
+      - name: Select Xcode 26 (newest on runner)
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_26.*.app | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      # 15/12/2026: Homebrew thôi dựng sẵn gói cho macOS Intel (09/2026) → `brew install xcodegen` tự biên dịch ~7 phút
+      # MỖI job. Tải bản dựng sẵn (universal x86_64+arm64) từ release GitHub, kiểm SHA-256 khoá cứng ở env đầu file.
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -90,7 +115,7 @@ jobs:
           xcrun xcresulttool export attachments --path UITest.xcresult --output-path uitest-anh || true
           ls -la uitest-anh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: uitest-anh
@@ -99,10 +124,30 @@ jobs:
   test:
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
+      # 15/12/2026: MỌI job dùng CÙNG Xcode = bản 26.x mới nhất có trên máy (macos-15-intel: 26.3, macos-26: 26.6).
+      # Trước đó job build/test chạy Xcode 16.4 mặc định của máy, còn bản TestFlight/App Store build bằng 26.0.1 →
+      # test không cùng trình biên dịch/SDK với bản phát hành (lỗi kiểu libswiftWebKit SDK 26 của AppQuanLyIOS 10/2026
+      # sẽ lọt). Apple bắt SDK >= 26 khi nộp; lên Xcode 27 (hạn 4/2027) là việc riêng — đổi mẫu "Xcode_26.*" lúc đó.
+      - name: Select Xcode 26 (newest on runner)
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_26.*.app | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      # 15/12/2026: Homebrew thôi dựng sẵn gói cho macOS Intel (09/2026) → `brew install xcodegen` tự biên dịch ~7 phút
+      # MỖI job. Tải bản dựng sẵn (universal x86_64+arm64) từ release GitHub, kiểm SHA-256 khoá cứng ở env đầu file.
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -131,7 +176,7 @@ jobs:
   build:
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Bản ipa sideload nội bộ của chủ quán: nhập SĐT là vào thẳng (cờ biên dịch DEV_LOGIN + khoá
       # DevLogin.local.json). Khoá nằm trong secret DEV_LOGIN_KEY, KHÔNG commit vào repo PUBLIC này.
@@ -153,8 +198,28 @@ jobs:
             echo "DevLogin.local.json ton tai trong ban release - dung lai"; exit 1
           fi
 
+      # 15/12/2026: MỌI job dùng CÙNG Xcode = bản 26.x mới nhất có trên máy (macos-15-intel: 26.3, macos-26: 26.6).
+      # Trước đó job build/test chạy Xcode 16.4 mặc định của máy, còn bản TestFlight/App Store build bằng 26.0.1 →
+      # test không cùng trình biên dịch/SDK với bản phát hành (lỗi kiểu libswiftWebKit SDK 26 của AppQuanLyIOS 10/2026
+      # sẽ lọt). Apple bắt SDK >= 26 khi nộp; lên Xcode 27 (hạn 4/2027) là việc riêng — đổi mẫu "Xcode_26.*" lúc đó.
+      - name: Select Xcode 26 (newest on runner)
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_26.*.app | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      # 15/12/2026: Homebrew thôi dựng sẵn gói cho macOS Intel (09/2026) → `brew install xcodegen` tự biên dịch ~7 phút
+      # MỖI job. Tải bản dựng sẵn (universal x86_64+arm64) từ release GitHub, kiểm SHA-256 khoá cứng ở env đầu file.
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -202,7 +267,7 @@ jobs:
           cp -r "$APP_PATH" Payload/
           zip -r AppDatHangIOS-unsigned.ipa Payload
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AppDatHangIOS-unsigned-ipa
           path: AppDatHangIOS-unsigned.ipa
@@ -220,7 +285,7 @@ jobs:
     if: ${{ inputs.release || inputs.dev_testflight }}
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Guard - release and dev_testflight are exclusive
         if: ${{ inputs.release && inputs.dev_testflight }}
@@ -245,19 +310,28 @@ jobs:
             echo "project.yml co DEV_LOGIN - dung lai"; exit 1
           fi
 
-      # Apple bat buoc build bang Xcode 26 / iOS 26 SDK tro len de nop App Store Connect
-      # (altool tra 409 "SDK version issue" neu dung Xcode mac dinh cua macos-15 runner, hien la 16.4).
-      - name: Select latest Xcode
+      # 15/12/2026: MỌI job dùng CÙNG Xcode = bản 26.x mới nhất có trên máy (macos-15-intel: 26.3, macos-26: 26.6).
+      # Trước đó job build/test chạy Xcode 16.4 mặc định của máy, còn bản TestFlight/App Store build bằng 26.0.1 →
+      # test không cùng trình biên dịch/SDK với bản phát hành (lỗi kiểu libswiftWebKit SDK 26 của AppQuanLyIOS 10/2026
+      # sẽ lọt). Apple bắt SDK >= 26 khi nộp; lên Xcode 27 (hạn 4/2027) là việc riêng — đổi mẫu "Xcode_26.*" lúc đó.
+      - name: Select Xcode 26 (newest on runner)
         run: |
-          echo "Available Xcode versions:"
-          ls /Applications | grep Xcode
-          sudo xcode-select -s /Applications/Xcode_26.0.1.app 2>/dev/null \
-            || sudo xcode-select -s /Applications/Xcode_26.0.app 2>/dev/null \
-            || sudo xcode-select -s "$(ls -d /Applications/Xcode_2*.app | sort -V | tail -1)"
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_26.*.app | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
           xcodebuild -version
 
+      # 15/12/2026: Homebrew thôi dựng sẵn gói cho macOS Intel (09/2026) → `brew install xcodegen` tự biên dịch ~7 phút
+      # MỖI job. Tải bản dựng sẵn (universal x86_64+arm64) từ release GitHub, kiểm SHA-256 khoá cứng ở env đầu file.
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -379,7 +453,7 @@ jobs:
       # đúng build để đổi ra tên hàm/dòng code (atos trên máy macOS).
       - name: Upload dSYM (bản store)
         if: ${{ inputs.release }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dSYM-${{ github.run_number }}
           path: build/AppDatHangIOS.xcarchive/dSYMs
