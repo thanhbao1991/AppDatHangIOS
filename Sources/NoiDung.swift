@@ -39,8 +39,6 @@ enum NoiDung {
         "chucMungTopKhachTieuDe": "Top {viTri} khách hàng\n{thang}",
         "chucMungTopKhachPhu": "Cảm ơn bạn đã luôn đặt món qua app Đenn.",
         "chucMungTopPhu": "Cảm ơn bạn đã đồng hành cùng Đenn!",
-        "chucMungChuyenDiemTieuDe": "Điểm tích ở quầy\nđã thành Xu",
-        "chucMungChuyenDiemPhu": "Đã cộng vào ví.",
         "shipMienPhiGhiChu": "Freeship mọi đơn đến hết 31/12/2026 🎉",
         "muaHoGiam": "Giảm 5% hoặc Voucher, ưu tiên giảm nhiều hơn!",
         "muaHoGiuVoucher": "Giảm 5% nhiều hơn voucher đã chọn — voucher được giữ lại cho lần sau.",

@@ -5,7 +5,7 @@ import SwiftUI
 /// Từ 12/2026 (chủ quán 08/11/2026) hệ thống TỰ cộng lúc 0h30 ngày 1 (TuDong) → màn hiện 1 lần, nút "Tuyệt vời".
 /// Quà daNhan=false (trước 0h30 / backend cũ) vẫn bấm "Nhận ngay" như cũ. Mỗi quà 1 màn riêng.
 struct QuaChucMung: Identifiable, Equatable {
-    enum Loai { case hang, top, topKhach, chuyenDiem }
+    enum Loai { case hang, top, topKhach }
     let loai: Loai
     let icon: String
     /// Ảnh minh hoạ vẽ riêng (Assets) thay emoji — nil thì dùng `icon`.
@@ -22,11 +22,9 @@ struct QuaChucMung: Identifiable, Equatable {
         case .hang: return "hang"
         case .top: return "top"
         case .topKhach: return "topKhach"
-        case .chuyenDiem: return "chuyenDiem"
         }
     }
-    /// Quà đổi điểm quầy: Xu đã cộng sẵn — nút chỉ để đóng màn.
-    var nutBam: String { loai == .chuyenDiem || daCong ? "Tuyệt vời" : "Nhận ngay" }
+    var nutBam: String { daCong ? "Tuyệt vời" : "Nhận ngay" }
 }
 
 enum ChucMungHang {
@@ -34,9 +32,6 @@ enum ChucMungHang {
     static func dien(_ mau: String, _ giaTri: [String: String]) -> String {
         giaTri.reduce(mau) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
     }
-
-    /// Id quà đổi điểm quầy đã xem (lưu trên máy) — màn chỉ hiện 1 lần.
-    private static let khoaDaXemChuyenDiem = "chucMung.chuyenDiem.daXem"
 
     /// Quà hệ thống tự cộng đã xem (lưu trên máy) — mỗi quà chỉ hiện màn chúc mừng 1 lần.
     private static let khoaDaXemTuDong = "chucMung.tuDong.daXem"
@@ -50,17 +45,9 @@ enum ChucMungHang {
         return nil
     }
 
-    /// Các quà đang chờ nhận: đổi điểm quầy (đã cộng sẵn) → hạng → Top.
+    /// Các quà đang chờ nhận: hạng → Top.
     static func quaCho(_ vi: KhachHangVi?) -> [QuaChucMung] {
         var ds: [QuaChucMung] = []
-        if let q = vi?.quaChuyenDiemQuay, q.soXu > 0,
-           UserDefaults.standard.string(forKey: khoaDaXemChuyenDiem) != q.id {
-            ds.append(QuaChucMung(
-                loai: .chuyenDiem, icon: "🎁",
-                tieuDe: NoiDung.text("chucMungChuyenDiemTieuDe"),
-                mauHang: "Vàng", soXu: q.soXu, ghiChu: NoiDung.text("chucMungChuyenDiemPhu")))
-            daXemChuyenDiemId.value = q.id
-        }
         if let t = vi?.thuongHangThang, t.soXu > 0,
            let daCong = trangThai(daNhan: t.daNhan, tuDong: t.tuDong, khoa: "hang-\(t.id)") {
             ds.append(QuaChucMung(
@@ -117,13 +104,8 @@ enum ChucMungHang {
         case .hang: return await APIClient.shared.nhanThuongHang().success
         case .top: return await APIClient.shared.nhanThuongTop().success
         case .topKhach: return await APIClient.shared.nhanThuongTopKhach().success
-        case .chuyenDiem:
-            if let id = daXemChuyenDiemId.value { UserDefaults.standard.set(id, forKey: khoaDaXemChuyenDiem) }
-            return true
         }
     }
-
-    private static let daXemChuyenDiemId = BienAnToan<String?>(nil)
 
     /// "2026-11-30T00:00:00" → "30/11"
     static func ngayHetHan(_ iso: String) -> String {
