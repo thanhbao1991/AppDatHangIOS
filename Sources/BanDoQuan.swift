@@ -388,7 +388,7 @@ enum BieuTuongDiaDanh {
         "sieu-thi": ("cart.fill", 0x15803D), "dien-thoai": ("iphone", 0xCA8A04),
         "dien-may": ("tv.fill", 0x0369A1), "nha-thuoc": ("pills.fill", 0x0E7490),
         "me-be": ("figure.and.child.holdinghands", 0xDB2777), "thoi-trang": ("tshirt.fill", 0xA16207),
-        "the-thao": ("sportscourt.fill", 0x16A34A), "khac": ("mappin", 0x4B5563),
+        "the-thao": ("sportscourt.fill", 0x16A34A), "nha-sach": ("book.fill", 0x9333EA), "khac": ("mappin", 0x4B5563),
     ]
 
     static var tatCaMa: [String] { Array(kieu.keys) }
