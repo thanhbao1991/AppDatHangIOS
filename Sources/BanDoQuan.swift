@@ -199,6 +199,9 @@ struct BanDoQuanMapView: UIViewRepresentable {
                 if let t = g as? UITapGestureRecognizer, t.numberOfTapsRequired == 2 { tap.require(toFail: t) }
             }
             map.addGestureRecognizer(tap)
+            // Chấm vị trí của khách: xanh dương kiểu Bản đồ Apple (17/12: chấm mặc định ăn màu tint trắng
+            // của thanh điều hướng → thành chấm tròn trắng khó hiểu).
+            map.tintColor = .systemBlue
             map.showsUserLocation = CLLocationManager().authorizationStatus == .authorizedWhenInUse
                 || CLLocationManager().authorizationStatus == .authorizedAlways
         }
