@@ -320,6 +320,8 @@ struct ChonDiemGiaoView: View {
             }
         }
         .task { await duLieu.napNeuCan() }
+        // Mở ra là đặt ghim + canh giữa tại vị trí hiện tại (chủ quán 17/12/2026). Không lấy được thì giữ ghim cũ.
+        .task { await layViTri(tuDong: true) }
     }
 
     private var theDuoi: some View {
@@ -363,11 +365,12 @@ struct ChonDiemGiaoView: View {
         .padding(.horizontal, 10).padding(.bottom, 10)
     }
 
-    private func layViTri() async {
+    private func layViTri(tuDong: Bool = false) async {
         loiViTri = ""
         dangLayViTri = true
         defer { dangLayViTri = false }
         guard let l = await LocationHelper.shared.requestLocation() else {
+            if tuDong { return }
             loiViTri = LocationHelper.shared.isDenied
                 ? chu("Chưa cho phép vị trí — bật trong Cài đặt, hoặc chạm vào bản đồ.")
                 : chu("Không lấy được vị trí. Vui lòng thử lại.")

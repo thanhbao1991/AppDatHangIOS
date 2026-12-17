@@ -22,7 +22,6 @@ struct CheckoutView: View {
     /// hàng (UpsizeMonMoi cần biết dòng hàng cụ thể). Phải xem xong mới điều hướng đi tiếp, tránh
     /// khách không biết vì sao không được giảm giá.
     @State private var voucherWarning: String?
-    @State private var showLocationSettings = false
     @State private var showXacNhan = false
     @State private var pendingNavigationAfterOrder: (() -> Void)?
     @State private var savedDiaChi: [DiaChiKhachHang] = []
@@ -31,10 +30,9 @@ struct CheckoutView: View {
     @State private var clientOrderId: String?
 
     @State private var coord: CLLocationCoordinate2D?
-    @State private var locLoading = false
     @State private var locError = ""
     @State private var ship: UocTinhShip?
-    /// true trong lúc gọi API ước tính ship — RIÊNG với locLoading, vì applyCoord còn được gọi từ
+    /// true trong lúc gọi API ước tính ship — riêng, vì applyCoord còn được gọi từ
     /// nhiều chỗ khác (chọn địa chỉ đã lưu, kéo ghim bản đồ, đổi giỏ hàng, tự xin định vị lúc vào
     /// trang) cũng cần feedback đang tải.
     @State private var estimatingShip = false
@@ -177,14 +175,6 @@ struct CheckoutView: View {
                     Text(voucherWarning ?? "")
                 }
                 .sheet(isPresented: $showXacNhan) { xacNhanSheet }
-                .alert(chu("Chưa cho phép định vị"), isPresented: $showLocationSettings) {
-                    Button(chu("Mở Cài đặt")) {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
-                    Button(chu("Để sau"), role: .cancel) {}
-                } message: {
-                    Text(chu("Bạn đã từ chối quyền vị trí trước đó nên iOS không hỏi lại được. Vào Cài đặt > Đenn Coffee > Vị trí, chọn \"Khi dùng ứng dụng\" để dùng vị trí hiện tại."))
-                }
         }
         .task { await phaKem.chay() }
         .task {
@@ -407,20 +397,9 @@ struct CheckoutView: View {
                     diaChi = ""; dangSua = true
                 }
                 if dangSua && chonKey == "custom" { diaChiSuggestionsBox }
-                Button {
-                    Task { await dungViTriHienTai() }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "location.fill").font(.system(size: 13))
-                        Text(chu("Dùng vị trí hiện tại của tôi")).font(.system(size: 13, weight: .medium))
-                        if locLoading { ProgressView().scaleEffect(0.8) }
-                    }
-                    .foregroundColor(Theme.primary)
-                }
-                .disabled(locLoading)
-                .padding(.horizontal, 10).padding(.top, 4)
                 // Bản đồ CỦA QUÁN (17/12/2026, thay Apple Maps kéo ghim khó): ô xem trước, chạm → màn chọn điểm.
-                // Ẩn tới khi khách chọn địa chỉ đã lưu / bấm "Nhập địa chỉ khác" / lấy vị trí (chủ quán 17/12).
+                // Ẩn tới khi khách chọn địa chỉ đã lưu / bấm "Nhập địa chỉ khác" (chủ quán 17/12). Nút "Dùng vị trí hiện
+                // tại" ở đây đã bỏ (17/12): mở màn chọn điểm là tự lấy vị trí hiện tại.
                 if !chonKey.isEmpty || coord != nil {
                 ZStack {
                     BanDoQuanMapView(ghim: coord, tuongTac: false)
@@ -707,33 +686,9 @@ struct CheckoutView: View {
             await applyCoord(CLLocationCoordinate2D(latitude: known.lat, longitude: known.long))
             return
         }
-        // Địa chỉ thường không ghi tỉnh — thêm vùng quán để Apple không geocode nhầm sang nơi khác.
-        let coVung = trimmed.range(of: "đắk lắk", options: [.caseInsensitive, .diacriticInsensitive]) != nil
-        let query = coVung ? trimmed : trimmed + ", Krông Pắc, Đắk Lắk"
-        guard let found = await LocationHelper.shared.geocodeAddressString(query) else { chuaTimThay = true; return }
-        // Apple hay đặt nhầm sang nơi khác — quá xa quán (Krông Pắc) thì bỏ, khách tự ghim trên bản đồ.
-        let khoangCachKm = CLLocation(latitude: found.latitude, longitude: found.longitude)
-            .distance(from: CLLocation(latitude: 12.7095521, longitude: 108.3016576)) / 1000
-        guard khoangCachKm <= 10 else { chuaTimThay = true; return }
-        await applyCoord(found)
-    }
-
-    /// Nút "Dùng vị trí hiện tại": đặt ghim tại GPS MỘT LẦN (không nhớ, không tự bật lại) — khách thấy ghim
-    /// trên bản đồ và kéo chỉnh được. Chữ địa chỉ không đổi.
-    private func dungViTriHienTai() async {
-        locError = ""
-        locLoading = true
-        defer { locLoading = false }
-        guard let location = await LocationHelper.shared.requestLocation() else {
-            if LocationHelper.shared.isDenied {
-                showLocationSettings = true
-            } else {
-                locError = "Không lấy được vị trí. Vui lòng thử lại."
-            }
-            return
-        }
-        ghimDoKhach = true
-        await applyCoord(location.coordinate)
+        // 17/12/2026 bỏ geocode Apple: Apple đặt sai đường ở Phước An (vd "16 Nguyễn Viết Xuân" rơi ở chợ).
+        // Backend tra theo bản đồ quán; không ra thì để khách chạm bản đồ chọn chỗ giao.
+        chuaTimThay = true
     }
 
     /// Đặt hàng — hình thức thanh toán KHÔNG có field trạng thái riêng ở backend: server tự gắn tiền tố
