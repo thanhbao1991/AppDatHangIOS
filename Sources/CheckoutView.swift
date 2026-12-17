@@ -420,6 +420,8 @@ struct CheckoutView: View {
                 .disabled(locLoading)
                 .padding(.horizontal, 10).padding(.top, 4)
                 // Bản đồ CỦA QUÁN (17/12/2026, thay Apple Maps kéo ghim khó): ô xem trước, chạm → màn chọn điểm.
+                // Ẩn tới khi khách chọn địa chỉ đã lưu / bấm "Nhập địa chỉ khác" / lấy vị trí (chủ quán 17/12).
+                if !chonKey.isEmpty || coord != nil {
                 ZStack {
                     BanDoQuanMapView(ghim: coord, tuongTac: false)
                     if coord == nil {
@@ -448,6 +450,7 @@ struct CheckoutView: View {
                     .font(.system(size: 11, weight: coord == nil && chuaTimThay ? .semibold : .regular))
                     .foregroundColor(coord == nil && chuaTimThay ? Theme.danger : Theme.textMuted)
                     .padding(.horizontal, 10)
+                }
             }
             .onChange(of: diaChiFocused) { focused in
                 if !focused { ketThucSua() }
