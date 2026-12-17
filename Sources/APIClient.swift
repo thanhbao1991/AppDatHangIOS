@@ -547,6 +547,18 @@ actor APIClient {
     }
 
     /// Toạ độ địa chỉ tra từ dữ liệu quán (backend DiaChiToaDoService); nil = không có, rơi về Apple.
+    /// Lớp tên đường + địa danh của bản đồ quán (GeoJSON thô, có ETag) — xem BanDoQuan.swift. data = nil khi
+    /// không đổi (304) hoặc lỗi/mất mạng → giữ bản đã lưu máy.
+    func getBanDoQuan(etag: String?) async -> (data: Data?, etag: String?) {
+        var req = makeRequest("/dat-hang/ban-do")
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.timeoutInterval = 30
+        if let etag { req.setValue(etag, forHTTPHeaderField: "If-None-Match") }
+        guard let kq = try? await URLSession.shared.data(for: req), let http = kq.1 as? HTTPURLResponse,
+              http.statusCode == 200, !kq.0.isEmpty else { return (nil, nil) }
+        return (kq.0, http.value(forHTTPHeaderField: "ETag"))
+    }
+
     func traToaDoDiaChi(_ diaChi: String) async -> ToaDoDiaChi? {
         let q = diaChi.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
         let env: ApiEnvelope<ToaDoDiaChi?> = await decode("/dat-hang/dia-chi/toa-do?q=\(q)")

@@ -3,6 +3,10 @@ options:
   bundleIdPrefix: com.denncoffee
   deploymentTarget:
     iOS: "16.0"
+packages:
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    from: "6.5.0"
 settings:
   DEVELOPMENT_TEAM: ""
 targets:
@@ -15,6 +19,13 @@ targets:
       # Privacy manifest bắt buộc với App Store (app dùng UserDefaults — "required reason API").
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # Nền bản đồ quán (OSM, 17/12/2026) đóng gói sẵn — mở màn chọn điểm giao là có, không cần mạng. Xem BanDoQuan.swift.
+      - path: Resources/ban-do-nen.geojson
+        buildPhase: resources
+    dependencies:
+      # Bản đồ quán (17/12/2026) — cùng thư viện với "Bản đồ khách hàng" của AppQuanLyIOS.
+      - package: MapLibre
+        product: MapLibre
     info:
       path: Sources/Info.plist
       properties:

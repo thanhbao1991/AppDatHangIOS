@@ -42,8 +42,9 @@ struct CheckoutView: View {
     /// geocode thử khi rời focus ô nhập, xem geocodeTypedAddressIfNeeded().
     @State private var geocodingTyped = false
     /// true = tra toạ độ từ chữ KHÔNG ra chỗ cụ thể (17/12/2026: bản đồ từng trả "tâm thị trấn" làm ghim sai
-    /// 3 km) → hiện ghim tạm cạnh quán + nhắc khách kéo tới đúng chỗ; chưa kéo thì đơn không kèm toạ độ.
+    /// 3 km) → nhắc khách chạm bản đồ chọn chỗ; chưa chọn thì đơn không kèm toạ độ.
     @State private var chuaTimThay = false
+    @State private var hienChonDiem = false
 
     /// true = "Nhận tại quán" (bỏ qua địa chỉ/GPS/phí ship), false = "Giao tận nơi" (mặc định).
     @State private var nhanTaiQuan = false
@@ -418,22 +419,35 @@ struct CheckoutView: View {
                 }
                 .disabled(locLoading)
                 .padding(.horizontal, 10).padding(.top, 4)
-                if let ghim = coord ?? (chuaTimThay ? ghimTamCanhQuan : nil) {
-                    DeliveryMapView(
-                        shopCoordinate: CLLocationCoordinate2D(latitude: ship?.shopLat ?? 12.7095521, longitude: ship?.shopLong ?? 108.3016576),
-                        deliveryCoordinate: ghim,
-                        routePoints: (ship?.tuyenDuong ?? []).map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.long) },
-                        onDragEnd: { newCoord in ghimDoKhach = true; Task { await applyCoord(newCoord) } }
-                    )
-                    .frame(height: 180)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    Text(coord == nil
-                         ? chu("Chưa tìm thấy địa chỉ trên bản đồ — kéo ghim tới đúng chỗ giao hàng")
-                         : chu("Kéo ghim để chọn đúng chỗ giao hàng"))
-                        .font(.system(size: 11, weight: coord == nil ? .semibold : .regular))
-                        .foregroundColor(coord == nil ? Theme.danger : Theme.textMuted)
-                        .padding(.horizontal, 10)
+                // Bản đồ CỦA QUÁN (17/12/2026, thay Apple Maps kéo ghim khó): ô xem trước, chạm → màn chọn điểm.
+                ZStack {
+                    BanDoQuanMapView(ghim: coord, tuongTac: false)
+                    if coord == nil {
+                        Label(chu("Chạm để chọn chỗ giao"), systemImage: "hand.tap.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Capsule().fill(.regularMaterial))
+                    }
                 }
+                .frame(height: 180)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .contentShape(Rectangle())
+                .onTapGesture { hienChonDiem = true }
+                .task { await BanDoQuanDuLieu.shared.napNeuCan() }
+                .fullScreenCover(isPresented: $hienChonDiem) {
+                    ChonDiemGiaoView(batDau: coord) { c in
+                        ghimDoKhach = true
+                        Task { await applyCoord(c) }
+                    }
+                }
+                Text(coord != nil
+                     ? chu("Chạm bản đồ để chọn lại chỗ giao hàng")
+                     : (chuaTimThay
+                        ? chu("Chưa tìm thấy địa chỉ trên bản đồ — chạm bản đồ để chọn chỗ giao")
+                        : chu("Chạm bản đồ để chọn đúng chỗ giao hàng")))
+                    .font(.system(size: 11, weight: coord == nil && chuaTimThay ? .semibold : .regular))
+                    .foregroundColor(coord == nil && chuaTimThay ? Theme.danger : Theme.textMuted)
+                    .padding(.horizontal, 10)
             }
             .onChange(of: diaChiFocused) { focused in
                 if !focused { ketThucSua() }
@@ -658,12 +672,6 @@ struct CheckoutView: View {
 
     private func selectTenDuong(_ ten: String) {
         diaChi = DiaChiSuggestion.apply(ten, to: diaChi)
-    }
-
-    /// Ghim tạm khi chưa tìm thấy địa chỉ: lệch ~150 m lên phía bắc quán để không đè ghim quán — chỉ là chỗ
-    /// bắt đầu kéo, KHÔNG gửi lên server (coord vẫn nil tới khi khách kéo).
-    private var ghimTamCanhQuan: CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: (ship?.shopLat ?? 12.7095521) + 0.0014, longitude: ship?.shopLong ?? 108.3016576)
     }
 
     private func applyCoord(_ c: CLLocationCoordinate2D) async {
