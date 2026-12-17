@@ -280,15 +280,6 @@ struct BanDoQuanMapView: UIViewRepresentable {
 // MARK: - Màn chọn điểm
 
 /// Toàn màn hình: khách chạm vào đúng chỗ giao → ghim nhảy tới đó, hiện tên đường gần nhất → "Giao đến đây".
-extension BanDoQuanDuLieu {
-    /// "Gần đường Lê Duẩn"; hẻm/kiệt/ngõ hay tên đã có chữ "Đường" thì bỏ "đường" (tránh "Gần đường Hẻm 20…").
-    static func ganTen(_ ten: String) -> String {
-        let dau = ten.lowercased()
-        let boDuong = ["hẻm ", "kiệt ", "ngõ ", "đường "].contains { dau.hasPrefix($0) }
-        return boDuong ? chu("Gần \(ten)") : chu("Gần đường \(ten)")
-    }
-}
-
 struct ChonDiemGiaoView: View {
     let batDau: CLLocationCoordinate2D?
     let onChon: (CLLocationCoordinate2D) -> Void
@@ -338,15 +329,7 @@ struct ChonDiemGiaoView: View {
 
     private var theDuoi: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let diem {
-                HStack(spacing: 8) {
-                    Image(systemName: "mappin.circle.fill").foregroundColor(Theme.danger)
-                    Text(duLieu.tenDuongGan(diem).map { BanDoQuanDuLieu.ganTen($0) } ?? chu("Đã chọn điểm trên bản đồ"))
-                        .font(.system(size: 14, weight: .semibold))
-                }
-            } else {
-                Text(chu("Chưa chọn điểm — chạm vào bản đồ")).font(.system(size: 14)).foregroundColor(Theme.textMuted)
-            }
+            // Dòng "Gần đường …" đã bỏ (chủ quán 18/12/2026).
             Button {
                 Task { await layViTri() }
             } label: {
