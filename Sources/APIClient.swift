@@ -602,12 +602,6 @@ actor APIClient {
         return ActionResult(success: env.isSuccess, message: env.message)
     }
 
-    /// Màn mã QR: khách chọn trả tiền mặt khi nhận hàng (18/12/2026) — server đổi ghi chú đơn QR → tiền mặt.
-    func doiSangTienMat(hoaDonId: String) async -> ActionResult {
-        let env: ApiEnvelope<Bool> = await decode("/dat-hang/don/\(hoaDonId)/tien-mat", method: "POST")
-        return ActionResult(success: env.isSuccess, message: env.message)
-    }
-
     func xoaDiaChi(_ id: String) async -> ActionResult {
         let env: ApiEnvelope<Bool> = await decode("/dat-hang/dia-chi/\(id)", method: "DELETE")
         return ActionResult(success: env.isSuccess, message: env.message)
