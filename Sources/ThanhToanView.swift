@@ -37,6 +37,8 @@ struct ThanhToanView: View {
     @State private var qrFailed = false
     @State private var errorMessage: String?
     @State private var saveMessage: String?
+    @State private var dangDoiTienMat = false
+    @State private var tieuDeThongBao = "Lưu ảnh"
 
     var body: some View {
         ScrollView {
@@ -77,7 +79,7 @@ struct ThanhToanView: View {
         .navigationBarBackButtonHidden(!laTraNo)
         .task { await load() }
         .popupHost { host in
-            host.alert(chu("Lưu ảnh"), isPresented: Binding(get: { saveMessage != nil }, set: { if !$0 { saveMessage = nil } })) {
+            host.alert(tieuDeThongBao, isPresented: Binding(get: { saveMessage != nil }, set: { if !$0 { saveMessage = nil } })) {
                 Button(chu("OK")) { saveMessage = nil }
             } message: {
                 Text(saveMessage ?? "")
@@ -148,6 +150,33 @@ struct ThanhToanView: View {
             .buttonStyle(.bordered)
             .tint(Theme.primary)
             .frame(maxWidth: 320)
+
+        // 18/12/2026: app bỏ chọn hình thức (luôn QR) — khách muốn trả tiền mặt bấm đây, đơn đổi sang
+        // "Thanh toán khi nhận hàng" rồi về tab Đơn hàng.
+        if !laTraNo {
+            Button {
+                Task { await doiSangTienMat() }
+            } label: {
+                HStack(spacing: 6) {
+                    if dangDoiTienMat { ProgressView().scaleEffect(0.8) } else { Image(systemName: "banknote") }
+                    Text(chu("Thanh toán sau"))
+                }
+            }
+            .buttonStyle(.bordered)
+            .tint(Theme.success)
+            .frame(maxWidth: 320)
+            .disabled(dangDoiTienMat)
+        }
+    }
+
+    private func doiSangTienMat() async {
+        dangDoiTienMat = true
+        defer { dangDoiTienMat = false }
+        let r = await APIClient.shared.doiSangTienMat(hoaDonId: hoaDonId)
+        if r.success { onDone() } else {
+            tieuDeThongBao = "Thanh toán sau"
+            saveMessage = r.message ?? "Không đổi được, vui lòng thử lại."
+        }
     }
 
     private func formatVnd(_ amount: Double) -> String {
@@ -182,7 +211,7 @@ struct ThanhToanView: View {
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
                 DispatchQueue.main.async {
-                    saveMessage = "Chưa có quyền lưu ảnh — vào Cài đặt > Đenn Coffee > Ảnh để cấp quyền."
+                    tieuDeThongBao = "Lưu ảnh"; saveMessage = "Chưa có quyền lưu ảnh — vào Cài đặt > Đenn Coffee > Ảnh để cấp quyền."
                 }
                 return
             }
@@ -190,7 +219,7 @@ struct ThanhToanView: View {
                 PHAssetChangeRequest.creationRequestForAsset(from: qrImage)
             }) { success, _ in
                 DispatchQueue.main.async {
-                    saveMessage = success ? "Đã lưu mã QR vào Ảnh." : "Lưu ảnh thất bại, vui lòng thử lại."
+                    tieuDeThongBao = "Lưu ảnh"; saveMessage = success ? "Đã lưu mã QR vào Ảnh." : "Lưu ảnh thất bại, vui lòng thử lại."
                 }
             }
         }

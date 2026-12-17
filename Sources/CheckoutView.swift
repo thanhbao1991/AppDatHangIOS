@@ -57,7 +57,8 @@ struct CheckoutView: View {
     /// Hình thức thanh toán khách chọn — KHÔNG có schema riêng ở backend, chỉ gắn tiền tố vào GhiChu
     /// cho nhân viên biết trước (xem datHang()). Mặc định COD nếu chưa từng đặt lần nào, còn lại nhớ
     /// đúng lựa chọn lần đặt gần nhất (Prefs.hinhThucThanhToan).
-    @State private var hinhThucThanhToan: HinhThucThanhToan = HinhThucThanhToan(rawValue: Prefs.hinhThucThanhToan ?? "") ?? .codTraKhiNhanHang
+    /// 18/12/2026: luôn QR (bỏ chọn) — khách đổi sang tiền mặt ở màn mã QR (POST /dat-hang/don/{id}/tien-mat).
+    private let hinhThucThanhToan: HinhThucThanhToan = .chuyenKhoanQR
 
     @State private var gioMoBan: GioMoBanDto?
 
@@ -92,8 +93,7 @@ struct CheckoutView: View {
             rows.append(("🛵", "Phí ship", phiShip <= 0 ? "Miễn phí" : formatTien(phiShip)))
         }
         if soTienDungXu > 0 { rows.append(("🪙", "Dùng Xu", "-" + formatTien(soTienDungXu))) }
-        let httt = conLaiPhaiTra <= 0 ? "Đã trả bằng Xu" : (hinhThucThanhToan == .codTraKhiNhanHang ? "Khi nhận hàng" : "Chuyển khoản QR")
-        rows.append(("💳", "Thanh toán", httt))
+        if conLaiPhaiTra <= 0 { rows.append(("💳", "Thanh toán", "Đã trả bằng Xu")) }
         rows.append(("💰", "Cần trả", formatTien(conLaiPhaiTra)))
         return rows
     }
@@ -153,9 +153,8 @@ struct CheckoutView: View {
             header
             List {
                 cardRow(topExtra: 6) { diaChiSection }
-                if !xuTraDu {
-                    cardRow { cardBox { thanhToanCardContent } }
-                }
+                // Card "Hình thức thanh toán" đã bỏ (chủ quán 18/12/2026): luôn chuyển khoản QR, màn mã QR có nút
+                // "Thanh toán tiền mặt khi nhận hàng" cho khách muốn trả tiền mặt.
                 cardRow { cardBox { donHangCardContent } }
                 cardRow { cardBox { chiTietThanhToanCardContent } }
             }
@@ -501,35 +500,6 @@ struct CheckoutView: View {
                 }
             }
         }
-    }
-
-    // MARK: - Card: Hình thức thanh toán
-
-    private var thanhToanCardContent: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            TKTieuDe(icon: "creditcard.fill", mau: .green, tieuDe: "Hình thức thanh toán").padding(.bottom, 4)
-            paymentOptionRow(.codTraKhiNhanHang, icon: "banknote", label: "Thanh toán khi nhận hàng")
-            Divider()
-            paymentOptionRow(.chuyenKhoanQR, icon: "qrcode", label: "Chuyển khoản qua mã QR")
-        }
-    }
-
-    private func paymentOptionRow(_ method: HinhThucThanhToan, icon: String, label: String) -> some View {
-        Button {
-            hinhThucThanhToan = method
-            Prefs.hinhThucThanhToan = method.rawValue
-        } label: {
-            HStack {
-                Image(systemName: icon).foregroundColor(Theme.primary).frame(width: 24)
-                Text(label).foregroundColor(.primary)
-                Spacer()
-                Image(systemName: hinhThucThanhToan == method ? "checkmark.circle.fill" : "circle")
-                    .foregroundColor(hinhThucThanhToan == method ? Theme.primary : Theme.divider)
-            }
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Card: Chi tiết thanh toán
