@@ -329,22 +329,41 @@ struct CheckoutView: View {
 
     /// Bấm Lưu: dùng cho đơn này + ghi vào sổ địa chỉ (sửa dòng đã lưu, hoặc thêm mới nếu là GPS/nhập tay).
     private func luuDiaChi() {
+        Task { await luuDiaChiAsync() }
+    }
+
+    private func luuDiaChiAsync() async {
         let text = diaChi.trimmingCharacters(in: .whitespaces)
         dangSua = false
         diaChiFocused = false
         guard !text.isEmpty else { return }
+        await geocodeTypedAddressIfNeeded()
+        if let cu = savedDiaChi.first(where: { $0.id == chonKey }) {
+            _ = await APIClient.shared.suaDiaChi(cu.id, diaChi: text)
+            await loadDiaChi()
+            chonKey = cu.id
+        } else {
+            let r = await APIClient.shared.themDiaChi(text)
+            await loadDiaChi()
+            if r.success, let moi = savedDiaChi.first(where: { $0.diaChi == text }) { chonKey = moi.id }
+        }
+        diaChi = text
+    }
+
+    /// Chữ địa chỉ đang gõ khác bản đã lưu (thêm mới / sửa dở chưa bấm Lưu).
+    private var diaChiChuaLuu: Bool {
+        let text = diaChi.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return false }
+        if let cu = savedDiaChi.first(where: { $0.id == chonKey }) { return cu.diaChi != text }
+        return chonKey == "custom"
+    }
+
+    /// Chạm bản đồ: đang thêm/sửa địa chỉ mà chưa bấm Lưu thì tự lưu trước (chủ quán 17/12/2026), rồi mở
+    /// màn chọn điểm tại địa chỉ đang chọn.
+    private func moChonDiem() {
         Task {
-            await geocodeTypedAddressIfNeeded()
-            if let cu = savedDiaChi.first(where: { $0.id == chonKey }) {
-                _ = await APIClient.shared.suaDiaChi(cu.id, diaChi: text)
-                await loadDiaChi()
-                chonKey = cu.id
-            } else {
-                let r = await APIClient.shared.themDiaChi(text)
-                await loadDiaChi()
-                if r.success, let moi = savedDiaChi.first(where: { $0.diaChi == text }) { chonKey = moi.id }
-            }
-            diaChi = text
+            if dangSua || diaChiChuaLuu { await luuDiaChiAsync() }
+            hienChonDiem = true
         }
     }
 
@@ -416,7 +435,7 @@ struct CheckoutView: View {
                 .frame(height: 180)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .contentShape(Rectangle())
-                .onTapGesture { hienChonDiem = true }
+                .onTapGesture { moChonDiem() }
                 .task { await BanDoQuanDuLieu.shared.napNeuCan() }
                 .fullScreenCover(isPresented: $hienChonDiem) {
                     ChonDiemGiaoView(batDau: coord) { c in

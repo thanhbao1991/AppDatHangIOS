@@ -323,8 +323,8 @@ struct ChonDiemGiaoView: View {
             }
         }
         .task { await duLieu.napNeuCan() }
-        // Mở ra là đặt ghim + canh giữa tại vị trí hiện tại (chủ quán 17/12/2026). Không lấy được thì giữ ghim cũ.
-        .task { await layViTri(tuDong: true) }
+        // Mở ra tại ĐỊA CHỈ ĐANG CHỌN (chủ quán 17/12/2026 tối); chưa có ghim mới tự lấy vị trí hiện tại.
+        .task { if batDau == nil { await layViTri(tuDong: true) } }
     }
 
     private var theDuoi: some View {
