@@ -176,6 +176,8 @@ struct BanDoQuanMapView: UIViewRepresentable {
     @ObservedObject var duLieu = BanDoQuanDuLieu.shared
     var ghim: CLLocationCoordinate2D?
     var tuongTac: Bool = true
+    /// Chữ dưới ghim (ô xem trước ở trang Thanh toán: tên đường của địa chỉ đang chọn — 18/12/2026).
+    var tenGhim: String? = nil
     var yeuCauCanGiua: Int = 0
     var onCham: ((CLLocationCoordinate2D) -> Void)?
 
@@ -258,6 +260,7 @@ struct BanDoQuanMapView: UIViewRepresentable {
             if let g = cha.ghim {
                 let f = MLNPointFeature()
                 f.coordinate = g
+                if let t = cha.tenGhim { f.attributes = ["n": t] }
                 ds.append(f)
             }
             (style.source(withIdentifier: "ghim") as? MLNShapeSource)?.shape = MLNShapeCollectionFeature(shapes: ds)
@@ -275,6 +278,21 @@ struct BanDoQuanMapView: UIViewRepresentable {
             cha.onCham?(map.convert(g.location(in: map), toCoordinateFrom: map))
         }
     }
+}
+
+/// Tên đường từ địa chỉ khách để ghi dưới ghim ("50 Nguyễn Thị Định" → "Nguyễn Thị Định"; "Hẻm 10 Trần Khánh Dư"
+/// giữ nguyên). Chủ quán 18/12/2026: ô bản đồ xem trước phải thấy tên đường ngay — nhãn đường trên bản đồ có thể
+/// nằm ngoài khung nhỏ hoặc bị ghim che. Địa chỉ dài/lạ (mô tả) → nil, không ghi.
+func tenDuongDuoiGhim(_ diaChi: String) -> String? {
+    var s = diaChi.split(separator: ",").first.map(String.init) ?? ""
+    s = s.trimmingCharacters(in: .whitespacesAndNewlines)
+    if s.lowercased().hasPrefix("số ") { s = String(s.dropFirst(3)) }
+    let tu = s.split(separator: " ")
+    let laHem = ["hẻm", "kiệt", "ngõ"].contains(tu.first?.lowercased() ?? "")
+    if !laHem, let dau = tu.first, dau.contains(where: { $0.isNumber }) { s = tu.dropFirst().joined(separator: " ") }
+    s = s.trimmingCharacters(in: .whitespaces)
+    guard s.count >= 3, s.count <= 32, s.contains(where: { $0.isLetter }) else { return nil }
+    return s
 }
 
 // MARK: - Màn chọn điểm
@@ -494,6 +512,16 @@ private let kieuBanDoQuan = #"""
      "layout": {"text-field": ["get", "n"], "text-font": ["Noto Sans Regular"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 15.5, 9, 18, 12]},
      "paint": {"text-color": "#1B6B5F", "text-halo-color": "#FFFFFF", "text-halo-width": 1.4}},
+    {"id": "dd-osm", "type": "symbol", "source": "nen", "minzoom": 12.5, "filter": ["==", ["get", "k"], "dd"],
+     "layout": {"icon-image": ["concat", "dd-", ["get", "l"]], "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.7, 16, 1],
+                "text-field": ["step", ["zoom"], "", 14.5, ["get", "n"]], "text-font": ["Noto Sans Regular"], "text-size": 10.5,
+                "text-offset": [0, 1.25], "text-anchor": "top", "text-max-width": 9, "text-optional": true},
+     "paint": {"text-color": "#3F3F46", "text-halo-color": "#FFFFFF", "text-halo-width": 1.5}},
+    {"id": "dd-quan", "type": "symbol", "source": "ten", "minzoom": 12.5, "filter": ["==", ["get", "g"], "dd"],
+     "layout": {"icon-image": ["concat", "dd-", ["get", "l"]], "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.7, 16, 1],
+                "text-field": ["step", ["zoom"], "", 14.5, ["get", "n"]], "text-font": ["Noto Sans Bold"], "text-size": 10.5,
+                "text-offset": [0, 1.25], "text-anchor": "top", "text-max-width": 9, "text-optional": true},
+     "paint": {"text-color": "#27272A", "text-halo-color": "#FFFFFF", "text-halo-width": 1.5}},
     {"id": "ten-hem-nho", "type": "symbol", "source": "ten", "minzoom": 12,
      "filter": ["all", ["in", ["get", "g"], ["literal", ["nhand-tay", "nhand-osm"]]], ["==", ["coalesce", ["get", "h"], 0], 1]],
      "layout": {"text-field": ["get", "n"], "text-font": ["Noto Sans Bold"],
@@ -512,16 +540,6 @@ private let kieuBanDoQuan = #"""
                 "text-size": ["interpolate", ["linear"], ["zoom"], 12, 6.5, 14, 8, 16, 9.5, 18, 12],
                 "text-rotate": ["get", "r"], "text-rotation-alignment": "map", "text-padding": 4},
      "paint": {"text-color": "#44403C", "text-halo-color": "#FFFFFF", "text-halo-width": 1.5}},
-    {"id": "dd-osm", "type": "symbol", "source": "nen", "minzoom": 12.5, "filter": ["==", ["get", "k"], "dd"],
-     "layout": {"icon-image": ["concat", "dd-", ["get", "l"]], "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.7, 16, 1],
-                "text-field": ["step", ["zoom"], "", 14.5, ["get", "n"]], "text-font": ["Noto Sans Regular"], "text-size": 10.5,
-                "text-offset": [0, 1.25], "text-anchor": "top", "text-max-width": 9, "text-optional": true},
-     "paint": {"text-color": "#3F3F46", "text-halo-color": "#FFFFFF", "text-halo-width": 1.5}},
-    {"id": "dd-quan", "type": "symbol", "source": "ten", "minzoom": 12.5, "filter": ["==", ["get", "g"], "dd"],
-     "layout": {"icon-image": ["concat", "dd-", ["get", "l"]], "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.7, 16, 1],
-                "text-field": ["step", ["zoom"], "", 14.5, ["get", "n"]], "text-font": ["Noto Sans Bold"], "text-size": 10.5,
-                "text-offset": [0, 1.25], "text-anchor": "top", "text-max-width": 9, "text-optional": true},
-     "paint": {"text-color": "#27272A", "text-halo-color": "#FFFFFF", "text-halo-width": 1.5}},
     {"id": "quan", "type": "circle", "source": "quan",
      "paint": {"circle-color": "#1E4E8C", "circle-radius": 9, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2.5}},
     {"id": "quan-ten", "type": "symbol", "source": "quan",
@@ -529,7 +547,10 @@ private let kieuBanDoQuan = #"""
                 "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true},
      "paint": {"text-color": "#1E4E8C", "text-halo-color": "#FFFFFF", "text-halo-width": 1.8}},
     {"id": "ghim", "type": "symbol", "source": "ghim",
-     "layout": {"icon-image": "ghim-giao", "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true}}
+     "layout": {"icon-image": "ghim-giao", "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true,
+                "text-field": ["coalesce", ["get", "n"], ""], "text-font": ["Noto Sans Bold"], "text-size": 12.5,
+                "text-anchor": "top", "text-offset": [0, 0.35], "text-allow-overlap": true, "text-max-width": 14},
+     "paint": {"text-color": "#1F2937", "text-halo-color": "#FFFFFF", "text-halo-width": 2}}
   ]
 }
 """#

@@ -424,7 +424,7 @@ struct CheckoutView: View {
                 // tại" ở đây đã bỏ (17/12): mở màn chọn điểm là tự lấy vị trí hiện tại.
                 if !chonKey.isEmpty || coord != nil {
                 ZStack {
-                    BanDoQuanMapView(ghim: coord, tuongTac: false)
+                    BanDoQuanMapView(ghim: coord, tuongTac: false, tenGhim: tenDuongDuoiGhim(diaChi))
                     if coord == nil {
                         Label(chu("Chạm để chọn chỗ giao"), systemImage: "hand.tap.fill")
                             .font(.system(size: 13, weight: .semibold))
