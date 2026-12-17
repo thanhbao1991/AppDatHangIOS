@@ -44,6 +44,10 @@ final class LocationHelper: NSObject, CLLocationManagerDelegate {
     func geocodeAddressString(_ address: String) async -> CLLocationCoordinate2D? {
         guard let placemark = try? await CLGeocoder().geocodeAddressString(address).first,
               let location = placemark.location else { return nil }
+        // Không ra tên đường/địa điểm cụ thể = Apple chỉ trả TÂM xã/thị trấn (17/12/2026: ghim 7 địa chỉ khác
+        // hẳn nhau vào cùng 1 điểm giữa Phước An) → coi như không tìm thấy, để khách tự kéo ghim.
+        let coChoCuThe = placemark.thoroughfare != nil || !(placemark.areasOfInterest ?? []).isEmpty
+        guard coChoCuThe else { return nil }
         return location.coordinate
     }
 

@@ -41,6 +41,9 @@ struct CheckoutView: View {
     /// Địa chỉ khách tự gõ tay trước đây KHÔNG có toạ độ nên bị tính ship = miễn phí bất kể xa gần —
     /// geocode thử khi rời focus ô nhập, xem geocodeTypedAddressIfNeeded().
     @State private var geocodingTyped = false
+    /// true = tra toạ độ từ chữ KHÔNG ra chỗ cụ thể (17/12/2026: bản đồ từng trả "tâm thị trấn" làm ghim sai
+    /// 3 km) → hiện ghim tạm cạnh quán + nhắc khách kéo tới đúng chỗ; chưa kéo thì đơn không kèm toạ độ.
+    @State private var chuaTimThay = false
 
     /// true = "Nhận tại quán" (bỏ qua địa chỉ/GPS/phí ship), false = "Giao tận nơi" (mặc định).
     @State private var nhanTaiQuan = false
@@ -293,6 +296,7 @@ struct CheckoutView: View {
                         // Đang gõ → toạ độ cũ không còn khớp chữ, bỏ để geocode lại khi xong.
                         guard diaChiFocused else { return }
                         coord = nil
+                        chuaTimThay = false
                         ghimDoKhach = false
                     }
             } else {
@@ -397,6 +401,7 @@ struct CheckoutView: View {
                           batDauSua: { dangSua = true }) {
                     chonKey = "custom"
                     coord = nil
+                    chuaTimThay = false
                     ghimDoKhach = false
                     diaChi = ""; dangSua = true
                 }
@@ -413,17 +418,20 @@ struct CheckoutView: View {
                 }
                 .disabled(locLoading)
                 .padding(.horizontal, 10).padding(.top, 4)
-                if let coord {
+                if let ghim = coord ?? (chuaTimThay ? ghimTamCanhQuan : nil) {
                     DeliveryMapView(
                         shopCoordinate: CLLocationCoordinate2D(latitude: ship?.shopLat ?? 12.7095521, longitude: ship?.shopLong ?? 108.3016576),
-                        deliveryCoordinate: coord,
+                        deliveryCoordinate: ghim,
                         routePoints: (ship?.tuyenDuong ?? []).map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.long) },
                         onDragEnd: { newCoord in ghimDoKhach = true; Task { await applyCoord(newCoord) } }
                     )
                     .frame(height: 180)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    Text(chu("Kéo ghim để chọn đúng chỗ giao hàng"))
-                        .font(.system(size: 11)).foregroundColor(Theme.textMuted)
+                    Text(coord == nil
+                         ? chu("Chưa tìm thấy địa chỉ trên bản đồ — kéo ghim tới đúng chỗ giao hàng")
+                         : chu("Kéo ghim để chọn đúng chỗ giao hàng"))
+                        .font(.system(size: 11, weight: coord == nil ? .semibold : .regular))
+                        .foregroundColor(coord == nil ? Theme.danger : Theme.textMuted)
                         .padding(.horizontal, 10)
                 }
             }
@@ -631,6 +639,7 @@ struct CheckoutView: View {
             await applyCoord(CLLocationCoordinate2D(latitude: lat, longitude: long))
         } else {
             coord = nil
+            chuaTimThay = false
             await geocodeTypedAddressIfNeeded()
         }
     }
@@ -651,8 +660,15 @@ struct CheckoutView: View {
         diaChi = DiaChiSuggestion.apply(ten, to: diaChi)
     }
 
+    /// Ghim tạm khi chưa tìm thấy địa chỉ: lệch ~150 m lên phía bắc quán để không đè ghim quán — chỉ là chỗ
+    /// bắt đầu kéo, KHÔNG gửi lên server (coord vẫn nil tới khi khách kéo).
+    private var ghimTamCanhQuan: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: (ship?.shopLat ?? 12.7095521) + 0.0014, longitude: ship?.shopLong ?? 108.3016576)
+    }
+
     private func applyCoord(_ c: CLLocationCoordinate2D) async {
         coord = c
+        chuaTimThay = false
         locError = ""
         await tinhShip()
     }
@@ -675,6 +691,7 @@ struct CheckoutView: View {
         guard !trimmed.isEmpty, coord == nil, !geocodingTyped else { return }
         geocodingTyped = true
         defer { geocodingTyped = false }
+        chuaTimThay = false
         if let known = await APIClient.shared.traToaDoDiaChi(trimmed) {
             await applyCoord(CLLocationCoordinate2D(latitude: known.lat, longitude: known.long))
             return
@@ -682,11 +699,11 @@ struct CheckoutView: View {
         // Địa chỉ thường không ghi tỉnh — thêm vùng quán để Apple không geocode nhầm sang nơi khác.
         let coVung = trimmed.range(of: "đắk lắk", options: [.caseInsensitive, .diacriticInsensitive]) != nil
         let query = coVung ? trimmed : trimmed + ", Krông Pắc, Đắk Lắk"
-        guard let found = await LocationHelper.shared.geocodeAddressString(query) else { return }
+        guard let found = await LocationHelper.shared.geocodeAddressString(query) else { chuaTimThay = true; return }
         // Apple hay đặt nhầm sang nơi khác — quá xa quán (Krông Pắc) thì bỏ, khách tự ghim trên bản đồ.
         let khoangCachKm = CLLocation(latitude: found.latitude, longitude: found.longitude)
             .distance(from: CLLocation(latitude: 12.7095521, longitude: 108.3016576)) / 1000
-        guard khoangCachKm <= 10 else { return }
+        guard khoangCachKm <= 10 else { chuaTimThay = true; return }
         await applyCoord(found)
     }
 
