@@ -267,8 +267,11 @@ struct CheckoutView: View {
     /// đây bấm mở luôn lúc đặt, nay chỉ báo trước để khách biết, quà thật sự mở sau khi đơn hoàn
     /// thành — tránh khách "ăn quà" xong huỷ đơn/không tới lấy).
     private var pickupContent: some View {
-        Text(NoiDung.text("tangLuotQuaKhiHoanThanh"))
-            .font(.system(size: 13)).foregroundColor(Theme.textMuted)
+        HStack(spacing: 6) {
+            Image(systemName: "mappin.and.ellipse").font(.system(size: 13)).foregroundColor(Theme.primary)
+            Text(NoiDung.text("tangLuotQuaKhiHoanThanh"))
+                .font(.system(size: 13)).foregroundColor(Theme.textMuted)
+        }
     }
 
     private func diaChiRow(icon: String, text: String, chon: Bool, loading: Bool = false,
