@@ -425,15 +425,8 @@ struct CheckoutView: View {
                 // Ẩn tới khi khách chọn địa chỉ đã lưu / bấm "Nhập địa chỉ khác" (chủ quán 17/12). Nút "Dùng vị trí hiện
                 // tại" ở đây đã bỏ (17/12): mở màn chọn điểm là tự lấy vị trí hiện tại.
                 if !chonKey.isEmpty || coord != nil {
-                ZStack {
-                    BanDoQuanMapView(ghim: coord, tam: tamNhin, tuongTac: false, tenGhim: tenDuongDuoiGhim(diaChi))
-                    if coord == nil {
-                        Label(chu("Chạm để chọn chỗ giao"), systemImage: "hand.tap.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .padding(.horizontal, 12).padding(.vertical, 7)
-                            .background(Capsule().fill(.regularMaterial))
-                    }
-                }
+                // Nhãn "Chạm để chọn chỗ giao" giữa bản đồ đã bỏ (chủ quán 18/12/2026) — dòng chữ bên dưới là đủ.
+                BanDoQuanMapView(ghim: coord, tam: tamNhin, tuongTac: false, tenGhim: tenDuongDuoiGhim(diaChi))
                 .frame(height: 180)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .contentShape(Rectangle())
