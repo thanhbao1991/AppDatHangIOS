@@ -345,9 +345,8 @@ struct ChonDiemGiaoView: View {
             }
         }
         .task { await duLieu.napNeuCan() }
-        // Mở ra tại ĐỊA CHỈ ĐANG CHỌN (chủ quán 17/12/2026 tối); chưa có ghim mà cũng không biết đường nào
-        // (tam) mới tự lấy vị trí hiện tại.
-        .task { if batDau == nil && tam == nil { await layViTri(tuDong: true) } }
+        // Mở ra tại ĐỊA CHỈ ĐANG CHỌN (chủ quán 17/12/2026 tối) / đường của địa chỉ (tam); không tìm ra gì thì
+        // mở ở QUÁN, KHÔNG tự lấy vị trí hiện tại (chủ quán 18/12/2026) — khách muốn thì bấm "Dùng vị trí hiện tại".
     }
 
     private var theDuoi: some View {
