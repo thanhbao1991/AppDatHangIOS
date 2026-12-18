@@ -219,9 +219,9 @@ struct BanDoQuanMapView: UIViewRepresentable {
         if context.coordinator.daCanGiua != yeuCauCanGiua {
             context.coordinator.daCanGiua = yeuCauCanGiua
             if let ghim { map.setCenter(ghim, zoomLevel: max(map.zoomLevel, 16.5), animated: true) }
-        } else if !tuongTac, let giua = ghim ?? tam {
-            // Ô xem trước: luôn giữ ghim (hoặc đường của địa chỉ) ở giữa.
-            map.setCenter(giua, zoomLevel: 16, animated: false)
+        } else if !tuongTac {
+            // Ô xem trước: luôn giữ ghim (hoặc đường của địa chỉ, không có thì QUÁN) ở giữa.
+            map.setCenter(ghim ?? tam ?? toaDoQuan, zoomLevel: 16, animated: false)
         }
     }
 
@@ -244,6 +244,9 @@ struct BanDoQuanMapView: UIViewRepresentable {
             style.setImage(BieuTuongDiaDanh.ghimGiao(), forName: "ghim-giao")
             styleSanSang = true
             phienDaNap = -1
+            // setCenter lúc tạo (khung còn 0×0) bị lệch khi bản đồ có kích thước thật → canh giữa lại
+            // (chủ quán 18/12/2026: quán không nằm giữa ô xem trước).
+            mapView.setCenter(cha.ghim ?? cha.tam ?? toaDoQuan, animated: false)
             capNhat(mapView)
         }
 
