@@ -175,6 +175,8 @@ final class BanDoQuanDuLieu: ObservableObject {
 struct BanDoQuanMapView: UIViewRepresentable {
     @ObservedObject var duLieu = BanDoQuanDuLieu.shared
     var ghim: CLLocationCoordinate2D?
+    /// Chưa có ghim thì canh giữa ở đây (đường của địa chỉ khi không ra số nhà — 18/12/2026), không vẽ ghim.
+    var tam: CLLocationCoordinate2D? = nil
     var tuongTac: Bool = true
     /// Chữ dưới ghim (ô xem trước ở trang Thanh toán: tên đường của địa chỉ đang chọn — 18/12/2026).
     var tenGhim: String? = nil
@@ -186,7 +188,7 @@ struct BanDoQuanMapView: UIViewRepresentable {
     func makeUIView(context: Context) -> MLNMapView {
         let map = MLNMapView(frame: .zero, styleURL: Self.styleURL())
         map.delegate = context.coordinator
-        map.setCenter(ghim ?? toaDoQuan, zoomLevel: ghim == nil ? 15 : 16.5, animated: false)
+        map.setCenter(ghim ?? tam ?? toaDoQuan, zoomLevel: ghim == nil && tam == nil ? 15 : 16.5, animated: false)
         map.minimumZoomLevel = 11
         map.maximumZoomLevel = 19
         map.allowsRotating = false
@@ -217,9 +219,9 @@ struct BanDoQuanMapView: UIViewRepresentable {
         if context.coordinator.daCanGiua != yeuCauCanGiua {
             context.coordinator.daCanGiua = yeuCauCanGiua
             if let ghim { map.setCenter(ghim, zoomLevel: max(map.zoomLevel, 16.5), animated: true) }
-        } else if !tuongTac, let ghim {
-            // Ô xem trước: luôn giữ ghim ở giữa.
-            map.setCenter(ghim, zoomLevel: 16, animated: false)
+        } else if !tuongTac, let giua = ghim ?? tam {
+            // Ô xem trước: luôn giữ ghim (hoặc đường của địa chỉ) ở giữa.
+            map.setCenter(giua, zoomLevel: 16, animated: false)
         }
     }
 
@@ -300,6 +302,7 @@ func tenDuongDuoiGhim(_ diaChi: String) -> String? {
 /// Toàn màn hình: khách chạm vào đúng chỗ giao → ghim nhảy tới đó, hiện tên đường gần nhất → "Giao đến đây".
 struct ChonDiemGiaoView: View {
     let batDau: CLLocationCoordinate2D?
+    var tam: CLLocationCoordinate2D? = nil
     let onChon: (CLLocationCoordinate2D) -> Void
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var duLieu = BanDoQuanDuLieu.shared
@@ -308,8 +311,9 @@ struct ChonDiemGiaoView: View {
     @State private var dangLayViTri = false
     @State private var loiViTri = ""
 
-    init(batDau: CLLocationCoordinate2D?, onChon: @escaping (CLLocationCoordinate2D) -> Void) {
+    init(batDau: CLLocationCoordinate2D?, tam: CLLocationCoordinate2D? = nil, onChon: @escaping (CLLocationCoordinate2D) -> Void) {
         self.batDau = batDau
+        self.tam = tam
         self.onChon = onChon
         _diem = State(initialValue: batDau)
     }
@@ -317,7 +321,7 @@ struct ChonDiemGiaoView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                BanDoQuanMapView(ghim: diem, tuongTac: true, yeuCauCanGiua: canGiua) { c in
+                BanDoQuanMapView(ghim: diem, tam: tam, tuongTac: true, yeuCauCanGiua: canGiua) { c in
                     diem = c
                     loiViTri = ""
                 }
@@ -341,8 +345,9 @@ struct ChonDiemGiaoView: View {
             }
         }
         .task { await duLieu.napNeuCan() }
-        // Mở ra tại ĐỊA CHỈ ĐANG CHỌN (chủ quán 17/12/2026 tối); chưa có ghim mới tự lấy vị trí hiện tại.
-        .task { if batDau == nil { await layViTri(tuDong: true) } }
+        // Mở ra tại ĐỊA CHỈ ĐANG CHỌN (chủ quán 17/12/2026 tối); chưa có ghim mà cũng không biết đường nào
+        // (tam) mới tự lấy vị trí hiện tại.
+        .task { if batDau == nil && tam == nil { await layViTri(tuDong: true) } }
     }
 
     private var theDuoi: some View {

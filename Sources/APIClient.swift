@@ -565,6 +565,13 @@ actor APIClient {
         return env.isSuccess ? (env.data ?? nil) : nil
     }
 
+    /// Không ra toạ độ → chỗ đưa bản đồ tới (đầu hẻm / giữa đường), KHÔNG dùng làm ghim.
+    func traKhuVucDiaChi(_ diaChi: String) async -> ToaDoDiaChi? {
+        let q = diaChi.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let env: ApiEnvelope<ToaDoDiaChi?> = await decode("/dat-hang/dia-chi/khu-vuc?q=\(q)")
+        return env.isSuccess ? (env.data ?? nil) : nil
+    }
+
     /// Lỗi/bị huỷ → nil (phân biệt với "chưa có đơn nào") để màn giữ danh sách cũ.
     /// coDaGiao=true: app này hiểu trạng thái "DaGiao" (04/12/2026) — thiếu cờ thì backend không gửi.
     func getDonCuaToiOpt() async -> [DonHangKhach]? {
