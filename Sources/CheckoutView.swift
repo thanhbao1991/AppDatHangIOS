@@ -441,7 +441,10 @@ struct CheckoutView: View {
                 Text(coord != nil
                      ? chu("Chạm bản đồ để chọn lại chỗ giao hàng")
                      : (chuaTimThay
-                        ? chu("Chưa tìm thấy địa chỉ trên bản đồ — chạm bản đồ để chọn chỗ giao")
+                        // Không ra số nhà nhưng biết đường → nói rõ bản đồ đang ở đường nào (chủ quán 18/12/2026:
+                        // đường sát quán trông như "lệch quán").
+                        ? (tamNhin != nil ? tenDuongKhuVuc(diaChi) : nil).map { chu("Bản đồ đang ở đường \($0) — chạm để chọn đúng chỗ giao") }
+                            ?? chu("Chưa tìm thấy địa chỉ trên bản đồ — chạm bản đồ để chọn chỗ giao")
                         : chu("Chạm bản đồ để chọn đúng chỗ giao hàng")))
                     .font(.system(size: 11, weight: coord == nil && chuaTimThay ? .semibold : .regular))
                     .foregroundColor(coord == nil && chuaTimThay ? Theme.danger : Theme.textMuted)

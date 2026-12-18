@@ -300,6 +300,22 @@ func tenDuongDuoiGhim(_ diaChi: String) -> String? {
     return s
 }
 
+/// Tên ĐƯỜNG (bỏ số nhà / "Hẻm N") để báo khách bản đồ đang ở đường nào: "Hẻm 105 Lê Duẩn" → "Lê Duẩn".
+func tenDuongKhuVuc(_ diaChi: String) -> String? {
+    var s = diaChi.split(separator: ",").first.map(String.init) ?? ""
+    s = s.trimmingCharacters(in: .whitespacesAndNewlines)
+    if s.lowercased().hasPrefix("số ") { s = String(s.dropFirst(3)) }
+    var tu = s.split(separator: " ").map(String.init)
+    if ["hẻm", "kiệt", "ngõ"].contains(tu.first?.lowercased() ?? ""), tu.count > 1, tu[1].contains(where: { $0.isNumber }) {
+        tu = Array(tu.dropFirst(2))
+    } else if let dau = tu.first, dau.contains(where: { $0.isNumber }) {
+        tu = Array(tu.dropFirst())
+    }
+    s = tu.joined(separator: " ").trimmingCharacters(in: .whitespaces)
+    guard s.count >= 3, s.count <= 32, s.contains(where: { $0.isLetter }) else { return nil }
+    return s
+}
+
 // MARK: - Màn chọn điểm
 
 /// Toàn màn hình: khách chạm vào đúng chỗ giao → ghim nhảy tới đó, hiện tên đường gần nhất → "Giao đến đây".
