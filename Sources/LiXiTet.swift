@@ -252,7 +252,7 @@ struct LiXiTetMoView: View {
             ZStack {
                 VStack(spacing: 18) {
                     Spacer(minLength: g.size.height * 0.1)
-                    Text(chu(xong ? "Chúc mừng năm mới!" : "Xin mời chọn"))
+                    Text(chu(xong ? "Chúc mừng năm mới!" : "Hái lộc đầu năm"))
                         .font(.system(size: 24, weight: .heavy, design: .serif))
                         .foregroundStyle(MauTet.vangNhu)
                         .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
