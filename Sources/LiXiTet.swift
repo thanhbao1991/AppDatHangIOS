@@ -60,7 +60,7 @@ struct LiXiTetCard: View {
                 HStack(spacing: 10) {
                     Image("LiXiBao").resizable().aspectRatio(tiLeBao, contentMode: .fit).frame(height: 30)
                         .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
-                    Text(chu("Bạn đã nhận lì xì Tết \(formatXu(info.soXu ?? 0)). Chúc mừng năm mới!"))
+                    Text(chu("Chúc mừng năm mới!"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Theme.xuTangChu)
                         .multilineTextAlignment(.leading)
