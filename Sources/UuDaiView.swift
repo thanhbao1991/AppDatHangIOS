@@ -99,7 +99,6 @@ struct UuDaiView: View {
         .task { await load() }
         .fullScreenCover(isPresented: $dangMoLiXi) {
             LiXiTetMoView(soBao: max(2, liXi?.soBao ?? 4), xemLai: liXiXemLai, moBao: moBaoLiXi) { dangMoLiXi = false }
-                .background(XoaNenFullScreen())
         }
         .onDisappear { luuBoNhoTam() } // giữ cả lượt quay/điểm danh vừa làm
         .navigationDestination(isPresented: $showTheLe) { TheLeXuView() }
