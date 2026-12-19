@@ -5,7 +5,7 @@ import UIKit
 
 // Bản đồ CỦA QUÁN cho khách chọn chỗ giao (17/12/2026, thay Apple Maps — chủ quán: "map của tôi đầy đủ hơn, lại
 // còn offline"). Cùng nguồn với "Bản đồ khách hàng" của app quản lý (AppQuanLyIOS/BanDoOfflineView.swift):
-// - Nền (hình đường, sông, khu dân cư) dựng từ OpenStreetMap: /ban-do/nen.geojson — ĐÓNG GÓI SẴN trong app
+// - Nền (hình đường, sông, khu dân cư) dựng từ OpenStreetMap: /ban-do/nen-khach.geojson (7,5 km quanh quán; app quản lý dùng nen.geojson 15 km) — ĐÓNG GÓI SẴN trong app
 //   (Resources/ban-do-nen.geojson) để mở là có, mất mạng vẫn dùng; có bản mới (ETag đổi) thì tải về thay.
 // - Tên đường quán gắn + địa danh (trường, UBND, cây xăng, bưu điện…): /api/dat-hang/ban-do (ETag), lưu máy.
 // Khách CHẠM vào bản đồ để đặt ghim (kéo ghim trên Apple Maps quá khó thao tác).
@@ -31,7 +31,7 @@ final class BanDoQuanDuLieu: ObservableObject {
     private var dangTai = false
     private var lanTaiCuoi: Date?
 
-    private static let nenURL = URL(string: "https://api.denncoffee.com/ban-do/nen.geojson")!
+    private static let nenURL = URL(string: "https://api.denncoffee.com/ban-do/nen-khach.geojson")!
     /// ETag của bản nền đóng gói trong app (lúc build 17/12/2026) — máy chủ chưa đổi thì khỏi tải lại ~5MB.
     private static let etagNenDongGoi = "\"1dd783bbad39672\""
     private static let khoaEtagNen = "banDoQuan.nen.etag"
