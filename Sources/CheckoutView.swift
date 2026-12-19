@@ -44,6 +44,8 @@ struct CheckoutView: View {
     @State private var chuaTimThay = false
     /// Không ra số nhà → bản đồ vẫn mở ở đường đó (đầu hẻm / giữa đường), không ghim (chủ quán 18/12/2026).
     @State private var tamNhin: CLLocationCoordinate2D?
+    /// Đầu hẻm ("Hẻm 105 Lê Duẩn" ≈ số 105) → ghim mờ 50%, khách vẫn phải chạm chọn nhà (19/12/2026).
+    @State private var dauHem: CLLocationCoordinate2D?
     @State private var hienChonDiem = false
 
     /// true = "Nhận tại quán" (bỏ qua địa chỉ/GPS/phí ship), false = "Giao tận nơi" (mặc định).
@@ -291,7 +293,7 @@ struct CheckoutView: View {
                     .onChange(of: diaChi) { _ in
                         // Đang gõ → toạ độ cũ không còn khớp chữ, bỏ để geocode lại khi xong.
                         guard diaChiFocused else { return }
-                        coord = nil; tamNhin = nil
+                        coord = nil; tamNhin = nil; dauHem = nil
                         chuaTimThay = false
                         ghimDoKhach = false
                     }
@@ -415,7 +417,7 @@ struct CheckoutView: View {
                           editing: dangSua && chonKey == "custom", coTheSua: true,
                           batDauSua: { dangSua = true }) {
                     chonKey = "custom"
-                    coord = nil; tamNhin = nil
+                    coord = nil; tamNhin = nil; dauHem = nil
                     chuaTimThay = false
                     ghimDoKhach = false
                     diaChi = ""; dangSua = true
@@ -426,14 +428,14 @@ struct CheckoutView: View {
                 // tại" ở đây đã bỏ (17/12): mở màn chọn điểm là tự lấy vị trí hiện tại.
                 if !chonKey.isEmpty || coord != nil {
                 // Nhãn "Chạm để chọn chỗ giao" giữa bản đồ đã bỏ (chủ quán 18/12/2026) — dòng chữ bên dưới là đủ.
-                BanDoQuanMapView(ghim: coord, tam: tamNhin, tuongTac: false, tenGhim: tenDuongDuoiGhim(diaChi))
+                BanDoQuanMapView(ghim: coord, tam: tamNhin, ghimMo: dauHem, tuongTac: false, tenGhim: tenDuongDuoiGhim(diaChi))
                 .frame(height: 180)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .contentShape(Rectangle())
                 .onTapGesture { moChonDiem() }
                 .task { await BanDoQuanDuLieu.shared.napNeuCan() }
                 .fullScreenCover(isPresented: $hienChonDiem) {
-                    ChonDiemGiaoView(batDau: coord, tam: tamNhin) { c in
+                    ChonDiemGiaoView(batDau: coord, tam: tamNhin, ghimMo: dauHem) { c in
                         ghimDoKhach = true
                         Task { await applyCoord(c) }
                     }
@@ -654,7 +656,7 @@ struct CheckoutView: View {
         if let lat = d.lat, let long = d.long {
             await applyCoord(CLLocationCoordinate2D(latitude: lat, longitude: long))
         } else {
-            coord = nil; tamNhin = nil
+            coord = nil; tamNhin = nil; dauHem = nil
             chuaTimThay = false
             await geocodeTypedAddressIfNeeded()
         }
@@ -702,7 +704,7 @@ struct CheckoutView: View {
         geocodingTyped = true
         defer { geocodingTyped = false }
         chuaTimThay = false
-        tamNhin = nil
+        tamNhin = nil; dauHem = nil
         if let known = await APIClient.shared.traToaDoDiaChi(trimmed) {
             await applyCoord(CLLocationCoordinate2D(latitude: known.lat, longitude: known.long))
             return
@@ -711,6 +713,7 @@ struct CheckoutView: View {
         // Backend tra theo bản đồ quán; không ra thì để khách chạm bản đồ chọn chỗ giao — bản đồ mở sẵn ở đường đó.
         if let kv = await APIClient.shared.traKhuVucDiaChi(trimmed) {
             tamNhin = CLLocationCoordinate2D(latitude: kv.lat, longitude: kv.long)
+            if kv.dauHem == true { dauHem = tamNhin }
         }
         chuaTimThay = true
     }

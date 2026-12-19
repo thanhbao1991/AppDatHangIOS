@@ -93,7 +93,11 @@ struct SanPham: Decodable, Identifiable, Equatable {
 struct NhomSanPham: Decodable, Identifiable, Equatable { let id: String; let ten: String }
 /// Danh sách tên đường dùng gợi ý khi khách gõ địa chỉ giao hàng — cùng nguồn TenDuong Desktop dùng
 /// cho TenDuongBox (nhân viên tạo đơn), xem CheckoutView.diaChiSuggestions.
-struct ToaDoDiaChi: Decodable { let lat: Double; let long: Double }
+struct ToaDoDiaChi: Decodable {
+    let lat: Double; let long: Double
+    /// khu-vuc: true = đầu hẻm ("Hẻm N đường X" ≈ số N) → vẽ ghim mờ (19/12/2026). Backend cũ không gửi → nil.
+    var dauHem: Bool? = nil
+}
 struct TenDuong: Decodable, Identifiable { let id: String; let ten: String }
 
 /// Dịp lễ đang trang trí app (màu/câu chúc) — nguồn DUY NHẤT là voucher lễ tết tương ứng ở Backend

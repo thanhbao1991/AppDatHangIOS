@@ -177,6 +177,8 @@ struct BanDoQuanMapView: UIViewRepresentable {
     var ghim: CLLocationCoordinate2D?
     /// Chưa có ghim thì canh giữa ở đây (đường của địa chỉ khi không ra số nhà — 18/12/2026), không vẽ ghim.
     var tam: CLLocationCoordinate2D? = nil
+    /// Ghim MỜ 50% (chủ quán 19/12/2026): đầu hẻm của "Hẻm N đường X" — gợi ý, chưa phải chỗ giao. Có ghim thật thì ẩn.
+    var ghimMo: CLLocationCoordinate2D? = nil
     var tuongTac: Bool = true
     /// Chữ dưới ghim (ô xem trước ở trang Thanh toán: tên đường của địa chỉ đang chọn — 18/12/2026).
     var tenGhim: String? = nil
@@ -267,6 +269,11 @@ struct BanDoQuanMapView: UIViewRepresentable {
                 f.coordinate = g
                 if let t = cha.tenGhim { f.attributes = ["n": t] }
                 ds.append(f)
+            } else if let m = cha.ghimMo {
+                let f = MLNPointFeature()
+                f.coordinate = m
+                f.attributes = ["mo": 1]
+                ds.append(f)
             }
             (style.source(withIdentifier: "ghim") as? MLNShapeSource)?.shape = MLNShapeCollectionFeature(shapes: ds)
         }
@@ -322,6 +329,7 @@ func tenDuongKhuVuc(_ diaChi: String) -> String? {
 struct ChonDiemGiaoView: View {
     let batDau: CLLocationCoordinate2D?
     var tam: CLLocationCoordinate2D? = nil
+    var ghimMo: CLLocationCoordinate2D? = nil
     let onChon: (CLLocationCoordinate2D) -> Void
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var duLieu = BanDoQuanDuLieu.shared
@@ -330,9 +338,11 @@ struct ChonDiemGiaoView: View {
     @State private var dangLayViTri = false
     @State private var loiViTri = ""
 
-    init(batDau: CLLocationCoordinate2D?, tam: CLLocationCoordinate2D? = nil, onChon: @escaping (CLLocationCoordinate2D) -> Void) {
+    init(batDau: CLLocationCoordinate2D?, tam: CLLocationCoordinate2D? = nil, ghimMo: CLLocationCoordinate2D? = nil,
+         onChon: @escaping (CLLocationCoordinate2D) -> Void) {
         self.batDau = batDau
         self.tam = tam
+        self.ghimMo = ghimMo
         self.onChon = onChon
         _diem = State(initialValue: batDau)
     }
@@ -340,7 +350,7 @@ struct ChonDiemGiaoView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                BanDoQuanMapView(ghim: diem, tam: tam, tuongTac: true, yeuCauCanGiua: canGiua) { c in
+                BanDoQuanMapView(ghim: diem, tam: tam, ghimMo: ghimMo, tuongTac: true, yeuCauCanGiua: canGiua) { c in
                     diem = c
                     loiViTri = ""
                 }
@@ -605,7 +615,8 @@ private let kieuBanDoQuan = #"""
      "layout": {"icon-image": "ghim-giao", "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true, "text-ignore-placement": true,
                 "text-field": ["coalesce", ["get", "n"], ""], "text-font": ["Noto Sans Bold"], "text-size": 12.5,
                 "text-anchor": "top", "text-offset": [0, 0.35], "text-allow-overlap": true, "text-max-width": 14},
-     "paint": {"text-color": "#1F2937", "text-halo-color": "#FFFFFF", "text-halo-width": 2}}
+     "paint": {"text-color": "#1F2937", "text-halo-color": "#FFFFFF", "text-halo-width": 2,
+               "icon-opacity": ["case", ["has", "mo"], 0.5, 1]}}
   ]
 }
 """#
