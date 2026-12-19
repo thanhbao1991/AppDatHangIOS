@@ -43,6 +43,12 @@ struct UuDaiView: View {
     // quaMo: hộp mở (nắp bật ra + ánh sáng + xu) ngay khi chạm, giữ vài giây sau khi có kết quả rồi đóng lại.
     @State private var quaMo = false
 
+    // Lì xì Tết (19/12/2026): nil = không phải dịp Tết / chưa tải → không hiện gì.
+    @State private var liXi: LiXiTetInfo?
+    @State private var dangMoLiXi = false
+    @State private var ketQuaLiXi: LiXiTetResult?
+    @State private var liXiXemThu = false
+
     var body: some View {
         VStack(spacing: 0) {
             if showHeader { TitleBar(title: "Ưu đãi", icon: "gift", centerTitle: true, trailing: notificationBell) }
@@ -54,6 +60,7 @@ struct UuDaiView: View {
                     ScrollView {
                         VStack(spacing: 0) {
                             // Bỏ card số dư Xu + nút Nạp Xu ở tab Ưu đãi (chủ quán 2026-11-07) — Nạp Xu và số dư vẫn ở card Xu tab Tài khoản.
+                            if let liXi, liXi.dangTet { LiXiTetCard(info: liXi) { moLiXi() } }
                             diemDanhCard
                             vongQuayCard
                         }
@@ -76,6 +83,12 @@ struct UuDaiView: View {
                 hienKetQuaDiemDanh(ngay: n, "+\(formatXu(dd.thuongThuong)) đã vào ví.")
             }
         }
+        .onReceive(dev.$liXi) { bat in
+            guard bat else { return }
+            DispatchQueue.main.async { dev.liXi = false }
+            liXiXemThu = true
+            liXi = LiXiTetInfo(dangTet: true, daNhan: false)
+        }
         .onReceive(dev.$moQua) { bat in
             guard bat else { return }
             DispatchQueue.main.async { dev.moQua = false }
@@ -83,6 +96,10 @@ struct UuDaiView: View {
         }
         #endif
         .task { await load() }
+        .fullScreenCover(isPresented: $dangMoLiXi) {
+            LiXiTetMoView(ketQua: ketQuaLiXi) { dangMoLiXi = false }
+                .background(XoaNenFullScreen())
+        }
         .onDisappear { luuBoNhoTam() } // giữ cả lượt quay/điểm danh vừa làm
         .navigationDestination(isPresented: $showTheLe) { TheLeXuView() }
         .popupHost { host in
@@ -366,7 +383,34 @@ struct UuDaiView: View {
     }
     #endif
 
+    /// Chạm thẻ → mở màn bao lắc ngay, gọi server; có kết quả thì bao bung. Lỗi → đóng màn + báo.
+    private func moLiXi() {
+        ketQuaLiXi = nil
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { dangMoLiXi = true }
+        Task {
+            if liXiXemThu {
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                ketQuaLiXi = LiXiTetResult(soXu: 5000, loiChuc: "An khang thịnh vượng")
+                liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: 5000)
+                liXiXemThu = false
+                return
+            }
+            let res = await APIClient.shared.nhanLiXiTet()
+            if res.isSuccess, let d = res.data {
+                ketQuaLiXi = d
+                liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: d.soXu)
+                soDuXu = await APIClient.shared.getVi()?.soDu ?? soDuXu
+            } else {
+                dangMoLiXi = false
+                liXi = await APIClient.shared.getLiXiTet() ?? liXi
+                alertMessage = (chu("Chưa mở được lì xì"), res.message ?? "")
+            }
+        }
+    }
+
     private func load() async {
+        async let liXiKq = APIClient.shared.getLiXiTet()
         async let quay = APIClient.shared.getVongQuayInfo()
         async let diemDanhKq = APIClient.shared.getDiemDanhInfo()
         async let viKq = APIClient.shared.getVi()
@@ -375,6 +419,7 @@ struct UuDaiView: View {
         // Lỗi mạng thì giữ số cũ, không xoá về rỗng.
         if let quayKq { soLuotConLai = quayKq.soLuotConLai }
         if let ddKq { diemDanh = ddKq }
+        if !liXiXemThu, let lx = await liXiKq { liXi = lx }
         // Tab này không còn hiện số dư Xu (bỏ 07/11) → không bắt khách chờ /vi (chậm nhất) mới hết vòng xoay.
         loading = false
         luuBoNhoTam()
