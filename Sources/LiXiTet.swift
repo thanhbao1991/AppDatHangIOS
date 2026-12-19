@@ -267,9 +267,6 @@ struct LiXiTetMoView: View {
                             Text(kq.loiChuc)
                                 .font(.system(size: 18, weight: .bold, design: .serif))
                                 .foregroundColor(.white)
-                            Text(chu(xemLai != nil ? "Các phong bì như lúc bạn mở." : "Xu đã vào ví — các phong bì khác được mở để bạn xem."))
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.white.opacity(0.8))
                         }
                     }
                     .frame(height: 96)
