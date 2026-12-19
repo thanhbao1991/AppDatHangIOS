@@ -46,8 +46,9 @@ struct UuDaiView: View {
     // Lì xì Tết (19/12/2026): nil = không phải dịp Tết / chưa tải → không hiện gì.
     @State private var liXi: LiXiTetInfo?
     @State private var dangMoLiXi = false
-    @State private var ketQuaLiXi: LiXiTetResult?
     @State private var liXiXemThu = false
+    /// Chụp lúc mở màn: đã nhận từ trước → xem lại; nil → màn chọn phong bì.
+    @State private var liXiXemLai: LiXiTetResult?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -87,7 +88,7 @@ struct UuDaiView: View {
             guard bat else { return }
             DispatchQueue.main.async { dev.liXi = false }
             liXiXemThu = true
-            liXi = LiXiTetInfo(dangTet: true, daNhan: false)
+            liXi = LiXiTetInfo(dangTet: true, daNhan: false, soBao: 4)
         }
         .onReceive(dev.$moQua) { bat in
             guard bat else { return }
@@ -97,7 +98,7 @@ struct UuDaiView: View {
         #endif
         .task { await load() }
         .fullScreenCover(isPresented: $dangMoLiXi) {
-            LiXiTetMoView(ketQua: ketQuaLiXi) { dangMoLiXi = false }
+            LiXiTetMoView(soBao: max(2, liXi?.soBao ?? 4), xemLai: liXiXemLai, moBao: moBaoLiXi) { dangMoLiXi = false }
                 .background(XoaNenFullScreen())
         }
         .onDisappear { luuBoNhoTam() } // giữ cả lượt quay/điểm danh vừa làm
@@ -383,30 +384,37 @@ struct UuDaiView: View {
     }
     #endif
 
-    /// Chạm thẻ → mở màn bao lắc ngay, gọi server; có kết quả thì bao bung. Lỗi → đóng màn + báo.
+    /// Đã nhận → mở lại màn phong bì ở trạng thái lật hết (xem lại cho minh bạch).
+    private var liXiDaMo: LiXiTetResult? {
+        guard let liXi, liXi.daNhan, let ds = liXi.cacBao else { return nil }
+        return LiXiTetResult(soXu: liXi.soXu ?? 0, loiChuc: chu("Chúc mừng năm mới"), viTri: liXi.viTri, cacBao: ds)
+    }
+
     private func moLiXi() {
-        ketQuaLiXi = nil
+        liXiXemLai = liXiDaMo
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) { dangMoLiXi = true }
-        Task {
-            if liXiXemThu {
-                try? await Task.sleep(nanoseconds: 900_000_000)
-                ketQuaLiXi = LiXiTetResult(soXu: 5000, loiChuc: "An khang thịnh vượng")
-                liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: 5000)
-                liXiXemThu = false
-                return
-            }
-            let res = await APIClient.shared.nhanLiXiTet()
-            if res.isSuccess, let d = res.data {
-                ketQuaLiXi = d
-                liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: d.soXu)
-                soDuXu = await APIClient.shared.getVi()?.soDu ?? soDuXu
-            } else {
-                dangMoLiXi = false
-                liXi = await APIClient.shared.getLiXiTet() ?? liXi
-                alertMessage = (chu("Chưa mở được lì xì"), res.message ?? "")
-            }
+    }
+
+    /// Màn phong bì gọi khi khách chạm phong bì i. nil = lỗi → màn tự đóng, ở đây báo lý do.
+    private func moBaoLiXi(_ i: Int) async -> LiXiTetResult? {
+        if liXiXemThu {
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            liXiXemThu = false
+            var ds: [Double] = [10_000, 15_000, 20_000].shuffled()
+            ds.insert(5_000, at: min(i, ds.count))
+            liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: 5_000, soBao: 4, viTri: i, cacBao: ds)
+            return LiXiTetResult(soXu: 5_000, loiChuc: "An khang thịnh vượng", viTri: i, cacBao: ds)
         }
+        let res = await APIClient.shared.nhanLiXiTet(viTri: i)
+        if res.isSuccess, let d = res.data {
+            liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: d.soXu, soBao: liXi?.soBao, viTri: d.viTri, cacBao: d.cacBao)
+            soDuXu = await APIClient.shared.getVi()?.soDu ?? soDuXu
+            return d
+        }
+        liXi = await APIClient.shared.getLiXiTet() ?? liXi
+        alertMessage = (chu("Chưa mở được lì xì"), res.message ?? "")
+        return nil
     }
 
     private func load() async {
