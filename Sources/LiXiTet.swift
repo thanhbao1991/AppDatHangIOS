@@ -91,10 +91,10 @@ struct LiXiTetCard: View {
                     }
                     .frame(width: 48, height: 80)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(chu("Lì xì Tết từ Đenn"))
+                        Text(chu("Lì xì năm mới"))
                             .font(.system(size: 18, weight: .heavy))
                             .foregroundStyle(MauTet.vangNhu)
-                        Text(chu("Chọn 1 trong \(info.soBao ?? 4) phong bì may mắn"))
+                        Text(chu("Cung chúc tân xuân"))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(.white.opacity(0.92))
                     }
