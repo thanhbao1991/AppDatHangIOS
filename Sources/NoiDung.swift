@@ -58,6 +58,7 @@ enum NoiDung {
         "otpGhiChu": "",
         "otpNhapMa": "Nhập mã OTP đã gửi qua Zalo",
         "qrNhacNoiDung": "Giữ nguyên số tiền và nội dung chuyển khoản.",
+        "qrGoiYNapXu": "Nếu thanh toán QR mất thời gian, nạp Xu sẽ giúp bạn thanh toán nhanh hơn và nhận thêm nhiều ưu đãi.",
         "napXuGiuNoiDung": "Giữ nguyên số tiền và nội dung \"{noiDung}\" để Xu được cộng tự động.",
         "flashSaleTrong": "Chưa có món Flash Sale",
         // Mời bạn (02/12/2026) — giữ khớp NoiDungApp.cs; {xuMoi} {xuBan} {sdt} {toiDa} {donToiThieu} {link} {xu} {ten}

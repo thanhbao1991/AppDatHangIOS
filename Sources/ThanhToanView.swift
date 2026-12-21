@@ -128,6 +128,22 @@ struct ThanhToanView: View {
                 .multilineTextAlignment(.center).frame(maxWidth: 300)
         }
 
+        // Ô vàng gợi ý nạp Xu (chủ quán 21/12/2026) — chỉ màn thanh toán đơn, câu từ backend (NoiDungApp.cs).
+        if !laTraNo, !NoiDung.text("qrGoiYNapXu").isEmpty {
+            HStack(alignment: .top, spacing: 10) {
+                Image("XuIcon").resizable().scaledToFit().frame(width: 24, height: 24)
+                Text(NoiDung.text("qrGoiYNapXu"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.xuTangChu)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.xuTangNen))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.xuTangVien, lineWidth: 1))
+            .frame(maxWidth: 320)
+        }
+
         Button(chu("⬇️ Tải mã QR về máy")) { saveQrToPhotos() }
             .buttonStyle(.gradientProminent)
             .frame(maxWidth: 320)
