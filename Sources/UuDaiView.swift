@@ -400,10 +400,10 @@ struct UuDaiView: View {
         if liXiXemThu {
             try? await Task.sleep(nanoseconds: 900_000_000)
             liXiXemThu = false
-            var ds: [Double] = [10_000, 15_000, 20_000].shuffled()
-            ds.insert(5_000, at: min(i, ds.count))
-            liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: 5_000, soBao: 4, viTri: i, cacBao: ds)
-            return LiXiTetResult(soXu: 5_000, loiChuc: "An khang thịnh vượng", viTri: i, cacBao: ds)
+            var ds: [Double] = [15_000, 20_000, 25_000].shuffled()
+            ds.insert(10_000, at: min(i, ds.count))
+            liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: 10_000, soBao: 4, viTri: i, cacBao: ds)
+            return LiXiTetResult(soXu: 10_000, loiChuc: "An khang thịnh vượng", viTri: i, cacBao: ds)
         }
         let res = await APIClient.shared.nhanLiXiTet(viTri: i)
         if res.isSuccess, let d = res.data {
