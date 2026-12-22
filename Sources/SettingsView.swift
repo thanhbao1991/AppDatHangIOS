@@ -351,7 +351,7 @@ struct SettingsView: View {
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textFaint)
                     }
                     SoTrenAnhVang(anh: "ViXuVang", tiLe: 720.0 / 367.0, chu: SoDuCard.so(vi.soDu) + " Xu",
-                                  tamY: 0.69, rong: 0.42, cao: 0.26)
+                                  tamY: 0.645, rong: 0.42, cao: 0.24)
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
