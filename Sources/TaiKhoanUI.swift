@@ -203,37 +203,20 @@ struct RuongXuDau<Phai: View>: View {
                 .animation(.spring(response: 0.35, dampingFraction: 0.5), value: dangChay)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .center, spacing: 6) {
-                    Text(NoiDung.text("ruongXuTieuDe"))
-                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.textMuted)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+                    // 22/12/2026 chủ quán: số điểm đã nằm trong vé voucher bên trái → bỏ số lớn bên phải; ⓘ theo tiêu đề.
+                    Button(action: onInfo) {
+                        HStack(spacing: 5) {
+                            Text(NoiDung.text("ruongXuTieuDe"))
+                                .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.textMuted)
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                            Image(systemName: "info.circle")
+                                .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.textFaint)
+                        }
+                    }
+                    .buttonStyle(.plain)
                     Spacer(minLength: 4)
                     if let tieuDePhai { tieuDePhai }
                 }
-                Button(action: onInfo) {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            SoXuChay(value: soHienThi)
-                                .font(.system(size: 30, weight: .heavy, design: .rounded))
-                            // 22/12/2026 chủ quán: chi tiêu tích ĐIỂM (đầu tháng sau thành voucher), Xu không còn gắn với đơn.
-                            Text(chu(" điểm")).font(.system(size: 15, weight: .bold))
-                        }
-                        .monospacedDigit().foregroundColor(Theme.xuTangChu)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                        Image(systemName: "info.circle")
-                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.textFaint)
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        if dangChay && cong > 0 {
-                            Text("+\(SoDuCard.so(cong))")
-                                .font(.system(size: 13, weight: .heavy, design: .rounded))
-                                .foregroundColor(Theme.success)
-                                .offset(x: 10, y: -14)
-                                .transition(.asymmetric(insertion: .scale.combined(with: .opacity),
-                                                        removal: .move(edge: .top).combined(with: .opacity)))
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
                 duoiSo()
             }
             // Giãn hết bề ngang để nhãn Top (tieuDePhai) sát mép phải thẻ, thẳng hàng ô "Đặt qua app".
