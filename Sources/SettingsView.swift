@@ -346,7 +346,9 @@ struct SettingsView: View {
                 // 22/12/2026 chủ quán "cho đồng bộ" với thẻ Voucher tích luỹ: tiêu đề trên, ảnh ví vàng có số Xu ở giữa.
                 VStack(spacing: 10) {
                     HStack(alignment: .center, spacing: 6) {
-                        Text(chu("Ví Xu")).font(.system(size: 15, weight: .bold)).foregroundColor(.primary)
+                        TKIcon(ten: "wallet.pass.fill", mau: Color(red: 0.85, green: 0.6, blue: 0.1))
+                        Text(chu("Ví Xu")).font(.system(size: 16, weight: .bold)).foregroundColor(.primary)
+                            .padding(.leading, 4)
                         Spacer(minLength: 8)
                         Text(chu("Xem chi tiết")).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.primary)
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textFaint)
@@ -371,8 +373,8 @@ struct SettingsView: View {
     /// 22/12/2026 chủ quán: Nạp Xu / Mời bạn bè / Bảng xếp hạng tách khỏi thẻ Ví Xu thành thẻ riêng "Ưu đãi".
     private func uuDaiCard(_ vi: KhachHangVi) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(chu("Ưu đãi")).font(.system(size: 15, weight: .bold)).foregroundColor(.primary)
-                .padding(.bottom, 10)
+            TKTieuDe(icon: "gift.fill", mau: .orange, tieuDe: chu("Ưu đãi"))
+                .padding(.bottom, 12)
             // Chủ quán 11/11/2026: Nạp Xu dùng chung thẻ cam nổi bật với thẻ "Bạn có N voucher dùng được" ở Giỏ hàng.
             Button { showNapXu = true } label: {
                 BannerCamNoiBat(icon: "gift.fill", tieuDe: "Nạp Xu", nhan: vi.nhanNapXu,

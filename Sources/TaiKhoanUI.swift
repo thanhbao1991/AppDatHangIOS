@@ -198,10 +198,12 @@ struct RuongXuDau<Phai: View>: View {
         // 22/12/2026 chủ quán: "Voucher tích luỹ tháng X" → ảnh vé vàng có số tiền ở giữa → "Nhận voucher sau X ngày".
         VStack(alignment: .center, spacing: 10) {
             HStack(alignment: .center, spacing: 6) {
+                // 22/12/2026 chủ quán: ô icon như các thẻ khác (TKTieuDe) cho đồng bộ.
                 Button(action: onInfo) {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 10) {
+                        TKIcon(ten: "ticket.fill", mau: .orange)
                         Text(NoiDung.text("ruongXuTieuDe"))
-                            .font(.system(size: 15, weight: .bold)).foregroundColor(.primary)
+                            .font(.system(size: 16, weight: .bold)).foregroundColor(.primary)
                             .lineLimit(1).minimumScaleFactor(0.8)
                         Image(systemName: "info.circle")
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.textFaint)
