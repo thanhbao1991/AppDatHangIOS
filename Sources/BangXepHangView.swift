@@ -146,57 +146,70 @@ struct BangXepHangView: View {
         }
     }
 
-    // MARK: - Bục top 3 (2 · 1 · 3)
+    // MARK: - Bục top 3 (ảnh nền chủ quán chọn 22/12/2026)
+
+    /// Vị trí trên ảnh "BucXepHang" (toạ độ ảnh gốc 2220 × 1459, đo trên ảnh): ô trái = hạng 2 (bạc), giữa = hạng 1 (vàng),
+    /// phải = hạng 3 (đồng). x tâm; yChu chữ cái trong huy chương (coChu cỡ chữ); yTen ô tên (rộng wTen); yDiem điểm;
+    /// (xTien, yTien) khung trắng của vé voucher trên bục.
+    private struct ViTriBuc { let x, yChu, coChu, yTen, wTen, yDiem, xTien, yTien: CGFloat; let mau: [Color] }
+    private static let bucRong: CGFloat = 2220, bucCao: CGFloat = 1459
+    private static let viTriBuc: [ViTriBuc] = [
+        ViTriBuc(x: 442, yChu: 389, coChu: 114, yTen: 639, wTen: 260, yDiem: 743, xTien: 440, yTien: 996, mau: SoTrenAnhVang.bac),
+        ViTriBuc(x: 1110, yChu: 289, coChu: 130, yTen: 556, wTen: 400, yDiem: 660, xTien: 1110, yTien: 912, mau: SoTrenAnhVang.vang),
+        ViTriBuc(x: 1785, yChu: 438, coChu: 112, yTen: 691, wTen: 500, yDiem: 795, xTien: 1791, yTien: 1045, mau: SoTrenAnhVang.dong),
+    ]
 
     private func buc(_ top: [BangXepHangDong]) -> some View {
-        // 22/12/2026 chủ quán: bỏ bục + vòng tròn chữ cái — tên và giải gộp vào MỘT vé voucher vàng / bạc / đồng.
-        // Top 1 vé lớn ở trên, Top 2 · Top 3 hai vé cạnh nhau bên dưới (mỗi người giữ số hạng thật).
-        VStack(spacing: 14) {
-            if let mot = top.first { veTop(mot).frame(maxWidth: 250) }
-            if top.count > 1 {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(Array(top.dropFirst().prefix(2).enumerated()), id: \.offset) { veTop($0.element).frame(maxWidth: .infinity) } // đồng hạng thì viTri trùng
-                    if top.count == 2 { Color.clear.frame(maxWidth: .infinity) }
+        // 22/12/2026 chủ quán: ảnh bục có sẵn huy chương + ô tên + vé voucher; app chỉ đặt chữ cái, tên, điểm, số tiền lên.
+        // Ô giữa = dòng đầu, trái = dòng 2, phải = dòng 3 (theo thứ tự dòng, đồng hạng vẫn đủ 3 người).
+        Image("BucXepHang")
+            .resizable().aspectRatio(Self.bucRong / Self.bucCao, contentMode: .fit)
+            .overlay {
+                GeometryReader { g in
+                    let k = g.size.width / Self.bucRong
+                    ZStack(alignment: .topLeading) {
+                        ForEach(0..<3, id: \.self) { o in
+                            let i = [1, 0, 2][o]
+                            if i < top.count { chuTrenBuc(top[i], Self.viTriBuc[o], k: k) }
+                        }
+                    }
+                    .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
                 }
             }
-        }
-        .padding(.top, 8)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.top, 8)
     }
 
-    private func veTop(_ d: BangXepHangDong) -> some View {
-        let (sang, dam) = Self.mauHuyChuong(d.viTri)
-        let laMot = d.viTri == 1
-        let anh = d.viTri == 1 ? "VeVoucherVang" : d.viTri == 2 ? "VeVoucherBac" : "VeVoucherDong"
-        let mau = d.viTri == 1 ? SoTrenAnhVang.vang : d.viTri == 2 ? SoTrenAnhVang.bac : SoTrenAnhVang.dong
-        return VStack(spacing: 4) {
-            Image(systemName: "crown.fill")
-                .font(.system(size: laMot ? 22 : 17))
-                .foregroundStyle(LinearGradient(colors: [sang, dam], startPoint: .top, endPoint: .bottom))
-            Image(anh)
-                .resizable().aspectRatio(720.0 / 383.0, contentMode: .fit)
-                .overlay {
-                    GeometryReader { g in
-                        VStack(spacing: 0) {
-                            Text(d.ten)
-                                .font(.system(size: g.size.height * 0.105, weight: .bold)).foregroundColor(Self.xanhDam)
-                                .lineLimit(1).minimumScaleFactor(0.5)
-                            if d.thuongXu > 0 {
-                                Text(formatSo(d.thuongXu) + "đ")
-                                    .font(.system(size: g.size.height * 0.15, weight: .heavy, design: .rounded)).monospacedDigit()
-                                    .foregroundStyle(LinearGradient(colors: mau, startPoint: .top, endPoint: .bottom))
-                                    .shadow(color: .white.opacity(0.9), radius: 0, y: 1)
-                                    .lineLimit(1).minimumScaleFactor(0.5)
-                            }
-                        }
-                        .frame(width: g.size.width * 0.42, height: g.size.height * 0.42)
-                        .position(x: g.size.width / 2, y: g.size.height * 0.48)
-                    }
-                }
-                .shadow(color: dam.opacity(0.35), radius: 6, y: 3)
-            Text(giaTri(d.xu, soDon: d.soDon))
-                .font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
-                .foregroundColor(Self.xanhDam.opacity(0.55))
-                .lineLimit(1).minimumScaleFactor(0.7)
+    @ViewBuilder
+    private func chuTrenBuc(_ d: BangXepHangDong, _ v: ViTriBuc, k: CGFloat) -> some View {
+        let mau = LinearGradient(colors: v.mau, startPoint: .top, endPoint: .bottom)
+        Group {
+            if d.laBan {
+                Image(systemName: "person.fill").font(.system(size: v.coChu * 0.85 * k, weight: .bold))
+            } else {
+                Text(Self.kyTuDaiDien(d.ten)).font(.system(size: v.coChu * k, weight: .heavy, design: .rounded))
+            }
+        }
+        .foregroundStyle(mau)
+        .position(x: v.x * k, y: v.yChu * k)
+        Text(d.ten)
+            .font(.system(size: 62 * k, weight: .bold)).foregroundColor(Self.xanhDam)
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .frame(width: (v.wTen - 50) * k)
+            .position(x: v.x * k, y: v.yTen * k)
+        Text(giaTri(d.xu, soDon: d.soDon))
+            .font(.system(size: 56 * k, weight: .bold, design: .rounded)).monospacedDigit()
+            .foregroundColor(Self.xanhDam.opacity(0.6))
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .frame(width: 400 * k)
+            .position(x: v.x * k, y: v.yDiem * k)
+        if d.thuongXu > 0 {
+            Text(formatSo(d.thuongXu) + "đ")
+                .font(.system(size: 66 * k, weight: .heavy, design: .rounded)).monospacedDigit()
+                .foregroundStyle(mau)
+                .lineLimit(1).minimumScaleFactor(0.5)
+                .frame(width: 225 * k)
+                .position(x: v.xTien * k, y: v.yTien * k)
         }
     }
 
