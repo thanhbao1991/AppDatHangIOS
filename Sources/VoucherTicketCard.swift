@@ -226,6 +226,12 @@ struct SoTrenAnhVang: View {
     var tamY: CGFloat = 0.5
     var rong: CGFloat = 0.38
     var cao: CGFloat = 0.34
+    /// Màu chữ (trên → dưới). Mặc định vàng; vé bạc/đồng ở bục Bảng xếp hạng truyền màu riêng.
+    var mau: [Color] = SoTrenAnhVang.vang
+
+    static let vang = [Color(red: 0.83, green: 0.65, blue: 0.17), Color(red: 0.66, green: 0.47, blue: 0.10), Color(red: 0.43, green: 0.29, blue: 0.05)]
+    static let bac = [Color(red: 0.56, green: 0.58, blue: 0.62), Color(red: 0.38, green: 0.40, blue: 0.44), Color(red: 0.22, green: 0.23, blue: 0.26)]
+    static let dong = [Color(red: 0.76, green: 0.47, blue: 0.25), Color(red: 0.58, green: 0.33, blue: 0.15), Color(red: 0.38, green: 0.20, blue: 0.08)]
 
     var body: some View {
         Image(anh)
@@ -236,12 +242,9 @@ struct SoTrenAnhVang: View {
                 GeometryReader { geo in
                     Text(chu)
                         .font(.system(size: geo.size.height * cao * 0.62, weight: .heavy, design: .rounded)).monospacedDigit()
-                        .foregroundStyle(LinearGradient(colors: [Color(red: 0.83, green: 0.65, blue: 0.17),
-                                                                 Color(red: 0.66, green: 0.47, blue: 0.10),
-                                                                 Color(red: 0.43, green: 0.29, blue: 0.05)],
-                                                        startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(LinearGradient(colors: mau, startPoint: .top, endPoint: .bottom))
                         .shadow(color: .white.opacity(0.9), radius: 0, y: 1)
-                        .shadow(color: Color(red: 0.43, green: 0.29, blue: 0.05).opacity(0.35), radius: 1.5, y: 1)
+                        .shadow(color: (mau.last ?? .black).opacity(0.35), radius: 1.5, y: 1)
                         .lineLimit(1).minimumScaleFactor(0.4)
                         .frame(width: geo.size.width * rong, height: geo.size.height * cao)
                         .position(x: geo.size.width / 2, y: geo.size.height * tamY)

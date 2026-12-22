@@ -204,18 +204,14 @@ struct BangXepHangView: View {
             }
             .padding(.top, 6).padding(.horizontal, 4).padding(.bottom, 16)
             // Khối bục 3D. 03/12/2026 (chủ quán): bỏ số 1/2/3 — giá trị giải nằm giữa thân bục (hộp quà + số Xu lớn).
+            // 22/12/2026 chủ quán: giải Top 1/2/3 là vé voucher vàng / bạc / đồng, số tiền nằm trong khung trắng.
             VStack(spacing: 1) {
                 if d.thuongXu > 0 {
-                    Image(systemName: "gift.fill").font(.system(size: laMot ? 18 : 14, weight: .bold))
-                        .foregroundColor(.white.opacity(0.95))
-                    Text(formatSo(d.thuongXu) + "đ")  // voucher: không dấu "+" (chủ quán 22/12/2026)
-                        .font(.system(size: laMot ? 24 : 19, weight: .black, design: .rounded)).monospacedDigit()
-                        .foregroundColor(.white)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(chu("Xu")).font(.system(size: laMot ? 13 : 11, weight: .heavy)).foregroundColor(.white.opacity(0.9))
+                    SoTrenAnhVang(anh: d.viTri == 1 ? "VeVoucherVang" : d.viTri == 2 ? "VeVoucherBac" : "VeVoucherDong",
+                                  tiLe: 720.0 / 383.0, chu: formatSo(d.thuongXu) + "đ", tamY: 0.48, rong: 0.44, cao: 0.4,
+                                  mau: d.viTri == 1 ? SoTrenAnhVang.vang : d.viTri == 2 ? SoTrenAnhVang.bac : SoTrenAnhVang.dong)
                 }
             }
-            .shadow(color: dam.opacity(0.9), radius: 0.5, y: 1.5)
             .padding(.top, laMot ? 22 : 14)
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity, alignment: .top)
