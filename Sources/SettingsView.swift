@@ -227,29 +227,21 @@ struct SettingsView: View {
                 // Khách chưa đặt tên (tên trống / chỉ là SĐT) thì ghi "Đặt tên" để mời đặt.
                 // 26/10/2026: tên dài bị "Nguyễn Ng..." vì chung hàng với nút → tên 1 hàng riêng (tối đa 2
                 // dòng), nút "Sửa tên" xuống hàng dưới địa chỉ.
+                // 22/12/2026 chủ quán: bỏ nút "Sửa tên" — chỉ còn icon bút ngay sau tên (nối vào chữ nên tên 2 dòng vẫn
+                // đứng liền sau chữ cuối). Bấm tên hay bút đều mở sửa tên.
                 Button { showEditTen = true } label: {
-                    Text(Prefs.tenKhachHang ?? "Khách").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
+                    (Text(Prefs.tenKhachHang ?? "Khách").font(.system(size: 16, weight: .bold))
+                     + Text("  ") + Text(Image(systemName: "pencil")).font(.system(size: 13, weight: .semibold)))
+                        .foregroundColor(.white)
                         .lineLimit(2).multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(chuaDatTen ? "Đặt tên" : "Sửa tên")
                 HStack(spacing: 4) {
                     Image(systemName: "mappin.and.ellipse").font(.system(size: 11))
                     Text(diaChiMacDinhText).font(.system(size: 12)).lineLimit(1)
                 }
                 .foregroundColor(.white.opacity(0.85))
-                Button { showEditTen = true } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: "pencil").font(.system(size: 10, weight: .semibold))
-                        Text(chuaDatTen ? "Đặt tên" : "Sửa tên").font(.system(size: 11, weight: .semibold))
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Color.white.opacity(0.22)))
-                    .fixedSize()
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 4)
             }
             Spacer()
             notificationBell // gồm cả menu ⚡ bản dev (MainTabView)
