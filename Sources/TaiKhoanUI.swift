@@ -210,7 +210,8 @@ struct RuongXuDau<Phai: View>: View {
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
                             SoXuChay(value: soHienThi)
                                 .font(.system(size: 30, weight: .heavy, design: .rounded))
-                            Text(chu(" Xu")).font(.system(size: 15, weight: .bold))
+                            // 22/12/2026 chủ quán: chi tiêu tích ĐIỂM (đầu tháng sau thành voucher), Xu không còn gắn với đơn.
+                            Text(chu(" điểm")).font(.system(size: 15, weight: .bold))
                         }
                         .monospacedDigit().foregroundColor(Theme.xuTangChu)
                         .lineLimit(1).minimumScaleFactor(0.6)
