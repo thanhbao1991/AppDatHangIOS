@@ -444,11 +444,11 @@ struct SettingsView: View {
     /// quầy, app gấp đôi); quầy: gợi ý "Nếu đặt qua app: …". Câu chữ lấy từ backend (NoiDung).
     /// 09/12/2026 (chủ quán gạch trên ảnh): bỏ dòng phụ "7.750 × 2" / "Nếu đặt qua app: …" — 2 ô chỉ còn nhãn + số.
     private func cotXuApp(_ xu: Double) -> some View {
-        cotXu(icon: "iphone.gen3", nhan: NoiDung.text("theHangApp"), xu: xu, x2: true, phu: nil, dongPhu: false)
+        cotXu(icon: "iphone.gen3", nhan: NoiDung.text("theHangApp"), xu: xu, x2: true, phu: nil, dongPhu: false, donVi: " điểm")
     }
 
     private func cotXuQuay(_ xu: Double) -> some View {
-        cotXu(icon: "storefront", nhan: NoiDung.text("theHangQuay"), xu: xu, x2: false, phu: nil, dongPhu: false)
+        cotXu(icon: "storefront", nhan: NoiDung.text("theHangQuay"), xu: xu, x2: false, phu: nil, dongPhu: false, donVi: " điểm")
     }
 
     /// 2 ô "Xu tặng | Xu nạp" ở thẻ Ví Xu (chủ quán 09/12/2026: "trình bày giống xu quầy và xu app") — dùng lại cotXu của
@@ -466,7 +466,8 @@ struct SettingsView: View {
     }
 
     /// dongPhu = false: không vẽ dòng phụ (ô thấp hơn). 09/12/2026: thẻ Rương Xu đã bỏ dòng phụ.
-    private func cotXu(icon: String, nhan: String, xu: Double, x2: Bool, phu: String?, dongPhu: Bool = true) -> some View {
+    /// donVi: " điểm" cho 2 ô điểm tích luỹ app/quầy (chủ quán 22/12/2026); ví Xu tặng/nạp giữ " Xu".
+    private func cotXu(icon: String, nhan: String, xu: Double, x2: Bool, phu: String?, dongPhu: Bool = true, donVi: String = " Xu") -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
@@ -485,7 +486,7 @@ struct SettingsView: View {
                         .background(Capsule().fill(Self.vangXu))
                 }
             }
-            Text(formatXu(xu))
+            Text(SoDuCard.so(xu) + chu(donVi))
                 .font(.system(size: 20, weight: .heavy)).monospacedDigit().foregroundColor(Theme.textMuted)
                 .lineLimit(1).minimumScaleFactor(0.6)
             if dongPhu {
