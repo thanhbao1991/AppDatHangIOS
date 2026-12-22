@@ -183,6 +183,8 @@ struct SettingsView: View {
             ScrollView(.vertical) {
               VStack(spacing: TK.khoangCach) {
                 if let vi {
+                    // 22/12/2026 chủ quán: thẻ Công nợ lên trên cùng (còn nợ thì thấy ngay).
+                    if vi.tongNo > 0 { congNoCard(vi) }
                     #if DEV_LOGIN
                     // 2 nút xem trước đã dời vào icon tia chớp trên header, trước chuông (devMenu, chủ quán 09/11/2026).
                     ruongXuCard(xemTruocNgay1 ? XemTruocNgay1.vi(vi) : vi)
@@ -191,7 +193,6 @@ struct SettingsView: View {
                     #endif
                     xuCard(vi)
                     uuDaiCard(vi)
-                    if vi.tongNo > 0 { congNoCard(vi) }
                 }
 
                 thongTinCaNhanCard
