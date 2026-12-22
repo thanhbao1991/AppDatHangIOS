@@ -214,7 +214,7 @@ struct RuongXuDau<Phai: View>: View {
             Image("VeVoucherVang")
                 .resizable().aspectRatio(contentMode: .fit)
                 .frame(maxWidth: 300)
-                .aspectRatio(720.0 / 389.0, contentMode: .fit)
+                .aspectRatio(720.0 / 383.0, contentMode: .fit)
                 .overlay {
                     GeometryReader { geo in
                         // SoXuChay (Animatable): số tiền voucher chạy lên khi điểm tăng (giữ hiệu ứng cũ của rương).

@@ -158,7 +158,12 @@ struct ChucMungHangView: View {
                 Spacer()
 
                 Group {
-                    if let anh = qua.anh, UIImage(named: anh) != nil {
+                    if qua.laVoucher {
+                        // 22/12/2026 chủ quán: số tiền nằm TRONG vé voucher (khung trắng trống trông như lỗi).
+                        SoTrenAnhVang(anh: "VeVoucherVang", tiLe: 720.0 / 383.0, chu: "\(SoDuCard.so(soDem))đ",
+                                      tamY: 0.48, rong: 0.38, cao: 0.34)
+                            .frame(width: 300)
+                    } else if let anh = qua.anh, UIImage(named: anh) != nil {
                         Image(anh).resizable().scaledToFit().frame(width: anh == "VeVoucherVang" ? 300 : 220, height: 220)
                     } else {
                         Text(qua.icon).font(.system(size: 110))
@@ -178,12 +183,16 @@ struct ChucMungHangView: View {
                     .font(.system(size: 30, weight: .heavy))
                     .multilineTextAlignment(.center)
                     .foregroundColor(.white)
+                    .lineLimit(2).minimumScaleFactor(0.7)   // "Voucher Tích Điểm Tháng 12" tràn mép màn
+                    .padding(.horizontal, 24)
                     .padding(.top, 6)
 
                 VStack(spacing: 6) {
-                    Text(qua.laVoucher ? "\(SoDuCard.so(soDem))đ" : "+\(formatXu(soDem))")
-                        .font(.system(size: 40, weight: .heavy)).monospacedDigit()
-                        .foregroundColor(.white)
+                    if !qua.laVoucher {   // voucher: số tiền đã nằm trong vé phía trên
+                        Text("+\(formatXu(soDem))")
+                            .font(.system(size: 40, weight: .heavy)).monospacedDigit()
+                            .foregroundColor(.white)
+                    }
                     if let ghiChu = qua.ghiChu {
                         Text(ghiChu)
                             .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.85))
