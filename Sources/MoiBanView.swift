@@ -165,12 +165,7 @@ struct MoiBanView: View {
             if d.banDaMoi.isEmpty {
                 Text(NoiDung.text("moiBanDanhSachTrong")).font(.system(size: 13)).foregroundColor(Theme.textMuted).padding(.vertical, 6)
             } else {
-                // Tổng phần thưởng: 2 cột số lớn — đã nhận | sẽ nhận.
-                HStack(spacing: 10) {
-                    tongO(NoiDung.text("moiBanTongDaNhan"), d.tongXuDaNhan, mau: .green)
-                    tongO(NoiDung.text("moiBanTongSeNhan"), d.tongXuSeNhan ?? 0, mau: .orange)
-                }
-                .padding(.bottom, 4)
+                // 22/12/2026 chủ quán: bỏ 2 ô tổng "Đã nhận | Sẽ nhận" — chỉ còn danh sách bạn đã mời.
                 ForEach(Array(d.banDaMoi.enumerated()), id: \.offset) { i, b in
                     if i > 0 { TKKe() }
                     HStack(spacing: 12) {
@@ -200,16 +195,6 @@ struct MoiBanView: View {
             }
         }
         .tkThe()
-    }
-
-    private func tongO(_ nhan: String, _ xu: Double, mau: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(nhan).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
-            Text("\(SoDuCard.so(xu))đ").font(.system(size: 22, weight: .heavy, design: .rounded)).monospacedDigit().foregroundColor(mau)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg))
     }
 
     // MARK: - Dữ liệu
