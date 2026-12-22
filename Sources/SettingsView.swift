@@ -444,11 +444,11 @@ struct SettingsView: View {
     /// quầy, app gấp đôi); quầy: gợi ý "Nếu đặt qua app: …". Câu chữ lấy từ backend (NoiDung).
     /// 09/12/2026 (chủ quán gạch trên ảnh): bỏ dòng phụ "7.750 × 2" / "Nếu đặt qua app: …" — 2 ô chỉ còn nhãn + số.
     private func cotXuApp(_ xu: Double) -> some View {
-        cotXu(icon: "iphone.gen3", nhan: NoiDung.text("theHangApp"), xu: xu, x2: true, phu: nil, dongPhu: false, donVi: " điểm")
+        cotXu(icon: "iphone.gen3", nhan: NoiDung.text("theHangApp"), xu: xu, x2: true, phu: nil, dongPhu: false, donVi: " Điểm")
     }
 
     private func cotXuQuay(_ xu: Double) -> some View {
-        cotXu(icon: "storefront", nhan: NoiDung.text("theHangQuay"), xu: xu, x2: false, phu: nil, dongPhu: false, donVi: " điểm")
+        cotXu(icon: "storefront", nhan: NoiDung.text("theHangQuay"), xu: xu, x2: false, phu: nil, dongPhu: false, donVi: " Điểm")
     }
 
     /// 2 ô "Xu tặng | Xu nạp" ở thẻ Ví Xu (chủ quán 09/12/2026: "trình bày giống xu quầy và xu app") — dùng lại cotXu của

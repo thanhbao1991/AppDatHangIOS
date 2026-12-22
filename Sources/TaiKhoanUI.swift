@@ -219,7 +219,7 @@ struct RuongXuDau<Phai: View>: View {
                     GeometryReader { geo in
                         // SoXuChay (Animatable): số tiền voucher chạy lên khi điểm tăng (giữ hiệu ứng cũ của rương).
                         SoXuChay(value: soHienThi, duoi: "đ")
-                            .font(.system(size: geo.size.height * 0.24, weight: .heavy, design: .rounded)).monospacedDigit()
+                            .font(.system(size: geo.size.height * 0.2, weight: .heavy, design: .rounded)).monospacedDigit()
                             // Chữ vàng ánh kim + viền sáng dưới (như dập nổi) — chủ quán 22/12/2026: màu nâu đơn "kém sang".
                             .foregroundStyle(LinearGradient(colors: [Color(red: 0.83, green: 0.65, blue: 0.17),
                                                                      Color(red: 0.66, green: 0.47, blue: 0.10),
@@ -228,8 +228,9 @@ struct RuongXuDau<Phai: View>: View {
                             .shadow(color: .white.opacity(0.9), radius: 0, y: 1)
                             .shadow(color: Color(red: 0.43, green: 0.29, blue: 0.05).opacity(0.35), radius: 1.5, y: 1)
                             .lineLimit(1).minimumScaleFactor(0.4)
-                            .frame(width: geo.size.width * 0.5, height: geo.size.height * 0.4)
-                            .position(x: geo.size.width / 2, y: geo.size.height * 0.47)   // nhích lên giữa khung trắng
+                            // Gọn trong khung trắng (≈ 40% bề ngang ảnh) — chủ quán 22/12: 49.600đ tràn sát viền khung.
+                            .frame(width: geo.size.width * 0.38, height: geo.size.height * 0.34)
+                            .position(x: geo.size.width / 2, y: geo.size.height * 0.48)
                     }
                 }
                 .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
