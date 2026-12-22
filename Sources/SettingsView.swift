@@ -190,6 +190,7 @@ struct SettingsView: View {
                     ruongXuCard(vi)
                     #endif
                     xuCard(vi)
+                    uuDaiCard(vi)
                     if vi.tongNo > 0 { congNoCard(vi) }
                 }
 
@@ -357,12 +358,21 @@ struct SettingsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.bottom, 12)
             // 09/12/2026 (chủ quán): tách Xu tặng | Xu nạp thành 2 ô ngay dưới số dư. Backend cũ (nil) thì không vẽ.
             if let tang = vi.soDuXuTang, let nap = vi.soDuXuNap {
                 viXuHaiO(tang: tang, nap: nap)
-                    .padding(.bottom, 12)
+                    .padding(.top, 12)
             }
+        }
+        .tkThe(dem: 14)
+        .navigationDestination(isPresented: $showLichSuXu) { LichSuViView() }
+    }
+
+    /// 22/12/2026 chủ quán: Nạp Xu / Mời bạn bè / Bảng xếp hạng tách khỏi thẻ Ví Xu thành thẻ riêng "Ưu đãi".
+    private func uuDaiCard(_ vi: KhachHangVi) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(chu("Ưu đãi")).font(.system(size: 15, weight: .bold)).foregroundColor(.primary)
+                .padding(.bottom, 10)
             // Chủ quán 11/11/2026: Nạp Xu dùng chung thẻ cam nổi bật với thẻ "Bạn có N voucher dùng được" ở Giỏ hàng.
             Button { showNapXu = true } label: {
                 BannerCamNoiBat(icon: "gift.fill", tieuDe: "Nạp Xu", nhan: vi.nhanNapXu,
@@ -378,7 +388,6 @@ struct SettingsView: View {
                 .padding(.top, 10)
         }
         .tkThe(dem: 14)
-        .navigationDestination(isPresented: $showLichSuXu) { LichSuViView() }
         .navigationDestination(isPresented: $showNapXu) { NapXuView(onXong: { showNapXu = false }) }
         .onChange(of: showNapXu) { dangMo in
             if !dangMo { Task { await load() } }
