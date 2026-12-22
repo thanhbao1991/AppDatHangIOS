@@ -921,11 +921,11 @@ enum XemTruocNgay1 {
         return ChucMungHang.quaCho(gia)
     }
 
-    /// Hạn voucher tháng: ngày 30 tháng sau (nhận ngày 1, hạn 30 ngày).
+    /// Hạn voucher tháng: hết ngày cuối tháng sau (nhận ngày 1 — backend HanVoucherThang, chủ quán 23/12/2026).
     private static func hetHanVoucher() -> String {
         let cal = Calendar(identifier: .gregorian)
         let dauThangSau = cal.date(byAdding: .month, value: 1, to: cal.date(from: cal.dateComponents([.year, .month], from: Date()))!)!
-        let han = cal.dateComponents([.year, .month, .day], from: cal.date(byAdding: .day, value: 29, to: dauThangSau)!)
+        let han = cal.dateComponents([.year, .month, .day], from: cal.date(byAdding: DateComponents(month: 1, day: -1), to: dauThangSau)!)
         return String(format: "%04d-%02d-%02dT00:00:00", han.year!, han.month!, han.day!)
     }
 
