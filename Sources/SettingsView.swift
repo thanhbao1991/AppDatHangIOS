@@ -342,19 +342,18 @@ struct SettingsView: View {
     private func xuCard(_ vi: KhachHangVi) -> some View {
         VStack(spacing: 0) {
             Button { showLichSuXu = true } label: {
-                HStack(alignment: .center, spacing: 12) {
-                    // Chủ quán 09/11/2026: icon đồng xu ảnh lạc lõng → ô icon TK (ví, cam) cùng kiểu ô icon thẻ Công nợ.
-                    TKIcon(ten: "wallet.pass.fill", mau: .orange, co: 42)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(chu("Ví Xu")).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
-                        (Text(SoDuCard.so(vi.soDu)).font(.system(size: 24, weight: .heavy, design: .rounded))
-                            + Text(chu(" Xu")).font(.system(size: 14, weight: .bold)))
-                            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                // 22/12/2026 chủ quán "cho đồng bộ" với thẻ Voucher tích luỹ: tiêu đề trên, ảnh ví vàng có số Xu ở giữa.
+                VStack(spacing: 10) {
+                    HStack(alignment: .center, spacing: 6) {
+                        Text(chu("Ví Xu")).font(.system(size: 15, weight: .bold)).foregroundColor(.primary)
+                        Spacer(minLength: 8)
+                        Text(chu("Xem chi tiết")).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.primary)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textFaint)
                     }
-                    Spacer(minLength: 8)
-                    Text(chu("Xem chi tiết")).font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.primary)
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textFaint)
+                    SoTrenAnhVang(anh: "ViXuVang", tiLe: 720.0 / 367.0, chu: SoDuCard.so(vi.soDu) + " Xu",
+                                  tamY: 0.69, rong: 0.42, cao: 0.26)
                 }
+                .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

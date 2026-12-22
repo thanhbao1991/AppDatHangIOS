@@ -216,3 +216,37 @@ struct VeVoucherIcon: View {
             .compositingGroup()
     }
 }
+
+/// Ảnh vàng (ví Xu) có số chữ vàng ánh kim nằm trong khung trắng — cùng kiểu vé voucher thẻ tích luỹ (chủ quán
+/// 22/12/2026 "cho đồng bộ"). tamY/rong/cao: vị trí khung trắng theo tỉ lệ ảnh.
+struct SoTrenAnhVang: View {
+    let anh: String
+    let tiLe: CGFloat
+    let chu: String
+    var tamY: CGFloat = 0.5
+    var rong: CGFloat = 0.38
+    var cao: CGFloat = 0.34
+
+    var body: some View {
+        Image(anh)
+            .resizable().aspectRatio(contentMode: .fit)
+            .frame(maxWidth: 300)
+            .aspectRatio(tiLe, contentMode: .fit)
+            .overlay {
+                GeometryReader { geo in
+                    Text(chu)
+                        .font(.system(size: geo.size.height * cao * 0.62, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(LinearGradient(colors: [Color(red: 0.83, green: 0.65, blue: 0.17),
+                                                                 Color(red: 0.66, green: 0.47, blue: 0.10),
+                                                                 Color(red: 0.43, green: 0.29, blue: 0.05)],
+                                                        startPoint: .top, endPoint: .bottom))
+                        .shadow(color: .white.opacity(0.9), radius: 0, y: 1)
+                        .shadow(color: Color(red: 0.43, green: 0.29, blue: 0.05).opacity(0.35), radius: 1.5, y: 1)
+                        .lineLimit(1).minimumScaleFactor(0.4)
+                        .frame(width: geo.size.width * rong, height: geo.size.height * cao)
+                        .position(x: geo.size.width / 2, y: geo.size.height * tamY)
+                }
+            }
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+    }
+}
