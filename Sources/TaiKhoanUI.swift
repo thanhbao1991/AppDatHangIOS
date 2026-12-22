@@ -195,33 +195,43 @@ struct RuongXuDau<Phai: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            // 22/12/2026 chủ quán: bỏ rương, thay vé voucher có số tiền bên trong (1 điểm = 1đ voucher đầu tháng sau).
-            VeVoucherIcon(nhan: SoDuCard.so(soHienThi) + "đ")
-                .frame(width: 96)
-                .scaleEffect(dangChay ? 1.06 : 1)
-                .animation(.spring(response: 0.35, dampingFraction: 0.5), value: dangChay)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .center, spacing: 6) {
-                    // 22/12/2026 chủ quán: số điểm đã nằm trong vé voucher bên trái → bỏ số lớn bên phải; ⓘ theo tiêu đề.
-                    Button(action: onInfo) {
-                        HStack(spacing: 5) {
-                            Text(NoiDung.text("ruongXuTieuDe"))
-                                .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.textMuted)
-                                .lineLimit(1).minimumScaleFactor(0.8)
-                            Image(systemName: "info.circle")
-                                .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.textFaint)
-                        }
+        // 22/12/2026 chủ quán: "Voucher tích luỹ tháng X" → ảnh vé vàng có số tiền ở giữa → "Nhận voucher sau X ngày".
+        VStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: 6) {
+                Button(action: onInfo) {
+                    HStack(spacing: 5) {
+                        Text(NoiDung.text("ruongXuTieuDe"))
+                            .font(.system(size: 15, weight: .bold)).foregroundColor(.primary)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.textFaint)
                     }
-                    .buttonStyle(.plain)
-                    Spacer(minLength: 4)
-                    if let tieuDePhai { tieuDePhai }
                 }
-                duoiSo()
+                .buttonStyle(.plain)
+                Spacer(minLength: 4)
+                if let tieuDePhai { tieuDePhai }
             }
-            // Giãn hết bề ngang để nhãn Top (tieuDePhai) sát mép phải thẻ, thẳng hàng ô "Đặt qua app".
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Image("VeVoucherVang")
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(maxWidth: 300)
+                .aspectRatio(720.0 / 389.0, contentMode: .fit)
+                .overlay {
+                    GeometryReader { geo in
+                        // SoXuChay (Animatable): số tiền voucher chạy lên khi điểm tăng (giữ hiệu ứng cũ của rương).
+                        SoXuChay(value: soHienThi, duoi: "đ")
+                            .font(.system(size: geo.size.height * 0.24, weight: .heavy, design: .rounded)).monospacedDigit()
+                            .foregroundColor(Color(red: 0.48, green: 0.35, blue: 0.07))
+                            .lineLimit(1).minimumScaleFactor(0.4)
+                            .frame(width: geo.size.width * 0.5, height: geo.size.height * 0.4)
+                            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                    }
+                }
+                .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+                .scaleEffect(dangChay ? 1.04 : 1)
+                .animation(.spring(response: 0.35, dampingFraction: 0.5), value: dangChay)
+            duoiSo()
         }
+        .frame(maxWidth: .infinity)
         .onAppear(perform: kiemTra)
         .onChange(of: xu) { _ in kiemTra() }
     }
@@ -317,11 +327,12 @@ struct RuongXuDau<Phai: View>: View {
 /// Số Xu đếm chạy (nội suy qua animatableData) — "1.234".
 private struct SoXuChay: View, Animatable {
     var value: Double
+    var duoi: String = ""
     var animatableData: Double {
         get { value }
         set { value = newValue }
     }
-    var body: some View { Text(SoDuCard.so(value.rounded())) }
+    var body: some View { Text(SoDuCard.so(value.rounded()) + duoi) }
 }
 
 /// Trạng thái trống dùng chung.
