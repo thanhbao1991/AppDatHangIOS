@@ -220,10 +220,16 @@ struct RuongXuDau<Phai: View>: View {
                         // SoXuChay (Animatable): số tiền voucher chạy lên khi điểm tăng (giữ hiệu ứng cũ của rương).
                         SoXuChay(value: soHienThi, duoi: "đ")
                             .font(.system(size: geo.size.height * 0.24, weight: .heavy, design: .rounded)).monospacedDigit()
-                            .foregroundColor(Color(red: 0.48, green: 0.35, blue: 0.07))
+                            // Chữ vàng ánh kim + viền sáng dưới (như dập nổi) — chủ quán 22/12/2026: màu nâu đơn "kém sang".
+                            .foregroundStyle(LinearGradient(colors: [Color(red: 0.83, green: 0.65, blue: 0.17),
+                                                                     Color(red: 0.66, green: 0.47, blue: 0.10),
+                                                                     Color(red: 0.43, green: 0.29, blue: 0.05)],
+                                                            startPoint: .top, endPoint: .bottom))
+                            .shadow(color: .white.opacity(0.9), radius: 0, y: 1)
+                            .shadow(color: Color(red: 0.43, green: 0.29, blue: 0.05).opacity(0.35), radius: 1.5, y: 1)
                             .lineLimit(1).minimumScaleFactor(0.4)
                             .frame(width: geo.size.width * 0.5, height: geo.size.height * 0.4)
-                            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                            .position(x: geo.size.width / 2, y: geo.size.height * 0.47)   // nhích lên giữa khung trắng
                     }
                 }
                 .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
