@@ -149,84 +149,55 @@ struct BangXepHangView: View {
     // MARK: - Bục top 3 (2 · 1 · 3)
 
     private func buc(_ top: [BangXepHangDong]) -> some View {
-        // Ô giữa = người đứng đầu, trái = thứ 2, phải = thứ 3 (theo thứ tự dòng, mỗi người giữ số hạng thật).
-        return VStack(spacing: 0) {
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach([1, 0, 2], id: \.self) { i in
-                    if i < top.count { cotBuc(top[i]) } else { Color.clear.frame(maxWidth: .infinity) }
+        // 22/12/2026 chủ quán: bỏ bục + vòng tròn chữ cái — tên và giải gộp vào MỘT vé voucher vàng / bạc / đồng.
+        // Top 1 vé lớn ở trên, Top 2 · Top 3 hai vé cạnh nhau bên dưới (mỗi người giữ số hạng thật).
+        VStack(spacing: 14) {
+            if let mot = top.first { veTop(mot).frame(maxWidth: 250) }
+            if top.count > 1 {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(Array(top.dropFirst().prefix(2).enumerated()), id: \.offset) { veTop($0.element).frame(maxWidth: .infinity) } // đồng hạng thì viTri trùng
+                    if top.count == 2 { Color.clear.frame(maxWidth: .infinity) }
                 }
             }
-            // Bệ trắng dưới chân bục
-            Capsule()
-                .fill(LinearGradient(colors: [.white, Self.kemDam], startPoint: .top, endPoint: .bottom))
-                .frame(height: 16)
-                .shadow(color: Self.nau.opacity(0.15), radius: 6, y: 3)
-                .padding(.horizontal, -6)
         }
         .padding(.top, 8)
     }
 
-    private func cotBuc(_ d: BangXepHangDong) -> some View {
+    private func veTop(_ d: BangXepHangDong) -> some View {
         let (sang, dam) = Self.mauHuyChuong(d.viTri)
         let laMot = d.viTri == 1
-        let co: CGFloat = laMot ? 86 : 66
-        return VStack(spacing: 0) {
-            // Vương miện + vòng huy chương (+ cành nguyệt quế cho hạng 1 trên iOS 17)
-            ZStack {
-                if laMot { nguyetQue(mau: dam, co: co) }
-                VStack(spacing: -8) {
-                    Image(systemName: "crown.fill")
-                        .font(.system(size: laMot ? 28 : 20))
-                        .foregroundStyle(LinearGradient(colors: [sang, dam], startPoint: .top, endPoint: .bottom))
-                        .shadow(color: dam.opacity(0.4), radius: 2, y: 1)
-                        .zIndex(1)
-                    Circle()
-                        .fill(LinearGradient(colors: [.white, sang.opacity(0.5)], startPoint: .top, endPoint: .bottom))
-                        .overlay(daiDien(d, co: co * 0.36, mau: dam))
-                        .padding(5)
-                        .background(Circle().fill(LinearGradient(colors: [sang, dam], startPoint: .topLeading, endPoint: .bottomTrailing)))
-                        .frame(width: co, height: co)
-                        .shadow(color: dam.opacity(0.35), radius: 6, y: 3)
+        let anh = d.viTri == 1 ? "VeVoucherVang" : d.viTri == 2 ? "VeVoucherBac" : "VeVoucherDong"
+        let mau = d.viTri == 1 ? SoTrenAnhVang.vang : d.viTri == 2 ? SoTrenAnhVang.bac : SoTrenAnhVang.dong
+        return VStack(spacing: 4) {
+            Image(systemName: "crown.fill")
+                .font(.system(size: laMot ? 22 : 17))
+                .foregroundStyle(LinearGradient(colors: [sang, dam], startPoint: .top, endPoint: .bottom))
+            Image(anh)
+                .resizable().aspectRatio(720.0 / 383.0, contentMode: .fit)
+                .overlay {
+                    GeometryReader { g in
+                        VStack(spacing: 0) {
+                            Text(d.ten)
+                                .font(.system(size: g.size.height * 0.105, weight: .bold)).foregroundColor(Self.xanhDam)
+                                .lineLimit(1).minimumScaleFactor(0.5)
+                            if d.thuongXu > 0 {
+                                Text(formatSo(d.thuongXu) + "đ")
+                                    .font(.system(size: g.size.height * 0.15, weight: .heavy, design: .rounded)).monospacedDigit()
+                                    .foregroundStyle(LinearGradient(colors: mau, startPoint: .top, endPoint: .bottom))
+                                    .shadow(color: .white.opacity(0.9), radius: 0, y: 1)
+                                    .lineLimit(1).minimumScaleFactor(0.5)
+                            }
+                        }
+                        .frame(width: g.size.width * 0.42, height: g.size.height * 0.42)
+                        .position(x: g.size.width / 2, y: g.size.height * 0.48)
+                    }
                 }
-            }
-            // Nhãn tên (trắng) + điểm Xu hiện tại (chữ nhỏ, nhạt). Chủ quán 10/11/2026: điểm đang nổi hơn giải
-            // thưởng → giải thưởng mới là nhãn xanh đậm nổi bật (trên khối bục), điểm lùi xuống thành chữ phụ.
-            VStack(spacing: 3) {
-                Text(d.ten)
-                    .font(.system(size: 13, weight: .bold)).foregroundColor(Self.xanhDam)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, 12).padding(.vertical, 5)
-                    .background(Capsule().fill(.white).shadow(color: Self.nau.opacity(0.12), radius: 3, y: 1))
-                Text(giaTri(d.xu, soDon: d.soDon))
-                    .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .foregroundColor(Self.xanhDam.opacity(0.55))
-                    .lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .padding(.top, 6).padding(.horizontal, 4).padding(.bottom, 16)
-            // Khối bục 3D. 03/12/2026 (chủ quán): bỏ số 1/2/3 — giá trị giải nằm giữa thân bục (hộp quà + số Xu lớn).
-            // 22/12/2026 chủ quán: giải Top 1/2/3 là vé voucher vàng / bạc / đồng, số tiền nằm trong khung trắng.
-            VStack(spacing: 1) {
-                if d.thuongXu > 0 {
-                    SoTrenAnhVang(anh: d.viTri == 1 ? "VeVoucherVang" : d.viTri == 2 ? "VeVoucherBac" : "VeVoucherDong",
-                                  tiLe: 720.0 / 383.0, chu: formatSo(d.thuongXu) + "đ", tamY: 0.48, rong: 0.44, cao: 0.4,
-                                  mau: d.viTri == 1 ? SoTrenAnhVang.vang : d.viTri == 2 ? SoTrenAnhVang.bac : SoTrenAnhVang.dong)
-                }
-            }
-            .padding(.top, laMot ? 22 : 14)
-            .padding(.horizontal, 4)
-            .frame(maxWidth: .infinity, alignment: .top)
-            .frame(height: laMot ? 120 : (d.viTri == 2 ? 96 : 84), alignment: .top)
-            .background(
-                ZStack(alignment: .top) {
-                    LinearGradient(colors: [sang, dam], startPoint: .top, endPoint: .bottom)
-                    // mặt trên của khối
-                    LinearGradient(colors: [.white.opacity(0.7), sang.opacity(0.2)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 10)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            )
+                .shadow(color: dam.opacity(0.35), radius: 6, y: 3)
+            Text(giaTri(d.xu, soDon: d.soDon))
+                .font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                .foregroundColor(Self.xanhDam.opacity(0.55))
+                .lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity)
     }
 
     /// Nhãn giải thưởng hàng 4–10: viên xanh đậm viền vàng. 03/12/2026: cỡ chữ CỐ ĐỊNH + rộng tối thiểu bằng nhau — trước
@@ -251,19 +222,6 @@ struct BangXepHangView: View {
     private func formatSo(_ v: Double) -> String {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.groupingSeparator = "."; f.maximumFractionDigits = 0
         return f.string(from: NSNumber(value: v)) ?? "\(Int(v))"
-    }
-
-    @ViewBuilder
-    private func nguyetQue(mau: Color, co: CGFloat) -> some View {
-        if #available(iOS 17.0, *) {
-            HStack(spacing: co * 0.55) {
-                Image(systemName: "laurel.leading")
-                Image(systemName: "laurel.trailing")
-            }
-            .font(.system(size: co * 0.62, weight: .regular))
-            .foregroundStyle(mau.opacity(0.8))
-            .offset(y: 10)
-        }
     }
 
     // MARK: - Hạng 4–10
