@@ -205,7 +205,7 @@ struct MoiBanView: View {
     private func tongO(_ nhan: String, _ xu: Double, mau: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(nhan).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.textMuted)
-            Text("\(SoDuCard.so(xu)) Xu").font(.system(size: 22, weight: .heavy, design: .rounded)).monospacedDigit().foregroundColor(mau)
+            Text("\(SoDuCard.so(xu))đ").font(.system(size: 22, weight: .heavy, design: .rounded)).monospacedDigit().foregroundColor(mau)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)

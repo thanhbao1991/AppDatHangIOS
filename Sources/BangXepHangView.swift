@@ -238,7 +238,8 @@ struct BangXepHangView: View {
     private func nhanQua(_ xu: Double) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "gift.fill").font(.system(size: 11, weight: .bold))
-            Text("+\(formatXu(xu))")
+            // 22/12/2026 chủ quán: Top nhận voucher thay Xu.
+            Text("Voucher \(formatSo(xu))đ")
                 .font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit()
                 .lineLimit(1)
         }
