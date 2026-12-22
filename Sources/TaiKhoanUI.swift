@@ -196,7 +196,11 @@ struct RuongXuDau<Phai: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            ruong.frame(width: 96, height: 96)
+            // 22/12/2026 chủ quán: bỏ rương, thay vé voucher có số tiền bên trong (1 điểm = 1đ voucher đầu tháng sau).
+            VeVoucherIcon(nhan: SoDuCard.so(soHienThi) + "đ")
+                .frame(width: 96)
+                .scaleEffect(dangChay ? 1.06 : 1)
+                .animation(.spring(response: 0.35, dampingFraction: 0.5), value: dangChay)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .center, spacing: 6) {
                     Text(NoiDung.text("ruongXuTieuDe"))

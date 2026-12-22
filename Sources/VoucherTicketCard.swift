@@ -180,3 +180,39 @@ struct VoucherTicketCard: View {
         .frame(maxWidth: .infinity, minHeight: hienMa ? 88 : 76, alignment: hienMa ? .topLeading : .leading)
     }
 }
+
+/// Biểu tượng vé voucher nhỏ (giống khối trái VoucherTicketCard: nền chủ đạo, mép phải răng cưa + 2 khía tròn), số tiền
+/// nằm bên trong — thẻ "Điểm tích luỹ" thay ảnh rương (chủ quán 22/12/2026: điểm đầu tháng sau thành voucher).
+struct VeVoucherIcon: View {
+    let nhan: String
+    var cao: CGFloat = 66
+
+    var body: some View {
+        let khia: CGFloat = 18
+        Text(nhan)
+            .font(.system(size: 22, weight: .heavy, design: .rounded)).monospacedDigit()
+            .foregroundColor(.white)
+            .lineLimit(1).minimumScaleFactor(0.45)
+            .padding(.leading, 8).padding(.trailing, 10)
+            .frame(maxWidth: .infinity).frame(height: cao)
+            .background(Theme.primaryGradient)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(alignment: .trailing) {
+                Path { p in p.move(to: .zero); p.addLine(to: CGPoint(x: 0, y: cao - khia)) }
+                    .stroke(Color.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    .frame(width: 1.5, height: cao - khia)
+            }
+            .overlay {
+                ZStack {
+                    Circle().frame(width: khia, height: khia)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .offset(x: khia / 2, y: -khia / 2)
+                    Circle().frame(width: khia, height: khia)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .offset(x: khia / 2, y: khia / 2)
+                }
+                .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+    }
+}
