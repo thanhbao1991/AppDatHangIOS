@@ -78,7 +78,7 @@ enum ChucMungHang {
         for q in vi?.quaVoucherThang ?? [] where q.soTien > 0 && !daXemTuDong("voucher-\(q.id)") {
             ds.append(QuaChucMung(
                 loai: q.loai == "top" ? .topKhach : .hang, icon: q.loai == "top" ? "👑" : "🎁",
-                anh: q.loai == "top" ? "ChucMungTopKhach" : "RuongXu",
+                anh: q.loai == "top" ? "ChucMungTopKhach" : "VeVoucherVang",   // vé voucher vàng thay rương (chủ quán 22/12/2026)
                 tieuDe: q.ten, mauHang: q.loai == "top" ? "Vàng" : (vi?.hangThangTruoc ?? "Thành Viên"),
                 soXu: q.soTien, ghiChu: dien(NoiDung.text("chucMungVoucherPhu"), ["han": ngayHetHan(q.hetHan)]),
                 daCong: true, khoaDaXem: "voucher-\(q.id)", laVoucher: true))
@@ -159,7 +159,7 @@ struct ChucMungHangView: View {
 
                 Group {
                     if let anh = qua.anh, UIImage(named: anh) != nil {
-                        Image(anh).resizable().scaledToFit().frame(width: 220, height: 220)
+                        Image(anh).resizable().scaledToFit().frame(width: anh == "VeVoucherVang" ? 300 : 220, height: 220)
                     } else {
                         Text(qua.icon).font(.system(size: 110))
                     }
