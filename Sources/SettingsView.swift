@@ -517,9 +517,11 @@ struct SettingsView: View {
         let t = Self.tienDoThang()
         let xuApp = vi.xuDonAppThangNay ?? vi.thuongXuHangHienTai ?? 0
         let xuQuay = vi.xuDonQuayThangNay ?? 0
+        // 22/12/2026: số lớn = voucher thật (server làm tròn LÊN hàng nghìn tổng), 2 ô app/quầy giữ số thật.
+        let tongVoucher = (vi.thuongXuHangHienTai ?? 0) > 0 ? (vi.thuongXuHangHienTai ?? 0) : xuApp + xuQuay
         return VStack(alignment: .leading, spacing: 14) {
             // Xu tăng so với lần xem trước → xu bay chui vào rương + số đếm chạy (RuongXuDau, TaiKhoanUI.swift).
-            RuongXuDau(xu: xuApp + xuQuay, tieuDePhai: AnyView(topNhan(vi)), onInfo: { alertMessage = (chu("Xu tích luỹ"), thongTinHang(vi)) }) {
+            RuongXuDau(xu: tongVoucher, tieuDePhai: AnyView(topNhan(vi)), onInfo: { alertMessage = (chu("Xu tích luỹ"), thongTinHang(vi)) }) {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.right.circle.fill").font(.system(size: 10, weight: .bold))
                     Text(NoiDung.text("ruongXuMoSau").replacingOccurrences(of: "{ngay}", with: "\(t.conLai)"))
