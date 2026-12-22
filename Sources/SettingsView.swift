@@ -896,20 +896,31 @@ enum XemTruocNgay1 {
             "soDu": 0, "diemThangNay": 0, "diemThangTruoc": 0, "duocNhanVoucher": false, "daNhanVoucher": false,
             "tongNo": 0, "tongChiTieuThangNay": 0, "hang": "Thành Viên", "hangThangTruoc": "", "yeuThichSanPhamIds": [String](), "conLaiDeLenHang": 0, "phanTramTienDoLenHang": 0,
         ]
-        if let h = choNhanHang(v) { json["thuongHangThang"] = h }
-        // Từ 1/12/2026 backend TỰ cộng lúc 0h30 ngày 1 (ThuongXuThangTuDongService) → daNhan + tuDong, nút "Tuyệt vời".
+        // Từ 01/01/2027 quà tháng là VOUCHER (chủ quán 22/12/2026) — xem trước giống backend trả `quaVoucherThang`.
         // Id mới mỗi lần xem trước để khoá "đã xem" trên máy không chặn lần xem sau.
-        if let t = v.topShipper, t.thuongXu > 0 {
-            json["thuongTopShipper"] = ["id": "xemTruoc-\(UUID().uuidString)", "viTri": t.viTri, "thangDat": thangNay(), "soXu": t.thuongXu,
-                                        "daNhan": true, "tuDong": true] as [String: Any]
+        json["hangThangTruoc"] = v.hang
+        let thang = Calendar(identifier: .gregorian).component(.month, from: Date())
+        var qua: [[String: Any]] = []
+        if let xu = v.thuongXuHangHienTai, xu > 0 {
+            qua.append(["id": "xemTruoc-\(UUID().uuidString)", "loai": "thang", "ten": "Voucher Tích Điểm Tháng \(thang)",
+                        "soTien": xu, "hetHan": hetHanVoucher()])
         }
-        if let t = v.topKhach, t.thuongXu > 0 {
-            json["thuongTopKhach"] = ["id": "xemTruoc-\(UUID().uuidString)", "viTri": t.viTri, "thangDat": thangNay(), "soXu": t.thuongXu,
-                                      "daNhan": true, "tuDong": true] as [String: Any]
+        for t in [v.topShipper, v.topKhach].compactMap({ $0 }) where t.thuongXu > 0 {
+            qua.append(["id": "xemTruoc-\(UUID().uuidString)", "loai": "top", "ten": "Voucher Top \(t.viTri) Tháng \(thang)",
+                        "soTien": t.thuongXu, "hetHan": hetHanVoucher()])
         }
+        json["quaVoucherThang"] = qua
         guard let data = try? JSONSerialization.data(withJSONObject: json),
               let gia = try? JSONDecoder().decode(KhachHangVi.self, from: data) else { return [] }
         return ChucMungHang.quaCho(gia)
+    }
+
+    /// Hạn voucher tháng: ngày 30 tháng sau (nhận ngày 1, hạn 30 ngày).
+    private static func hetHanVoucher() -> String {
+        let cal = Calendar(identifier: .gregorian)
+        let dauThangSau = cal.date(byAdding: .month, value: 1, to: cal.date(from: cal.dateComponents([.year, .month], from: Date()))!)!
+        let han = cal.dateComponents([.year, .month, .day], from: cal.date(byAdding: .day, value: 29, to: dauThangSau)!)
+        return String(format: "%04d-%02d-%02dT00:00:00", han.year!, han.month!, han.day!)
     }
 
     private static func thangNay() -> String {
@@ -917,21 +928,9 @@ enum XemTruocNgay1 {
         return "\(c.month!)/\(c.year!)"
     }
 
-    private static func choNhanHang(_ v: KhachHangVi) -> [String: Any]? {
-        guard let xu = v.thuongXuHangHienTai, xu > 0, let t = vi(v).thuongHangThang else { return nil }
-        return ["id": UUID().uuidString, "hang": t.hang, "thangDat": t.thangDat, "soXu": xu, "conLai": xu, "hetHan": t.hetHan,
-                "daNhan": true, "tuDong": true]
-    }
-
     static func vi(_ v: KhachHangVi) -> KhachHangVi {
-        let cal = Calendar(identifier: .gregorian)
-        let dauThangSau = cal.date(byAdding: .month, value: 1, to: cal.date(from: cal.dateComponents([.year, .month], from: Date()))!)!
-        let cuoiThangSau = cal.date(byAdding: DateComponents(month: 1, day: -1), to: dauThangSau)!
-        let c = cal.dateComponents([.year, .month, .day], from: cuoiThangSau)
-        let homNay = cal.dateComponents([.year, .month], from: Date())
-        let xu = v.thuongXuHangHienTai ?? 0
         var json: [String: Any] = [
-            "soDu": v.soDu + xu, "diemThangNay": 0, "diemThangTruoc": v.diemThangNay,
+            "soDu": v.soDu, "diemThangNay": 0, "diemThangTruoc": v.diemThangNay,
             "duocNhanVoucher": v.duocNhanVoucher, "daNhanVoucher": v.daNhanVoucher, "tongNo": v.tongNo,
             "laShipper": v.laShipper ?? false, "tongChiTieuThangNay": 0,
             "hang": "Thành Viên", "hangThangTruoc": v.hang, "hangTiepTheo": "Bạc",
@@ -941,14 +940,8 @@ enum XemTruocNgay1 {
         ]
         if let mienShip = v.mienShipThangSau { json["mienShip"] = mienShip }
         // Xu thưởng hạng cộng ngày 1 là Xu tặng.
-        if let tang = v.soDuXuTang, let nap = v.soDuXuNap { json["soDuXuTang"] = tang + xu; json["soDuXuNap"] = nap }
-        if xu > 0 {
-            json["thuongHangThang"] = [
-                "id": "xem-truoc-\(UUID().uuidString)", "hang": v.hang,
-                "thangDat": "\(homNay.month!)/\(homNay.year!)", "soXu": xu, "conLai": xu,
-                "hetHan": String(format: "%04d-%02d-%02dT00:00:00", c.year!, c.month!, c.day!),
-            ]
-        }
+        // Từ 01/01/2027 điểm tích luỹ thành voucher, không cộng Xu vào ví.
+        if let tang = v.soDuXuTang, let nap = v.soDuXuNap { json["soDuXuTang"] = tang; json["soDuXuNap"] = nap }
         guard let data = try? JSONSerialization.data(withJSONObject: json),
               let gia = try? JSONDecoder().decode(KhachHangVi.self, from: data) else { return v }
         return gia

@@ -735,6 +735,16 @@ struct KhachHangVi: Decodable {
     // Top khách (08/11/2026): khách không shipper, cả tháng 100% đặt qua app — cùng kiểu dữ liệu với Top shipper.
     var topKhach: TopShipperThang? = nil
     var thuongTopKhach: ThuongTopShipper? = nil
+    // Từ 01/01/2027 quà tháng (tích điểm + Top) là voucher — màn chúc mừng "…đ" 1 lần theo id.
+    var quaVoucherThang: [QuaVoucherThang]? = nil
+}
+
+struct QuaVoucherThang: Decodable, Equatable {
+    let id: String
+    let loai: String      // "thang" | "top"
+    let ten: String
+    let soTien: Double
+    let hetHan: String
 }
 
 struct TopShipperThang: Decodable {

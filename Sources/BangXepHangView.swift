@@ -208,7 +208,7 @@ struct BangXepHangView: View {
                 if d.thuongXu > 0 {
                     Image(systemName: "gift.fill").font(.system(size: laMot ? 18 : 14, weight: .bold))
                         .foregroundColor(.white.opacity(0.95))
-                    Text("+" + formatSo(d.thuongXu))
+                    Text(formatSo(d.thuongXu) + "đ")  // voucher: không dấu "+" (chủ quán 22/12/2026)
                         .font(.system(size: laMot ? 24 : 19, weight: .black, design: .rounded)).monospacedDigit()
                         .foregroundColor(.white)
                         .lineLimit(1).minimumScaleFactor(0.7)

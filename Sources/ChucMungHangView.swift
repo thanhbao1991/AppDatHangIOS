@@ -17,7 +17,10 @@ struct QuaChucMung: Identifiable, Equatable {
     /// Xu đã được hệ thống tự cộng (08/11/2026) — nút chỉ để đóng màn, nhớ trên máy là đã xem theo `khoaDaXem`.
     var daCong = false
     var khoaDaXem: String? = nil
+    /// Quà tháng là VOUCHER (từ 01/01/2027) — số hiện "…đ" thay "+… Xu".
+    var laVoucher = false
     var id: String {
+        if laVoucher { return khoaDaXem ?? "voucher" }
         switch loai {
         case .hang: return "hang"
         case .top: return "top"
@@ -70,6 +73,15 @@ enum ChucMungHang {
                 loai: .topKhach, icon: "👑", anh: "ChucMungTopKhach",
                 tieuDe: dien(NoiDung.text("chucMungTopKhachTieuDe"), ["viTri": "\(t.viTri)", "thang": tenThang(t.thangDat)]),
                 mauHang: "Vàng", soXu: t.soXu, ghiChu: NoiDung.text("chucMungTopKhachPhu"), daCong: daCong, khoaDaXem: "topKhach-\(t.id ?? "")"))
+        }
+        // Từ 01/01/2027: quà tháng là voucher (chủ quán 22/12/2026) — chỉ báo, không cần bấm nhận.
+        for q in vi?.quaVoucherThang ?? [] where q.soTien > 0 && !daXemTuDong("voucher-\(q.id)") {
+            ds.append(QuaChucMung(
+                loai: q.loai == "top" ? .topKhach : .hang, icon: q.loai == "top" ? "👑" : "🎁",
+                anh: q.loai == "top" ? "ChucMungTopKhach" : "RuongXu",
+                tieuDe: q.ten, mauHang: q.loai == "top" ? "Vàng" : (vi?.hangThangTruoc ?? "Thành Viên"),
+                soXu: q.soTien, ghiChu: dien(NoiDung.text("chucMungVoucherPhu"), ["han": ngayHetHan(q.hetHan)]),
+                daCong: true, khoaDaXem: "voucher-\(q.id)", laVoucher: true))
         }
         let boQua = boQuaPhienNay.value
         return ds.filter { !boQua.contains(khoaPhien($0)) }
@@ -169,7 +181,7 @@ struct ChucMungHangView: View {
                     .padding(.top, 6)
 
                 VStack(spacing: 6) {
-                    Text("+\(formatXu(soDem))")
+                    Text(qua.laVoucher ? "\(SoDuCard.so(soDem))đ" : "+\(formatXu(soDem))")
                         .font(.system(size: 40, weight: .heavy)).monospacedDigit()
                         .foregroundColor(.white)
                     if let ghiChu = qua.ghiChu {
