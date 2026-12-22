@@ -486,7 +486,7 @@ struct SettingsView: View {
                         .background(Capsule().fill(Self.vangXu))
                 }
             }
-            Text(SoDuCard.so(xu) + chu(donVi))
+            Text(SoDuCard.so(xu) + donVi)
                 .font(.system(size: 20, weight: .heavy)).monospacedDigit().foregroundColor(Theme.textMuted)
                 .lineLimit(1).minimumScaleFactor(0.6)
             if dongPhu {
