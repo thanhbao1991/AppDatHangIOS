@@ -163,6 +163,17 @@ struct TKThanhLoc<T: Hashable>: View {
     }
 }
 
+/// Khoá UserDefaults "số đã xem" của RuongXuDau — theo khách + tháng (giờ VN). Để ngoài kiểu generic cho test đọc đúng khoá
+/// (Tests/RuongXuDauTests).
+enum RuongXuMoc {
+    static func khoa() -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
+        let c = cal.dateComponents([.year, .month], from: Date())
+        return "ruongXu.daXem.\(Prefs.khachHangId ?? "?").\(c.year ?? 0)-\(c.month ?? 0)"
+    }
+}
+
 /// Phần đầu thẻ Rương Xu (09/11/2026): ảnh rương (Assets RuongXu) + số Xu tháng này. Bình thường ĐỨNG YÊN; chỉ khi số Xu
 /// LỚN HƠN lần cuối khách xem (lưu máy theo khách + tháng) mới chạy hiệu ứng: vài đồng Xu bay từ trên, xoay, rơi vào miệng
 /// rương rồi thu nhỏ CHUI vào trong (lấp sau thành trước), rương nảy + lóe sáng mỗi đồng, số đếm chạy từ số cũ lên số mới,
@@ -187,12 +198,7 @@ struct RuongXuDau<Phai: View>: View {
     private static var cachXu: Double { 0.22 }   // giây giữa 2 đồng
     private static var roiMat: Double { 0.55 }   // giây 1 đồng rơi
 
-    private var khoa: String {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
-        let c = cal.dateComponents([.year, .month], from: Date())
-        return "ruongXu.daXem.\(Prefs.khachHangId ?? "?").\(c.year ?? 0)-\(c.month ?? 0)"
-    }
+    private var khoa: String { RuongXuMoc.khoa() }
 
     var body: some View {
         // 22/12/2026 chủ quán: "Voucher tích luỹ tháng X" → ảnh vé vàng có số tiền ở giữa → "Nhận voucher sau X ngày".
