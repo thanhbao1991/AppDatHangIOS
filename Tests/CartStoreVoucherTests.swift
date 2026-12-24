@@ -201,4 +201,49 @@ final class CartStoreVoucherTests: XCTestCase {
         await cart.loadUuDaiIfNeeded()
         XCTAssertEqual(cart.vouchersChonNhanh.map(\.id), ["mon-moi"])
     }
+
+    // MARK: - Giá trong giỏ phải là giá server sẽ tính (24/12/2026)
+
+    private func mon(_ id: String, gia: Double) -> SanPham {
+        SanPham(id: id, ten: "Món test", ngungBan: false, nhomSanPhamId: nil, hinhAnh: nil,
+                bienThe: [SanPhamBienThe(id: "bt-\(id)", tenBienThe: "Size M", giaBan: gia, macDinh: true)],
+                timKiem: nil, storeFoodId: 1, khongLenStore: false, noiBat: false)
+    }
+
+    /// "Đặt lại" chép giá của đơn cũ → có thực đơn mới thì về giá hiện tại (cả topping), mà vẫn tính là "Đặt lại".
+    @MainActor
+    func test_datLaiDonCu_giaVeGiaHienTai_vanLaDatLai() {
+        let cart = CartStore()
+        cart.addItem(sanPhamBienTheId: "bt-mon-cu", tenSanPham: "Món test", tenBienThe: "Size M", giaBan: 22_000, soLuong: 2,
+                     ghiChu: "Ít đá", toppings: [CartTopping(id: "tran-chau", ten: "Trân châu", gia: 5000, soLuong: 1)], sanPhamId: "mon-cu")
+        cart.markDatLai()
+
+        cart.capNhatGia(sanPhams: [mon("mon-cu", gia: 25_000)], toppings: [Topping(id: "tran-chau", ten: "Trân châu", gia: 6000, ngungBan: false)], giaRieng: [:])
+
+        XCTAssertEqual(cart.items[0].giaBan, 25_000)
+        XCTAssertEqual(cart.items[0].toppings[0].gia, 6000)
+        XCTAssertEqual(cart.totalPrice, 62_000)
+        XCTAssertEqual(cart.items[0].ghiChu, "Ít đá")
+        XCTAssertTrue(cart.laDatLai, "khách không sửa gì nên voucher Đặt lại vẫn phải dùng được")
+    }
+
+    /// Khách có giá riêng: server tính giá riêng nên giỏ cũng phải hiện giá riêng.
+    @MainActor
+    func test_capNhatGia_uuTienGiaRieng() {
+        let cart = CartStore()
+        themMon(cart, gia: 25_000)
+        cart.capNhatGia(sanPhams: [mon("mon-cu", gia: 25_000)], toppings: [], giaRieng: ["bt-mon-cu": 20_000])
+        XCTAssertEqual(cart.totalPrice, 20_000)
+    }
+
+    /// Chưa tải được thực đơn, hoặc món đã rời thực đơn: giữ nguyên giá đang có, không về 0.
+    @MainActor
+    func test_capNhatGia_khongCoTrongThucDon_giuNguyen() {
+        let cart = CartStore()
+        themMon(cart, gia: 25_000)
+        cart.capNhatGia(sanPhams: [], toppings: [], giaRieng: [:])
+        XCTAssertEqual(cart.totalPrice, 25_000)
+        cart.capNhatGia(sanPhams: [mon("mon-khac", gia: 99_000)], toppings: [], giaRieng: [:])
+        XCTAssertEqual(cart.totalPrice, 25_000)
+    }
 }

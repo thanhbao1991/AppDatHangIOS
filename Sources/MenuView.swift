@@ -36,6 +36,7 @@ struct MenuView: View {
     /// Lần tải thực đơn thành công gần nhất — tab Thực đơn giờ GIỮ SỐNG (MainTabView, 19/11/2026) nên không còn tự tải
     /// lại mỗi lần quay lại tab; quay lại tab / mở lại app sau >5 phút thì tải lại NGẦM (xem taiLaiNeuCu).
     @State private var lanTaiCuoi: Date?
+    @State private var dangTai = false
     @Environment(\.scenePhase) private var scenePhase
     /// Giá riêng của khách đang đăng nhập (key sanPhamBienTheId) — feedback 2026-09-29 "áp giá riêng
     /// vào app". Server đã tính tiền thật theo giá này lúc đặt (DatHangService.DatMonAsync), tải ở
@@ -781,11 +782,15 @@ extension MenuView {
 
     /// Quay lại tab / mở lại app: dữ liệu cũ hơn 5 phút thì tải lại ngầm (không vòng chờ, giữ nguyên vị trí cuộn).
     private func taiLaiNeuCu() {
-        guard !loading, let t = lanTaiCuoi, Date().timeIntervalSince(t) > 5 * 60 else { return }
+        guard !loading, !dangTai else { return }
+        // lanTaiCuoi nil = lượt đầu rớt mạng, đang hiện bản lưu trên máy → phải thử lại (trước 24/12/2026 kẹt bản cũ cả phiên).
+        if let t = lanTaiCuoi, Date().timeIntervalSince(t) <= 5 * 60 { return }
         Task { await load(silent: true) }
     }
 
     private func load(silent: Bool = false) async {
+        dangTai = true
+        defer { dangTai = false }
         let lanDau = selectedNhomId.isEmpty
         // Cache RAM (APIClient.catalogCache, 5 phút) mất sạch mỗi lần app bị kill — khách tắt mở lại
         // app là coi như rỗng, phải chờ network thật xong mới hiện được gì. Lần tải đầu (sanPhams
@@ -819,7 +824,7 @@ extension MenuView {
         Task { _ = await APIClient.shared.getGhiChuGoiY() }
         // 09/11/2026: KHÔNG chờ /vi (API chậm nhất, chỉ để lấy Yêu thích + hạng) cùng thực đơn — áp vi ở cuối hàm.
         let (spResult, nhom, top, banChay, giaRieng) = await (spTask, nhomTask, topTask, banChayTask, giaRiengTask)
-        giaRiengMap = giaRieng
+        if let giaRieng { giaRiengMap = giaRieng }
         if let viNhanh = BoNhoTam.vi { yeuThichIds = Set(viNhanh.yeuThichSanPhamIds) }
         // Chỉ chặn màn bằng lỗi khi KHÔNG có gì để hiện (lần tải đầu thất bại) — refresh (kéo-thả)
         // hoặc network thật thất bại sau khi đã hiện snapshot đĩa thì giữ NGUYÊN danh sách đang hiện,
@@ -832,7 +837,11 @@ extension MenuView {
             banChayIds = banChay
             // Tải lại ngầm mà vẫn đúng các món đó thì GIỮ thứ tự đang hiện — không xáo lại trước mắt khách.
             let deXuatMoi = Self.tinhDeXuat(sanPhams: sanPhams, banChayIds: banChayIds)
-            if Set(deXuatMoi.map(\.id)) != Set(noiBatSanPhams.map(\.id)) { noiBatSanPhams = deXuatMoi }
+            if Set(deXuatMoi.map(\.id)) != Set(noiBatSanPhams.map(\.id)) {
+                noiBatSanPhams = deXuatMoi
+            } else { // thứ tự cũ nhưng dữ liệu MỚI — giữ nguyên bản ghi cũ là dải này còn giá cũ
+                noiBatSanPhams = noiBatSanPhams.compactMap { cu in deXuatMoi.first { $0.id == cu.id } }
+            }
             lanTaiCuoi = Date()
             // Tải ngầm ảnh mọi món vào đĩa (chỉ ảnh chưa có) — cuộn tới đâu cũng có sẵn, không chờ mạng.
             ImageCache.shared.taiNgam(sanPhams.compactMap { URL(string: $0.hinhAnhCat ?? $0.hinhAnh ?? "") })

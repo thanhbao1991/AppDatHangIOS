@@ -146,6 +146,28 @@ final class CartStore: ObservableObject {
         laDatLai = false
     }
 
+    /// Giá trong giỏ là giá LÚC THÊM MÓN ("Đặt lại" thì là giá của đơn cũ), còn server luôn tính giá hiện tại + giá riêng của khách
+    /// (DatHangService.DatMonAsync) → tab Giỏ hàng tải xong thực đơn thì chỉnh lại, khách không thấy một giá mà trả một giá.
+    /// KHÔNG hạ cờ laDatLai (khách không sửa gì). Món không còn trong thực đơn thì giữ nguyên, server tự báo khi đặt.
+    func capNhatGia(sanPhams: [SanPham], toppings: [Topping], giaRieng: [String: Double]) {
+        guard !items.isEmpty, !sanPhams.isEmpty else { return }
+        var giaMon: [String: Double] = [:]
+        for sp in sanPhams {
+            for b in sp.bienThe { giaMon[b.id] = giaRieng[b.id] ?? b.giaBan }
+        }
+        var giaTopping: [String: Double] = [:]
+        for t in toppings { giaTopping[t.id] = t.gia }
+        let moi: [CartItem] = items.map { d in
+            let tops: [CartTopping] = d.toppings.map { CartTopping(id: $0.id, ten: $0.ten, gia: giaTopping[$0.id] ?? $0.gia, soLuong: $0.soLuong) }
+            return CartItem(
+                id: d.id, sanPhamBienTheId: d.sanPhamBienTheId, tenSanPham: d.tenSanPham, tenBienThe: d.tenBienThe,
+                giaBan: giaMon[d.sanPhamBienTheId] ?? d.giaBan, soLuong: d.soLuong, ghiChu: d.ghiChu, toppings: tops,
+                hinhAnh: d.hinhAnh, sanPhamId: d.sanPhamId
+            )
+        }
+        if moi != items { items = moi }
+    }
+
     /// Đánh dấu giỏ hàng HIỆN TẠI đến nguyên vẹn từ nút "Đặt lại" — gọi NGAY SAU khi nạp xong toàn bộ
     /// dòng hàng của đơn cũ (addItem() ở trên tự reset về false, nên phải gọi hàm này SAU CÙNG).
     func markDatLai() {

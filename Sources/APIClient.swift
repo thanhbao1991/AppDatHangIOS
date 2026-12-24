@@ -462,10 +462,11 @@ actor APIClient {
         return env.isSuccess ? (env.data ?? []) : nil
     }
 
-    func getGiaRieng() async -> [String: Double] {
+    /// nil = không hỏi được server (mất mạng) — nơi gọi GIỮ giá đang có, đừng coi như khách không có giá riêng.
+    func getGiaRieng() async -> [String: Double]? {
         guard Prefs.isLoggedIn else { return [:] }
         let env: ApiEnvelope<[String: Double]> = await decode("/dat-hang/gia-rieng", onRawData: { raw in self.saveDiskCache("/dat-hang/gia-rieng", data: raw) })
-        return env.isSuccess ? (env.data ?? [:]) : [:]
+        return env.isSuccess ? (env.data ?? [:]) : nil
     }
 
     /// Câu ghi chú tự gõ của chính khách (GoiYGhiChu) — có sẵn trong bộ nhớ thì dùng luôn, không thì tải rồi giữ lại.

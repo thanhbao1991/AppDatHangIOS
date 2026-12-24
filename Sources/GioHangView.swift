@@ -504,7 +504,10 @@ struct GioHangView: View {
         sanPhams = sp
         nhoms = nhom
         toppings = top
-        giaRiengMap = giaRieng
+        if let giaRieng {
+            giaRiengMap = giaRieng
+            cart.capNhatGia(sanPhams: sp, toppings: top, giaRieng: giaRieng)
+        }
     }
 
     private func openEdit(_ item: CartItem) {
