@@ -10,6 +10,7 @@ struct CheckoutView: View {
     @EnvironmentObject var cart: CartStore
     /// Vẽ lại khi món pha kèm đổi / hết giờ (giá dòng giỏ tính sống theo PhaKemBang).
     @ObservedObject private var phaKem = PhaKemStore.shared
+    @Environment(\.scenePhase) private var scenePhase
     @Binding var path: [HomeRoute]
     @Binding var selectedTab: AppTab
     /// Shipper đặt "Mua hộ" (nút ở Giỏ hàng) — khoá Nhận tại quán, giảm 5% hoặc voucher nếu lớn hơn
@@ -181,6 +182,8 @@ struct CheckoutView: View {
                 .sheet(isPresented: $showXacNhan) { xacNhanSheet }
         }
         .task { await phaKem.chay() }
+        // Khách rời app (tìm địa chỉ, chuyển khoản…) rồi quay lại đặt tiếp: kiểm lại voucher đang chọn còn dùng được không.
+        .onChange(of: scenePhase) { phase in if phase == .active { Task { await cart.loadUuDaiIfNeeded() } } }
         .task {
             // Shipper mặc định "Nhận tại quán" (26/10) — địa chỉ mặc định của shipper là nhãn "App Shipping"
             // vô nghĩa, trước đây shipper để nguyên mà bấm đặt giao tận nơi. Vẫn đổi sang giao được.
@@ -188,8 +191,8 @@ struct CheckoutView: View {
             async let gioMoBanTask: GioMoBanDto? = APIClient.shared.getGioMoBan()
             await loadDiaChi()
             await loadTenDuong()
-            // Voucher/Xu thường đã tải sẵn từ tab Giỏ hàng (loadUuDaiIfNeeded tự bỏ qua nếu tải rồi)
-            // — chỉ thật sự gọi API ở đây khi khách vào thẳng trang này chưa từng ghé Giỏ hàng.
+            // Voucher thường vừa tải ở tab Giỏ hàng (loadUuDaiIfNeeded bỏ qua nếu mới trong 60 giây); đứng lâu ở giỏ rồi mới
+            // sang đây thì tải lại để không áp voucher đã hết.
             await cart.loadUuDaiIfNeeded()
             gioMoBan = await gioMoBanTask
             // Địa chỉ là bắt buộc (chọn địa chỉ đã lưu hoặc nhập tay) — vào trang tự chọn địa chỉ mặc
@@ -738,22 +741,26 @@ struct CheckoutView: View {
         // dungVi (02/11/2026, xem GhiChuThanhToanApp bên Backend), API trả về vẫn kèm emoji như cũ nên
         // DonHangKhach.hinhThucThanhToanPrefixes không đổi.
         let ghiChuKhach = cart.ghiChuDon.trimmingCharacters(in: .whitespaces)
+        // Mua hộ mà 5% đã lớn hơn voucher thì không gửi voucher — để dành, khỏi bị server cảnh báo.
+        let voucherId = muaHo && !dungVoucher ? nil : cart.selectedVoucher?.id
+        // Chốt TRƯỚC khi gửi đơn: xuTraDu tính sống từ giỏ + ví, đơn xong giỏ bị dọn là thành false → khách trả đủ bằng Xu vẫn
+        // bị đưa sang màn "Quét mã QR để thanh toán" nguyên số tiền đơn (10–22/12/2026: 8 đơn của 1 khách). Android đã đúng.
+        let canQuetMa = !xuTraDu && hinhThucThanhToan == .chuyenKhoanQR
         let result = await APIClient.shared.datMon(
             items: items, diaChiText: nhanTaiQuan ? "" : diaChi.trimmingCharacters(in: .whitespaces), ghiChu: ghiChuKhach,
             soDienThoaiText: nil, deliveryLat: nhanTaiQuan ? nil : coord?.latitude, deliveryLong: nhanTaiQuan ? nil : coord?.longitude, ghimDoKhachChinh: !nhanTaiQuan && ghimDoKhach,
             clientOrderId: clientOrderId, nhanTaiQuan: nhanTaiQuan,
-            // Mua hộ mà 5% đã lớn hơn voucher thì không gửi voucher — để dành, khỏi bị server cảnh báo.
             dungVi: cart.dungXu, hinhThucThanhToan: hinhThucThanhToan.rawValue,
-            voucherId: muaHo && !dungVoucher ? nil : cart.selectedVoucher?.id, laDatLai: cart.laDatLai, muaHo: muaHo
+            voucherId: voucherId, laDatLai: cart.laDatLai, muaHo: muaHo
         )
         if result.isSuccess, let data = result.data {
             clientOrderId = nil
-            cart.clear()
+            cart.datDonXong(voucherDaGui: voucherId)
             // Ghi chú vừa gõ trong đơn này thành gợi ý cho lần sau (GoiYGhiChu) — bỏ bản cũ, lần mở món tới tự tải lại.
             BoNhoTam.ghiChuGoiY = nil
             QuyenThongBao.xinSauKhiDatDon()
             let navigate: () -> Void = {
-                if !xuTraDu && hinhThucThanhToan == .chuyenKhoanQR {
+                if canQuetMa {
                     path.append(.thanhToan(hoaDonId: data.id))
                 } else {
                     selectedTab = .donHang

@@ -40,7 +40,9 @@ final class CartStore: ObservableObject {
     /// (thêm/xoá/sửa dòng) đều reset về false để khách không "mượn" 1 lần đặt lại rồi tự ý thêm bớt
     /// vẫn tính là đặt lại.
     @Published private(set) var laDatLai = false {
-        didSet { persist() }
+        // 24/12/2026: kiểm lại voucher ở đây nữa — sửa giỏ đổi `items` TRƯỚC rồi mới hạ cờ này, lúc items.didSet kiểm thì cờ
+        // còn true nên voucher "Đặt lại" kẹt lại, giỏ vẫn trừ tiền mà server từ chối.
+        didSet { persist(); validateSelectedVoucher() }
     }
 
     // MARK: - Ưu đãi (voucher + Xu) — 2026-09-27: chuyển lên CartStore để khách CHỌN NGAY tại tab Giỏ
@@ -61,12 +63,18 @@ final class CartStore: ObservableObject {
     @Published private(set) var thuTuNhomVoucher: [String] = []
     @Published private(set) var thuTuIdVoucher: [String] = []
     @Published private(set) var vi: KhachHangVi?
-    private var sanPhamDaTungDat: [String] = []
+    @Published private var sanPhamDaTungDat: [String] = []
     private var daTaiMonTungDat = false
     /// SanPhamId món không pha chế (nước lon, ăn vặt, nhóm Khác...) — voucher bỏ qua hẳn các dòng này,
     /// khớp DatHangService.GetSanPhamKhongApDungVoucherIdsAsync bên Backend (2026-10-20).
     @Published private(set) var spKhongApDungVoucher: Set<String> = []
-    private var uuDaiLoaded = false
+    /// Lúc tải đủ ưu đãi gần nhất — nil = phải tải lại (chưa tải được, vừa đặt đơn, vừa đổi tài khoản). Xem loadUuDaiIfNeeded.
+    private var lucTaiUuDai: Date?
+    /// Voucher đổi theo giờ (Giờ Vàng), theo ngày (lễ, đầu tháng) → quá số giây này thì mở Giỏ hàng/Thanh toán là tải lại.
+    private static let hanUuDai: TimeInterval = 60
+    /// Tăng mỗi khi danh sách đang có hết đúng (đặt đơn xong, đổi tài khoản) → lượt tải còn dở từ trước đó bị bỏ.
+    private var luotUuDai = 0
+    private var dangTaiUuDai: Task<Void, Never>?
 
     /// Giỏ hàng lưu qua UserDefaults (JSON) — trước đây thuần in-memory nên tắt app (không chỉ gỡ
     /// cài) là mất sạch giỏ, khách đang chọn dở món phải làm lại từ đầu.
@@ -152,6 +160,27 @@ final class CartStore: ObservableObject {
         ghiChuDon = ""
     }
 
+    /// Đặt đơn thành công (khác clear() của "Đặt lại"): gỡ luôn voucher vừa gửi — cả bản lưu trên máy — để lần mở giỏ tới
+    /// không nháy lại voucher đã dùng, rồi bắt tải danh sách mới (voucher dùng được nhiều lần thì server trả về lại).
+    func datDonXong(voucherDaGui: String?) {
+        clear()
+        if let voucherDaGui {
+            vouchers.removeAll { $0.id == voucherDaGui }
+            if var luu = Self.docVoucherChonDaLuu() {
+                luu.khaDung.removeAll { $0.id == voucherDaGui }
+                Self.luuVoucherChon(luu)
+            }
+        }
+        boUuDaiCu()
+    }
+
+    /// Đặt đơn xong / đổi tài khoản: danh sách voucher đang có không còn đúng → lần mở giỏ tới phải hỏi lại server.
+    private func boUuDaiCu() {
+        luotUuDai += 1
+        lucTaiUuDai = nil
+        dangTaiUuDai = nil
+    }
+
     /// Đăng xuất: bỏ dữ liệu gắn với tài khoản cũ (ví Xu, voucher) để người đăng nhập sau không thấy
     /// của người trước, và cho phép tải lại ưu đãi ở phiên đăng nhập mới. Giỏ hàng do clear() lo.
     func resetUuDaiTheoTaiKhoan() {
@@ -162,9 +191,10 @@ final class CartStore: ObservableObject {
         voucherChuaDung = []
         voucherDaDung = []
         thuTuNhomVoucher = []
+        thuTuIdVoucher = []
         sanPhamDaTungDat = []
         daTaiMonTungDat = false
-        uuDaiLoaded = false
+        boUuDaiCu()
     }
 
     var soDuXu: Double { vi?.soDu ?? 0 }
@@ -191,10 +221,7 @@ final class CartStore: ObservableObject {
         var viTri: [String: Int] = [:]
         for (i, id) in thuTuIdVoucher.enumerated() where viTri[id] == nil { viTri[id] = i }
         let ds: [Voucher] = vouchersHienThi.filter { (v: Voucher) -> Bool in
-            if v.id == selectedVoucher?.id { return true }
-            // Chưa tải xong lịch sử món thì chưa biết món nào "mới" — đừng hiện rồi lại biến mất.
-            if v.chiApDungKhiCoMonMoi && !daTaiMonTungDat { return false }
-            return soTienGiam(v) > 0
+            v.id == selectedVoucher?.id || soTienGiam(v) > 0
         }
         return ds.sorted { (a: Voucher, b: Voucher) -> Bool in
             let tienA: Double = soTienGiam(a)
@@ -228,6 +255,8 @@ final class CartStore: ObservableObject {
             return items.contains { !$0.toppings.isEmpty }
         }
         if v.chiApDungKhiCoMonMoi {
+            // Chưa tải được lịch sử món thì chưa biết món nào "mới" — đừng mời rồi để server từ chối.
+            guard daTaiMonTungDat else { return false }
             return items.contains { item in
                 guard let sanPhamId = item.sanPhamId else { return false }
                 return !sanPhamDaTungDat.contains(sanPhamId)
@@ -292,43 +321,60 @@ final class CartStore: ObservableObject {
         self.selectedVoucher = nil
     }
 
-    /// Tải voucher khả dụng + ví Xu + lịch sử sản phẩm đã đặt — gọi TỪ GioHangView (nơi khách chọn
-    /// ưu đãi giờ đây) và CheckoutView (phòng khi khách vào thẳng bằng "Đặt lại" mà chưa ghé Giỏ hàng
-    /// lần nào từ lúc mở app). Chỉ tải 1 LẦN/phiên (uuDaiLoaded) — cả 2 màn cùng gọi không tải trùng.
+    /// Tải voucher khả dụng + ví Xu + lịch sử sản phẩm đã đặt — gọi mỗi lần mở Giỏ hàng (GioHangView) / Thanh toán
+    /// (CheckoutView) và mỗi lần khách quay lại app ở 2 màn đó. Ví tải lại mỗi lần (09/11/2026, chủ quán: tab Tài khoản 300 Xu
+    /// mà Giỏ hàng "Dùng 0 Xu"); lỗi thì giữ số cũ.
+    /// Voucher: tới 24/12/2026 chỉ tải 1 LẦN/phiên → đặt đơn xong chưa tắt app thì giỏ mời lại đúng voucher vừa dùng, để qua
+    /// giờ/qua ngày thì mời voucher đã hết (17–24/12: 10/121 đơn app đặt lúc danh sách đã cũ, lâu nhất 48 giờ) — mà server từ
+    /// chối voucher thì đơn VẪN TẠO với giá đủ. Giờ tải lại khi quá `hanUuDai` giây hoặc vừa đặt đơn.
     func loadUuDaiIfNeeded() async {
         guard Prefs.isLoggedIn else { return }
         if vi == nil, let daCo = BoNhoTam.vi { vi = daCo }
-        // 09/11/2026 (chủ quán: tab Tài khoản 300 Xu mà Giỏ hàng "Dùng 0 Xu"): ví trước đây chỉ tải 1 lần/phiên — lần đó lỗi
-        // (nil → 0 Xu) hoặc số dư đổi sau đó (nạp, đặt đơn, thưởng) thì giỏ giữ số sai tới khi tắt app. Giờ voucher vẫn
-        // 1 lần/phiên, còn ví tải lại mỗi lần mở Giỏ hàng/Thanh toán; lỗi thì giữ số cũ.
-        guard !uuDaiLoaded else {
-            if let moi = await APIClient.shared.getVi() { vi = moi; BoNhoTam.vi = moi }
-            return
-        }
-        uuDaiLoaded = true
         async let viTask: KhachHangVi? = APIClient.shared.getVi()
-        // 17/11/2026 (chủ quán: "load khá chậm để hiển thị banner"): hiện ngay danh sách voucher lần trước lưu trên máy,
-        // server trả về thì thay (lỗi mạng thì giữ bản cũ).
-        if vouchers.isEmpty, let cu = Self.docVoucherChonDaLuu() { apDungVoucherChon(cu) }
-        async let voucherTask: VoucherChon? = APIClient.shared.getVoucherChon()
-        async let spTask: [String] = APIClient.shared.getSanPhamDaTungDat()
-        async let loaiTruTask: [String] = APIClient.shared.getSanPhamKhongApDungVoucher()
         // 09/11/2026: voucher hiện trước, không chờ /vi (API chậm nhất).
-        if let moi = await voucherTask { apDungVoucherChon(moi); Self.luuVoucherChon(moi) }
-        sanPhamDaTungDat = await spTask
-        daTaiMonTungDat = true
-        spKhongApDungVoucher = Set(await loaiTruTask.map { $0.lowercased() })
-        validateSelectedVoucher()
+        await taiUuDaiNeuCu()
         if let moi = await viTask { vi = moi; BoNhoTam.vi = moi; KhachHangSession.shared.capNhatHang(moi.hang) }
     }
 
-    /// Tải LẠI riêng danh sách voucher, bỏ qua guard "1 lần/phiên" của loadUuDaiIfNeeded — dùng cho
-    /// nút "Thử tải lại" ở VoucherPickerSheet khi lần tải đầu bị rớt mạng giữa chừng (feedback
-    /// 2026-09-28: sheet trắng tinh không rõ đang lỗi hay thật sự hết voucher, xem VoucherPickerSheet).
+    /// Giỏ hàng và Thanh toán gọi sát nhau thì chờ chung 1 lượt tải.
+    private func taiUuDaiNeuCu() async {
+        if let luc = lucTaiUuDai, abs(Date().timeIntervalSince(luc)) < Self.hanUuDai { return }
+        if let dangTaiUuDai {
+            await dangTaiUuDai.value
+            return
+        }
+        let luot = luotUuDai
+        let viec = Task {
+            await self.taiUuDai(luot: luot)
+            if luot == self.luotUuDai { self.dangTaiUuDai = nil }
+        }
+        dangTaiUuDai = viec
+        await viec.value
+    }
+
+    private func taiUuDai(luot: Int) async {
+        // 17/11/2026 (chủ quán: "load khá chậm để hiển thị banner"): hiện ngay danh sách voucher lần trước lưu trên máy,
+        // server trả về thì thay (lỗi mạng thì giữ bản cũ, lần mở giỏ sau tải lại).
+        if vouchers.isEmpty, let cu = Self.docVoucherChonDaLuu() { apDungVoucherChon(cu) }
+        async let voucherTask: VoucherChon? = APIClient.shared.getVoucherChon()
+        async let spTask: [String]? = APIClient.shared.getSanPhamDaTungDat()
+        async let loaiTruTask: [String]? = APIClient.shared.getSanPhamKhongApDungVoucher()
+        let voucherMoi: VoucherChon? = await voucherTask
+        if let voucherMoi, luot == luotUuDai { apDungVoucherChon(voucherMoi); Self.luuVoucherChon(voucherMoi) }
+        let spMoi: [String]? = await spTask
+        let loaiTruMoi: [String]? = await loaiTruTask
+        guard luot == luotUuDai else { return }
+        if let spMoi { daTaiMonTungDat = true; sanPhamDaTungDat = spMoi }
+        if let loaiTruMoi { spKhongApDungVoucher = Set(loaiTruMoi.map { $0.lowercased() }) }
+        validateSelectedVoucher()
+        if voucherMoi != nil, spMoi != nil, loaiTruMoi != nil { lucTaiUuDai = Date() }
+    }
+
+    /// Tải LẠI ngay, bỏ qua hạn 60 giây — dùng cho nút "Thử tải lại" ở VoucherPickerSheet khi lần tải đầu bị rớt mạng giữa
+    /// chừng (feedback 2026-09-28: sheet trắng tinh không rõ đang lỗi hay thật sự hết voucher, xem VoucherPickerSheet).
     func reloadVouchers() async {
-        guard let moi = await APIClient.shared.getVoucherChon() else { return }
-        apDungVoucherChon(moi)
-        Self.luuVoucherChon(moi)
+        lucTaiUuDai = nil
+        await taiUuDaiNeuCu()
     }
 
     private func apDungVoucherChon(_ kq: VoucherChon) {
@@ -337,6 +383,8 @@ final class CartStore: ObservableObject {
         voucherDaDung = kq.daDung ?? []
         thuTuNhomVoucher = kq.thuTuNhom
         thuTuIdVoucher = kq.thuTuId ?? []
+        // Voucher đang chọn mà danh sách mới không còn (đã dùng, hết giờ, hết hạn) → bỏ chọn; còn thì lấy bản mới.
+        if let dangChon = selectedVoucher { selectedVoucher = kq.khaDung.first { $0.id == dangChon.id } }
         validateSelectedVoucher()
     }
 

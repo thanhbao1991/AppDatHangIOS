@@ -236,6 +236,7 @@ struct GioHangView: View {
     @EnvironmentObject var cart: CartStore
     /// Vẽ lại khi món pha kèm đổi / hết giờ (giá dòng giỏ tính sống theo PhaKemBang).
     @ObservedObject private var phaKem = PhaKemStore.shared
+    @Environment(\.scenePhase) private var scenePhase
     @Binding var path: [HomeRoute]
     var notificationBell: AnyView
 
@@ -292,6 +293,8 @@ struct GioHangView: View {
             await loadCatalog()
             await cart.loadUuDaiIfNeeded()
         }
+        // Để app đứng ở Giỏ hàng rồi vài giờ sau quay lại: voucher có thể đã hết giờ/hết ngày.
+        .onChange(of: scenePhase) { phase in if phase == .active { Task { await cart.loadUuDaiIfNeeded() } } }
         .task { await phaKem.chay() }
         .sheet(isPresented: $showVoucherSheet) {
             VoucherPickerSheet(

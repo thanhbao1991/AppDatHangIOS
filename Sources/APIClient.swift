@@ -529,15 +529,17 @@ actor APIClient {
 
     /// SanPhamId khách ĐÃ TỪNG đặt (mọi kênh bán) — CheckoutView dùng để tự kiểm tra voucher
     /// MonMoiTraiNghiem (Voucher.chiApDungKhiCoMonMoi) trước khi cho chọn.
-    func getSanPhamDaTungDat() async -> [String] {
+    /// nil = lỗi mạng/server — KHÁC danh sách rỗng (khách chưa đặt món nào): rỗng thì món nào cũng là "món mới".
+    func getSanPhamDaTungDat() async -> [String]? {
         let env: ApiEnvelope<[String]> = await decode("/dat-hang/voucher/san-pham-da-dat")
-        return env.isSuccess ? (env.data ?? []) : []
+        return env.isSuccess ? (env.data ?? []) : nil
     }
 
     /// SanPhamId món không pha chế — voucher không áp dụng cho các món này (CartStore.itemsApDungVoucher).
-    func getSanPhamKhongApDungVoucher() async -> [String] {
+    /// nil = lỗi mạng/server (giữ danh sách đang có).
+    func getSanPhamKhongApDungVoucher() async -> [String]? {
         let env: ApiEnvelope<[String]> = await decode("/dat-hang/menu/khong-ap-dung-voucher")
-        return env.isSuccess ? (env.data ?? []) : []
+        return env.isSuccess ? (env.data ?? []) : nil
     }
 
     /// soLuong = tổng số ly (drinks, không tính topping) trong giỏ — miễn phí ship từ 2 ly
