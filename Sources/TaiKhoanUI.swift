@@ -247,8 +247,10 @@ struct RuongXuDau<Phai: View>: View {
             duoiSo()
         }
         .frame(maxWidth: .infinity)
-        .onAppear(perform: kiemTra)
-        .onChange(of: xu) { _ in kiemTra() }
+        .onAppear { kiemTra(xu) }
+        // Lấy số mới từ THAM SỐ (24/12/2026): onChange(of:perform:) kiểu iOS 16 gọi closure của lần vẽ TRƯỚC → đọc self.xu
+        // ra số CŨ → vé kẹt số trước đơn mới (46.028đ) trong khi 2 ô dưới đã 51.028, tới lần mở tab sau mới chạy lên.
+        .onChange(of: xu) { moi in kiemTra(moi) }
     }
 
     private var ruong: some View {
@@ -303,7 +305,9 @@ struct RuongXuDau<Phai: View>: View {
         return 0
     }
 
-    private func kiemTra() {
+    /// Tham số trùng tên thuộc tính `xu` là CỐ Ý: mọi chỗ trong hàm (kể cả closure chạy trễ) dùng số truyền vào, không đọc
+    /// self.xu (có thể là số của lần vẽ trước — xem onChange ở body).
+    private func kiemTra(_ xu: Double) {
         let ud = UserDefaults.standard
         let cu = ud.object(forKey: khoa) as? Double ?? 0
         if dangChay {
