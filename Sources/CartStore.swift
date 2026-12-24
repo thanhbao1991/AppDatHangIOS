@@ -186,18 +186,24 @@ final class CartStore: ObservableObject {
 
     /// Voucher hiện thẳng ở Giỏ hàng (VoucherNhanhRow): dùng được VÀ có giảm tiền cho giỏ này, giảm nhiều tiền nhất
     /// đứng đầu (chủ quán 24/12/2026), bằng nhau thì theo thứ tự backend (thuTuId). Voucher đang chọn luôn có mặt để bỏ được.
+    /// Viết tách từng bước, ghi rõ kiểu: gộp filter/map/sorted một biểu thức làm Swift báo "unable to type-check" (CI đỏ 24/12).
     var vouchersChonNhanh: [Voucher] {
-        let viTri = Dictionary(thuTuIdVoucher.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
-        return vouchersHienThi
-            .filter { v in
-                if v.id == selectedVoucher?.id { return true }
-                // Chưa tải xong lịch sử món thì chưa biết món nào "mới" — đừng hiện rồi lại biến mất.
-                if v.chiApDungKhiCoMonMoi && !daTaiMonTungDat { return false }
-                return soTienGiam(v) > 0
-            }
-            .map { (v: $0, tien: soTienGiam($0), viTri: viTri[$0.id] ?? Int.max) }
-            .sorted { $0.tien != $1.tien ? $0.tien > $1.tien : $0.viTri < $1.viTri }
-            .map(\.v)
+        var viTri: [String: Int] = [:]
+        for (i, id) in thuTuIdVoucher.enumerated() where viTri[id] == nil { viTri[id] = i }
+        let ds: [Voucher] = vouchersHienThi.filter { (v: Voucher) -> Bool in
+            if v.id == selectedVoucher?.id { return true }
+            // Chưa tải xong lịch sử món thì chưa biết món nào "mới" — đừng hiện rồi lại biến mất.
+            if v.chiApDungKhiCoMonMoi && !daTaiMonTungDat { return false }
+            return soTienGiam(v) > 0
+        }
+        return ds.sorted { (a: Voucher, b: Voucher) -> Bool in
+            let tienA: Double = soTienGiam(a)
+            let tienB: Double = soTienGiam(b)
+            if tienA != tienB { return tienA > tienB }
+            let viTriA: Int = viTri[a.id] ?? Int.max
+            let viTriB: Int = viTri[b.id] ?? Int.max
+            return viTriA < viTriB
+        }
     }
 
     /// Dòng voucher được xét — bỏ món không pha chế. Dòng giỏ cũ thiếu sanPhamId vẫn tính (server chốt).

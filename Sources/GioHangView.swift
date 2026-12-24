@@ -385,28 +385,24 @@ struct GioHangView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            // Thẻ Xu nổi bật (chủ quán 22/11/2026 "tăng độ chú ý cho dùng xu"): nền vàng Xu + viền, chữ đậm, dòng phụ nói
-            // rõ bật thì giảm bao nhiêu tiền. Bật rồi thì ghi số Xu còn lại (chủ quán 22/11: ghi còn lại, không ghi đã trừ) (feedback 26/10: "bật toggle chưa rõ ràng").
-            // 1 Xu = 1đ. Không chèn khoảng trắng trước "đ" — formatTien đã tự ghép liền số+đ.
+            // Thẻ Xu nổi bật (chủ quán 22/11/2026 "tăng độ chú ý cho dùng xu"): nền vàng Xu + viền, chữ đậm. ĐÚNG 1 DÒNG (chủ
+            // quán 24/12/2026: giảm chiều cao) — bật rồi thì ghi số Xu còn lại cùng dòng (không ghi đã trừ).
             Toggle(isOn: $cart.dungXu) {
                 HStack(spacing: 8) {
-                    Theme.xuIcon(24)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(chu("Dùng \(formatXu(cart.soDuXu))"))
-                            .font(.system(size: 14, weight: .bold)).foregroundColor(Theme.xuTangChu)
-                        if cart.dungXu {
-                            Text(chu("Còn lại \(formatXu(max(cart.soDuXu - xuGiam, 0)))"))
-                                .font(.system(size: 11, weight: .medium)).foregroundColor(Theme.textMuted)
-                        } else if cart.soDuXu > 0 {
-                            Text(chu("Bật để giảm ngay \(formatTien(min(cart.soDuXu, tongSauVoucher)))"))
-                                .font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.xuTangChu.opacity(0.85))
-                        }
+                    Theme.xuIcon(22)
+                    Text(chu("Dùng \(formatXu(cart.soDuXu))"))
+                        .font(.system(size: 14, weight: .bold)).foregroundColor(Theme.xuTangChu)
+                        .layoutPriority(1)
+                    if cart.dungXu {
+                        Text(chu("Còn lại \(formatXu(max(cart.soDuXu - xuGiam, 0)))"))
+                            .font(.system(size: 12, weight: .medium)).foregroundColor(Theme.textMuted)
                     }
                 }
+                .lineLimit(1).minimumScaleFactor(0.8)
             }
             .tint(Theme.xuTangChu)
             .disabled(cart.soDuXu <= 0)
-            .padding(.horizontal, 12).padding(.vertical, 4)
+            .padding(.horizontal, 12).frame(height: 36)
             .background(Theme.xuTangNen)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.xuTangVien, lineWidth: 1.2))
