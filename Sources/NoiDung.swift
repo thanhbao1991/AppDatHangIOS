@@ -39,6 +39,7 @@ enum NoiDung {
         "chucMungTopKhachTieuDe": "Top {viTri} bảng xếp hạng\n{thang}",
         "chucMungTopKhachPhu": "Cảm ơn bạn đã đồng hành cùng Đenn!",
         "chucMungTopPhu": "Cảm ơn bạn đã đồng hành cùng Đenn!",
+        "chucMungVoucherPhu": "Voucher đã có trong mục Ưu đãi.\nDùng 1 lần, hạn đến hết {han}.",
         "shipMienPhiGhiChu": "Freeship mọi đơn đến hết 31/03/2027 🎉",
         "muaHoGiam": "Giảm 5% hoặc voucher (lấy mức cao hơn)",
         "muaHoGiuVoucher": "Đã dùng giảm 5%, voucher giữ cho lần sau.",

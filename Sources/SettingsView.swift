@@ -517,7 +517,8 @@ struct SettingsView: View {
         let t = Self.tienDoThang()
         let xuApp = vi.xuDonAppThangNay ?? vi.thuongXuHangHienTai ?? 0
         let xuQuay = vi.xuDonQuayThangNay ?? 0
-        // 22/12/2026: số lớn = voucher thật (server làm tròn LÊN hàng nghìn tổng), 2 ô app/quầy giữ số thật.
+        // Số lớn = tổng ĐIỂM, để lẻ như 2 ô app/quầy (chủ quán 24/12/2026: "điểm vẫn hiện lẻ các nơi, nhưng nhận voucher làm
+        // tròn lợi cho khách") — server chỉ làm tròn lên nghìn lúc phát voucher ngày 1.
         let tongVoucher = (vi.thuongXuHangHienTai ?? 0) > 0 ? (vi.thuongXuHangHienTai ?? 0) : xuApp + xuQuay
         return VStack(alignment: .leading, spacing: 14) {
             // Xu tăng so với lần xem trước → xu bay chui vào rương + số đếm chạy (RuongXuDau, TaiKhoanUI.swift).
@@ -908,8 +909,9 @@ enum XemTruocNgay1 {
         let thang = Calendar(identifier: .gregorian).component(.month, from: Date())
         var qua: [[String: Any]] = []
         if let xu = v.thuongXuHangHienTai, xu > 0 {
+            // Voucher phát ra làm tròn LÊN hàng nghìn (54.600 điểm → 55.000đ) — khớp HangKhachHang.VoucherTuDiem bên Backend.
             qua.append(["id": "xemTruoc-\(UUID().uuidString)", "loai": "thang", "ten": "Voucher Tích Điểm Tháng \(thang)",
-                        "soTien": xu, "hetHan": hetHanVoucher()])
+                        "soTien": (xu / 1000).rounded(.up) * 1000, "hetHan": hetHanVoucher()])
         }
         for t in [v.topShipper, v.topKhach].compactMap({ $0 }) where t.thuongXu > 0 {
             qua.append(["id": "xemTruoc-\(UUID().uuidString)", "loai": "top", "ten": "Voucher Top \(t.viTri) Tháng \(thang)",
