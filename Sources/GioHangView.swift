@@ -385,8 +385,8 @@ struct GioHangView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            // Thẻ Xu nổi bật (chủ quán 22/11/2026 "tăng độ chú ý cho dùng xu"): nền vàng Xu + viền, chữ đậm. ĐÚNG 1 DÒNG (chủ
-            // quán 24/12/2026: giảm chiều cao) — bật rồi thì ghi số Xu còn lại cùng dòng (không ghi đã trừ).
+            // Dòng Dùng Xu: ĐÚNG 1 DÒNG, KHÔNG nền không khung (chủ quán 24/12/2026, thay thẻ vàng 22/11) — bật rồi thì ghi số
+            // Xu còn lại cùng dòng (không ghi đã trừ).
             Toggle(isOn: $cart.dungXu) {
                 HStack(spacing: 8) {
                     Theme.xuIcon(22)
@@ -402,10 +402,7 @@ struct GioHangView: View {
             }
             .tint(Theme.xuTangChu)
             .disabled(cart.soDuXu <= 0)
-            .padding(.horizontal, 12).frame(height: 36)
-            .background(Theme.xuTangNen)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.xuTangVien, lineWidth: 1.2))
+            .frame(height: 32)
         }
         .padding(.horizontal).padding(.vertical, 8)
     }
