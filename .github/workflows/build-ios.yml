@@ -34,6 +34,12 @@ on:
         description: "Chạy UI test (simulator iOS 18)"
         type: boolean
         default: false
+      icon_dip:
+        # 25/12/2026: bản nộp cuối dịp lễ thường lên store khi dịp đó đã qua (Apple duyệt ~1 ngày) → ép icon dịp KẾ TIẾP.
+        # Để trống = icon server đang hiện. Xem scripts/chon-icon-dip-le.sh.
+        description: "Ép icon chính theo mã dịp, vd TETDUONG (để trống = theo server)"
+        type: string
+        default: ""
 
 # Kiem toan 10/12/2026: repo public + job cam chung chi ky/khoa App Store Connect -> GITHUB_TOKEN chi doc;
 # action ben thu ba ghim theo commit SHA (tag co the bi doi ruot, kieu vu tj-actions 3/2025).
@@ -349,6 +355,8 @@ jobs:
 
       # Icon chinh theo dip le sap toi (cach Shopee, khi co ban cap nhat thi tien the doi, khong popup) — xem scripts/chon-icon-dip-le.sh.
       - name: Choose seasonal app icon
+        env:
+          ICON_DIP: ${{ inputs.icon_dip }}
         run: bash scripts/chon-icon-dip-le.sh
 
       # Theo huong dan chinh thuc cua GitHub cho macOS runner:

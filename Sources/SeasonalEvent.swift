@@ -342,7 +342,7 @@ enum SeasonalEvent {
 
     /// Icon đổi SAU màn chào dịp lễ (chủ quán 2026-11-07: bỏ đổi icon theo lịch server, chỉ theo bản cập nhật + đổi khi
     /// màn chào hiện mà icon chưa khớp dịp). Dịp không đổi icon (doiIcon false) thì giữ nguyên. iOS hiện popup đổi icon —
-    /// đúng lúc khách vừa thấy màn chào nên có lý do. Giãn ≥7 ngày giữa 2 lần đổi (AppIconSwitcher).
+    /// đúng lúc khách vừa thấy màn chào nên có lý do. Giãn ≥3 ngày giữa 2 lần đổi (AppIconSwitcher).
     @MainActor
     static func doiIconSauManChao() {
         #if DEV_LOGIN
@@ -375,7 +375,8 @@ enum SeasonalEvent {
 /// nào tắt → giãn khoảng cách: server gộp khoảng trống ngắn giữa 2 dịp, app không đổi 2 lần trong
 /// `soNgayToiThieu` ngày (đổi bị hoãn tới khi đủ ngày, không bỏ).
 enum AppIconSwitcher {
-    static let soNgayToiThieu = 7
+    /// 7 → 3 ngày (chủ quán 25/12/2026: "7 ngày khá dài"). Khớp Android IconDipLe.SO_NGAY_TOI_THIEU.
+    static let soNgayToiThieu = 3
     private static let khoaLanDoiCuoi = "appIconLanDoiCuoi"
 
     /// Ma có bộ AppIcon-<MA>.appiconset — phải khớp CFBundleAlternateIcons trong project.yml. Server bảo Ma
