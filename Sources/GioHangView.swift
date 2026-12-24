@@ -69,7 +69,7 @@ private struct VoucherNhanhRow: View {
                 .lineLimit(1)
             }
             .foregroundColor(daChon ? .white : Self.chuCam)
-            .padding(.horizontal, 10)
+            .padding(.leading, 10).padding(.trailing, 14)
             .frame(height: 44)
             .background(daChon ? Self.camChon : Self.camNen)
             .overlay {
@@ -80,16 +80,60 @@ private struct VoucherNhanhRow: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(HinhCuongVe(phan: .kin))
             .overlay {
                 if !daChon {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(Self.camVien, style: StrokeStyle(lineWidth: 1.2, dash: [5, 3]))
+                    ZStack {
+                        HinhCuongVe(phan: .canh).stroke(Self.camVien, style: StrokeStyle(lineWidth: 1.2, dash: [4.5, 3]))
+                        HinhCuongVe(phan: .khuyet).stroke(Self.camVien, lineWidth: 1.2)
+                    }
+                    .padding(0.6)
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Hình cuống vé của ô voucher ở Giỏ hàng (chủ quán chọn mẫu A 24/12/2026: theo cuống đỏ của VoucherTicketCard) — 2 góc trái
+/// bo tròn, 2 góc phải khuyết 1/4 vòng tròn. Viền vẽ 2 lượt: cạnh nét đứt, chỗ khuyết nét liền (nét đứt ở cung nhỏ bị lởm chởm).
+private struct HinhCuongVe: Shape {
+    enum Phan { case kin, canh, khuyet }
+    let phan: Phan
+
+    func path(in r: CGRect) -> Path {
+        let bo: CGFloat = 10
+        let k: CGFloat = 7
+        let trai: CGFloat = r.minX, phai: CGFloat = r.maxX, tren: CGFloat = r.minY, duoi: CGFloat = r.maxY
+        let khuyetTren = (tu: CGPoint(x: phai - k, y: tren), goc: CGPoint(x: phai - k, y: tren + k), den: CGPoint(x: phai, y: tren + k))
+        let khuyetDuoi = (tu: CGPoint(x: phai, y: duoi - k), goc: CGPoint(x: phai - k, y: duoi - k), den: CGPoint(x: phai - k, y: duoi))
+        var p = Path()
+        switch phan {
+        case .khuyet:
+            p.move(to: khuyetTren.tu)
+            p.addArc(tangent1End: khuyetTren.goc, tangent2End: khuyetTren.den, radius: k)
+            p.move(to: khuyetDuoi.tu)
+            p.addArc(tangent1End: khuyetDuoi.goc, tangent2End: khuyetDuoi.den, radius: k)
+        case .canh, .kin:
+            // Từ góc khuyết dưới đi ngược về trái, lên trên, sang góc khuyết trên.
+            p.move(to: khuyetDuoi.den)
+            p.addLine(to: CGPoint(x: trai + bo, y: duoi))
+            p.addArc(tangent1End: CGPoint(x: trai, y: duoi), tangent2End: CGPoint(x: trai, y: tren), radius: bo)
+            p.addLine(to: CGPoint(x: trai, y: tren + bo))
+            p.addArc(tangent1End: CGPoint(x: trai, y: tren), tangent2End: CGPoint(x: phai, y: tren), radius: bo)
+            p.addLine(to: khuyetTren.tu)
+            if phan == .kin {
+                p.addArc(tangent1End: khuyetTren.goc, tangent2End: khuyetTren.den, radius: k)
+                p.addLine(to: khuyetDuoi.tu)
+                p.addArc(tangent1End: khuyetDuoi.goc, tangent2End: khuyetDuoi.den, radius: k)
+                p.closeSubpath()
+            } else {
+                p.move(to: khuyetTren.den)
+                p.addLine(to: khuyetDuoi.tu)
+            }
+        }
+        return p
     }
 }
 
