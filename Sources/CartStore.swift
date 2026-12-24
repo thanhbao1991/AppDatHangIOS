@@ -62,6 +62,7 @@ final class CartStore: ObservableObject {
     @Published private(set) var thuTuIdVoucher: [String] = []
     @Published private(set) var vi: KhachHangVi?
     private var sanPhamDaTungDat: [String] = []
+    private var daTaiMonTungDat = false
     /// SanPhamId món không pha chế (nước lon, ăn vặt, nhóm Khác...) — voucher bỏ qua hẳn các dòng này,
     /// khớp DatHangService.GetSanPhamKhongApDungVoucherIdsAsync bên Backend (2026-10-20).
     @Published private(set) var spKhongApDungVoucher: Set<String> = []
@@ -162,6 +163,7 @@ final class CartStore: ObservableObject {
         voucherDaDung = []
         thuTuNhomVoucher = []
         sanPhamDaTungDat = []
+        daTaiMonTungDat = false
         uuDaiLoaded = false
     }
 
@@ -181,6 +183,22 @@ final class CartStore: ObservableObject {
     /// (laDatLai), DonToiThieu/SoLuongToiThieu cần đạt ngưỡng tương ứng — nếu không đủ điều kiện thì
     /// ẩn khỏi danh sách chọn thay vì hiện rồi báo lỗi/-0đ lúc đặt hàng.
     var vouchersHienThi: [Voucher] { vouchers.filter { voucherDuDieuKien($0) } }
+
+    /// Voucher hiện thẳng ở Giỏ hàng (VoucherNhanhRow): dùng được VÀ có giảm tiền cho giỏ này, giảm nhiều tiền nhất
+    /// đứng đầu (chủ quán 24/12/2026), bằng nhau thì theo thứ tự backend (thuTuId). Voucher đang chọn luôn có mặt để bỏ được.
+    var vouchersChonNhanh: [Voucher] {
+        let viTri = Dictionary(thuTuIdVoucher.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        return vouchersHienThi
+            .filter { v in
+                if v.id == selectedVoucher?.id { return true }
+                // Chưa tải xong lịch sử món thì chưa biết món nào "mới" — đừng hiện rồi lại biến mất.
+                if v.chiApDungKhiCoMonMoi && !daTaiMonTungDat { return false }
+                return soTienGiam(v) > 0
+            }
+            .map { (v: $0, tien: soTienGiam($0), viTri: viTri[$0.id] ?? Int.max) }
+            .sorted { $0.tien != $1.tien ? $0.tien > $1.tien : $0.viTri < $1.viTri }
+            .map(\.v)
+    }
 
     /// Dòng voucher được xét — bỏ món không pha chế. Dòng giỏ cũ thiếu sanPhamId vẫn tính (server chốt).
     var itemsApDungVoucher: [CartItem] {
@@ -292,6 +310,7 @@ final class CartStore: ObservableObject {
         // 09/11/2026: voucher hiện trước, không chờ /vi (API chậm nhất).
         if let moi = await voucherTask { apDungVoucherChon(moi); Self.luuVoucherChon(moi) }
         sanPhamDaTungDat = await spTask
+        daTaiMonTungDat = true
         spKhongApDungVoucher = Set(await loaiTruTask.map { $0.lowercased() })
         validateSelectedVoucher()
         if let moi = await viTask { vi = moi; BoNhoTam.vi = moi; KhachHangSession.shared.capNhatHang(moi.hang) }

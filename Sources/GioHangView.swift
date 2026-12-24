@@ -5,19 +5,109 @@ import SwiftUI
 /// (trước đây gộp cả 3 bước "Hoá đơn/Nhận hàng/Thanh toán" thành 1 timeline dài trong CÙNG tab) theo
 /// yêu cầu tham khảo bố cục Shopee — 2 màn rõ ràng: xem giỏ trước, bấm "Đặt hàng" mới sang bước điền
 /// địa chỉ/chọn thanh toán.
-/// Thẻ NHẮC DÙNG VOUCHER (chủ quán 11/11/2026: "cần hiệu ứng nhắc dùng voucher rõ ràng hơn" — chữ "Chọn voucher" nhấp
-/// nháy cũ quá nhạt). Chỉ hiện khi có voucher dùng được cho giỏ mà khách CHƯA chọn: nền cam nhạt viền nét đứt kiểu vé,
-/// icon vé lắc, "Bạn có N voucher dùng được" + "Tiết kiệm đến Xđ cho đơn này", nút "Chọn" đập nhẹ, vệt sáng quét ngang
-/// mỗi 2,4 giây. Một TimelineView lái cả 3 hiệu ứng.
-/// 11/11/2026: tách thành BannerCamNoiBat dùng chung — nút Nạp Xu tab Tài khoản cũng dùng cho nổi bật.
-private struct NhacVoucherRow: View {
-    let soVoucher: Int
-    let giamToiDa: Double
+/// Hàng voucher CHẠM LÀ DÙNG ở Giỏ hàng (chủ quán 24/12/2026: "chọn voucher hơi lằng nhằng" — thay thẻ "Bạn có N voucher
+/// dùng được" phải mở bảng rồi mới chọn). Hiện hết voucher dùng được cho giỏ này (vuốt ngang); chạm là áp, chạm lại là bỏ,
+/// chạm ô khác là đổi. Voucher % ghi "-10%", KHÔNG đổi ra tiền, nhưng thứ tự vẫn xếp theo tiền giảm thật (chủ quán).
+/// "Tất cả" mở VoucherPickerSheet (cả voucher chưa dùng được).
+/// Một hàng cao 44, không tiêu đề — chủ quán: "bớt chiều cao lại, tiết kiệm không gian để khách xem lại sản phẩm".
+private struct VoucherNhanhRow: View {
+    @EnvironmentObject private var cart: CartStore
+    let ds: [Voucher]
+    let moTatCa: () -> Void
+
+    private static let chuCam = Color(red: 0.70, green: 0.28, blue: 0)
+    private static let camChon = Color(red: 0.76, green: 0.25, blue: 0.05)
+    private static let camVien = Color(red: 0.91, green: 0.54, blue: 0.29)
+    private static let camNen = Color(red: 1, green: 0.945, blue: 0.906)
 
     var body: some View {
-        BannerCamNoiBat(icon: "ticket.fill", tieuDe: "Bạn có \(soVoucher) voucher dùng được",
-                        phu: giamToiDa > 0 ? "Giảm đến \(formatTien(giamToiDa))" : nil,
-                        nut: "Chọn", iconNut: "ticket.fill")
+        HStack(spacing: 8) {
+            ScrollViewReader { cuon in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(ds) { v in oVoucher(v).id(v.id) }
+                    }
+                }
+                // Voucher đang dùng luôn nằm trong tầm nhìn (chọn từ bảng "Tất cả", hoặc quay lại giỏ).
+                .onAppear { if let id = cart.selectedVoucher?.id { cuon.scrollTo(id) } }
+                .onChange(of: cart.selectedVoucher?.id) { id in
+                    if let id { withAnimation { cuon.scrollTo(id) } }
+                }
+            }
+            Button(action: moTatCa) {
+                HStack(spacing: 2) {
+                    Text(chu("Tất cả")).font(.system(size: 13, weight: .semibold))
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                }
+                .foregroundColor(Theme.primary)
+                .frame(height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(height: 44)
+    }
+
+    /// Bỏ chữ "Voucher" đầu tên ("Voucher Tích Điểm Tháng") — thừa ở hàng này, ô ngắn lại thì thấy được nhiều ô hơn.
+    private func tenGon(_ v: Voucher) -> String {
+        let ten = v.tenNgan ?? v.ten
+        return ten.hasPrefix("Voucher ") ? String(ten.dropFirst("Voucher ".count)) : ten
+    }
+
+    private func oVoucher(_ v: Voucher) -> some View {
+        let daChon = cart.selectedVoucher?.id == v.id
+        return Button {
+            cart.selectedVoucher = daChon ? nil : v
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: daChon ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 15, weight: .semibold))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(v.nhanGiamGia).font(.system(size: 14, weight: .heavy))
+                    Text(tenGon(v)).font(.system(size: 11, weight: .medium))
+                }
+                .lineLimit(1)
+            }
+            .foregroundColor(daChon ? .white : Self.chuCam)
+            .padding(.horizontal, 10)
+            .frame(height: 44)
+            .background(daChon ? Self.camChon : Self.camNen)
+            .overlay {
+                // Vệt sáng nhắc khách (như thẻ cũ) — chỉ khi chưa chọn voucher nào.
+                if cart.selectedVoucher == nil {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+                        VetSangQuet(quet: min(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4), 1))
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay {
+                if !daChon {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(Self.camVien, style: StrokeStyle(lineWidth: 1.2, dash: [5, 3]))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Vệt sáng quét ngang (quet 0 → 1) phủ đúng khung cha — dùng chung cho BannerCamNoiBat và ô voucher ở Giỏ hàng. Dịch các
+/// điểm dừng của gradient, KHÔNG dùng offset/rotation như bản đầu (11/11/2026: dải gradient thò ra ngoài thẻ làm ScrollView
+/// tab Tài khoản vuốt ngang được qua 2 cạnh máy).
+private struct VetSangQuet: View {
+    let quet: Double
+    private static func kep(_ x: Double) -> Double { min(1, max(0, x)) }
+
+    var body: some View {
+        LinearGradient(stops: [
+            .init(color: .clear, location: Self.kep(quet * 1.4 - 0.35)),
+            .init(color: .white.opacity(0.7), location: Self.kep(quet * 1.4 - 0.2)),
+            .init(color: .clear, location: Self.kep(quet * 1.4 - 0.05)),
+        ], startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.8))
+        .opacity(quet > 0 && quet < 1 ? 1 : 0)
+        .allowsHitTesting(false)
     }
 }
 
@@ -35,7 +125,6 @@ struct BannerCamNoiBat: View {
 
     private static let cam = Color(red: 0.96, green: 0.45, blue: 0.08)
     private static let chuKy = 2.4
-    private static func kep(_ x: Double) -> Double { min(1, max(0, x)) }
 
     var body: some View {
         if hieuUng {
@@ -93,17 +182,7 @@ struct BannerCamNoiBat: View {
             .padding(.horizontal, 14).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Self.cam.opacity(0.10))
-            // Vệt sáng: dịch các điểm dừng của gradient phủ đúng khung thẻ — KHÔNG dùng offset/rotation như bản đầu
-            // (11/11/2026: dải gradient thò ra ngoài thẻ làm ScrollView tab Tài khoản vuốt ngang được qua 2 cạnh máy).
-            .overlay(
-                LinearGradient(stops: [
-                    .init(color: .clear, location: Self.kep(quet * 1.4 - 0.35)),
-                    .init(color: .white.opacity(0.7), location: Self.kep(quet * 1.4 - 0.2)),
-                    .init(color: .clear, location: Self.kep(quet * 1.4 - 0.05)),
-                ], startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.8))
-                .opacity(quet > 0 && quet < 1 ? 1 : 0)
-                .allowsHitTesting(false)
-            )
+            .overlay(VetSangQuet(quet: quet))
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Self.cam.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [5, 3])))
     }
@@ -255,7 +334,7 @@ struct GioHangView: View {
                 }
                 .buttonStyle(.gradientProminent)
             }
-            .padding(.horizontal).padding(.vertical, 12)
+            .padding(.horizontal).padding(.vertical, 8)
         }
         .background(Color.white)
         .overlay(Rectangle().fill(Theme.divider).frame(height: 1), alignment: .top)
@@ -273,41 +352,32 @@ struct GioHangView: View {
     /// cùng — nhưng đủ để khách THẤY rõ bật Xu có trừ tiền, đúng phản hồi "bật xu chưa thấy trừ tiền".
     private var xuGiam: Double { cart.dungXu ? min(cart.soDuXu, tongSauVoucher) : 0 }
     private var tongSauGiam: Double { max(tongSauVoucher - xuGiam, 0) }
-    /// Bố cục tham khảo ShopeeFood (2026-09-27): 1 dòng bo góc riêng "Đã áp dụng voucher" mở sheet
-    /// chọn voucher, tách hẳn khỏi dòng "Dùng Xu" bên dưới thay vì gộp chung 1 card như bản cũ — Xu
-    /// luôn hiện, không phụ thuộc đã chọn voucher hay chưa. Toggle Xu disable khi số dư = 0.
+    /// Hàng voucher chạm là dùng (VoucherNhanhRow, 24/12/2026), tách khỏi dòng "Dùng Xu" bên dưới — Xu luôn hiện, không phụ
+    /// thuộc đã chọn voucher hay chưa. Toggle Xu disable khi số dư = 0. Giữ khối này THẤP để chừa chỗ xem lại món.
     @ViewBuilder
     private var uuDaiSection: some View {
-        VStack(spacing: 10) {
-            Button { showVoucherSheet = true } label: {
-                if cart.selectedVoucher == nil && !cart.vouchersHienThi.isEmpty {
-                    NhacVoucherRow(soVoucher: cart.vouchersHienThi.count,
-                                   giamToiDa: cart.vouchersHienThi.map { cart.soTienGiam($0) }.max() ?? 0)
-                        .contentShape(Rectangle())
-                } else {
-                HStack {
-                    // Ghi rõ giá trị giảm ngay sau khi chọn (feedback 2026-09-27) thay vì chỉ đếm số
-                    // lượng ưu đãi trần trụi như bản trước.
-                    if voucherGiam > 0 {
-                        Text(chu("Đã áp dụng voucher (-\(formatTien(voucherGiam)))"))
-                            .font(.system(size: 14)).foregroundColor(Theme.textMuted)
-                    } else {
+        VStack(spacing: 8) {
+            if !cart.vouchersChonNhanh.isEmpty {
+                VoucherNhanhRow(ds: cart.vouchersChonNhanh) { showVoucherSheet = true }
+            } else {
+                Button { showVoucherSheet = true } label: {
+                    HStack {
                         Text(chu("Chưa áp dụng voucher"))
                             .font(.system(size: 14)).foregroundColor(Theme.textMuted)
+                        Spacer()
+                        HStack(spacing: 2) {
+                            Text(chu("Chọn voucher")).font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.primary)
+                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.primary)
+                        }
                     }
-                    Spacer()
-                    HStack(spacing: 2) {
-                        Text(chu("Chọn voucher")).font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.primary)
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.primary)
-                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 40)
+                    .background(Theme.bg)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .contentShape(Rectangle())
                 }
-                .padding(.horizontal, 14).padding(.vertical, 12)
-                .background(Theme.bg)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(Rectangle())
-                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
 
             if cart.coMonKhongApDungVoucher {
                 Text(NoiDung.text("voucherKhongApDung"))
@@ -319,29 +389,29 @@ struct GioHangView: View {
             // rõ bật thì giảm bao nhiêu tiền. Bật rồi thì ghi số Xu còn lại (chủ quán 22/11: ghi còn lại, không ghi đã trừ) (feedback 26/10: "bật toggle chưa rõ ràng").
             // 1 Xu = 1đ. Không chèn khoảng trắng trước "đ" — formatTien đã tự ghép liền số+đ.
             Toggle(isOn: $cart.dungXu) {
-                HStack(spacing: 10) {
-                    Theme.xuIcon(28)
-                    VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Theme.xuIcon(24)
+                    VStack(alignment: .leading, spacing: 0) {
                         Text(chu("Dùng \(formatXu(cart.soDuXu))"))
-                            .font(.system(size: 15, weight: .bold)).foregroundColor(Theme.xuTangChu)
+                            .font(.system(size: 14, weight: .bold)).foregroundColor(Theme.xuTangChu)
                         if cart.dungXu {
                             Text(chu("Còn lại \(formatXu(max(cart.soDuXu - xuGiam, 0)))"))
-                                .font(.system(size: 12, weight: .medium)).foregroundColor(Theme.textMuted)
+                                .font(.system(size: 11, weight: .medium)).foregroundColor(Theme.textMuted)
                         } else if cart.soDuXu > 0 {
                             Text(chu("Bật để giảm ngay \(formatTien(min(cart.soDuXu, tongSauVoucher)))"))
-                                .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.xuTangChu.opacity(0.85))
+                                .font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.xuTangChu.opacity(0.85))
                         }
                     }
                 }
             }
             .tint(Theme.xuTangChu)
             .disabled(cart.soDuXu <= 0)
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            .padding(.horizontal, 12).padding(.vertical, 4)
             .background(Theme.xuTangNen)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.xuTangVien, lineWidth: 1.2))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.xuTangVien, lineWidth: 1.2))
         }
-        .padding(.horizontal).padding(.vertical, 10)
+        .padding(.horizontal).padding(.vertical, 8)
     }
 
     @ViewBuilder
