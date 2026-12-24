@@ -18,12 +18,12 @@ final class AppIconSwitcherTests: XCTestCase {
         XCTAssertEqual(AppIconSwitcher.iconMucTieu(maIcon: "NOEL", iconHienTai: "AppIcon-NOEL", lanDoiCuoi: truoc(1), bayGio: bayGio), "AppIcon-NOEL")
     }
 
-    func testDoiChuaDu3Ngay_HoanLai() {
-        XCTAssertEqual(AppIconSwitcher.iconMucTieu(maIcon: "TETDUONG", iconHienTai: "AppIcon-NOEL", lanDoiCuoi: truoc(2.9), bayGio: bayGio), "AppIcon-NOEL")
+    func testDoiChuaDu7Ngay_HoanLai() {
+        XCTAssertEqual(AppIconSwitcher.iconMucTieu(maIcon: "TETDUONG", iconHienTai: "AppIcon-NOEL", lanDoiCuoi: truoc(6.9), bayGio: bayGio), "AppIcon-NOEL")
     }
 
-    func testDoiDu3Ngay_DoiTiep() {
-        XCTAssertEqual(AppIconSwitcher.iconMucTieu(maIcon: "TETDUONG", iconHienTai: "AppIcon-NOEL", lanDoiCuoi: truoc(3), bayGio: bayGio), "AppIcon-TETDUONG")
+    func testDoiDu7Ngay_DoiTiep() {
+        XCTAssertEqual(AppIconSwitcher.iconMucTieu(maIcon: "TETDUONG", iconHienTai: "AppIcon-NOEL", lanDoiCuoi: truoc(7), bayGio: bayGio), "AppIcon-TETDUONG")
     }
 
     func testIconChinhDaDungDip_KhongCanDoi() {

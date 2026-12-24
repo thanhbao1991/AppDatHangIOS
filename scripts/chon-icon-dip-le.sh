@@ -10,7 +10,7 @@
 #   Không có dịp / lỗi mạng → icon quán, KHÔNG làm hỏng build.
 # - Ghi DennIconDip (<MA> hoặc rỗng) vào Info.plist — app đọc để biết icon chính đang đóng gói là dịp nào
 #   (xem AppIconSwitcher.iconMucTieu): server muốn đúng icon đó thì khỏi đổi (không popup), lệch thì app tự đổi
-#   bằng icon phụ (có popup, giãn ≥3 ngày). Vậy bản cập nhật nào ra cũng tiện tay mang icon dịp sắp tới.
+#   bằng icon phụ (có popup, giãn ≥7 ngày). Vậy bản cập nhật nào ra cũng tiện tay mang icon dịp sắp tới.
 # - Lỗi mạng/không có dịp → giữ icon quán, KHÔNG làm hỏng build.
 # - ICON_DIP=<MA> (input icon_dip của workflow) → ép icon dịp đó, dùng khi bản lên store SAU dịp đang hiện (chủ quán
 #   25/12/2026: Apple duyệt ~1 ngày là vừa hết Noel). PHẢI hẹn phát hành từ ngày server đổi icon (nop_ios.py tham số 4),
