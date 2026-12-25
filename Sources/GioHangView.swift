@@ -9,7 +9,7 @@ import SwiftUI
 /// dùng được" phải mở bảng rồi mới chọn). Hiện hết voucher dùng được cho giỏ này (vuốt ngang); chạm là áp, chạm lại là bỏ,
 /// chạm ô khác là đổi. Voucher % ghi "-10%", KHÔNG đổi ra tiền, nhưng thứ tự vẫn xếp theo tiền giảm thật (chủ quán).
 /// "Tất cả" mở VoucherPickerSheet (cả voucher chưa dùng được).
-/// Ít voucher dùng được thì nối thêm voucher mồi (CartStore.vouchersMoi, 25/12/2026): nền trắng, dấu +, chạm hiện cách dùng.
+/// Ít voucher dùng được thì nối thêm voucher mồi (CartStore.vouchersMoi, 25/12/2026): nền trắng, hình hộp quà, chạm hiện cách dùng.
 /// Một hàng cao 44, không tiêu đề — chủ quán: "bớt chiều cao lại, tiết kiệm không gian để khách xem lại sản phẩm".
 private struct VoucherNhanhRow: View {
     @EnvironmentObject private var cart: CartStore
@@ -75,7 +75,7 @@ private struct VoucherNhanhRow: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: laMoi ? "plus" : daChon ? "checkmark.circle.fill" : "circle")
+                Image(systemName: laMoi ? "gift" : daChon ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 15, weight: .semibold))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(v.nhanGiamGia).font(.system(size: 14, weight: .heavy))
