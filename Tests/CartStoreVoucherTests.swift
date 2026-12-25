@@ -202,6 +202,43 @@ final class CartStoreVoucherTests: XCTestCase {
         XCTAssertEqual(cart.vouchersChonNhanh.map(\.id), ["mon-moi"])
     }
 
+    // MARK: - Voucher mồi (25/12/2026)
+
+    /// Ít hơn 3 voucher dùng được thì nối voucher giỏ còn thiếu điều kiện cho đủ 3; đủ điều kiện rồi thì chuyển sang dùng được.
+    @MainActor
+    func test_itVoucher_hienThemVoucherMoi() async {
+        var haiLy = voucher("hai-ly", tien: 5000)
+        haiLy.soLuongToiThieu = 2
+        var sizeL = voucher("size-l", tien: 5000)
+        sizeL.chiApDungKhiCoSizeL = true
+        var topping = voucher("topping", tien: 5000)
+        topping.chiApDungKhiCoTopping = true
+        var tramNghin = voucher("tram-nghin", tien: 5000)
+        tramNghin.donToiThieu = 100_000
+        server([tramNghin, voucher("dat-lai", tien: 5000, datLai: true), haiLy, sizeL, topping, voucher("gio-vang", phanTram: 10)])
+        let cart = CartStore()
+        themMon(cart)
+        await cart.loadUuDaiIfNeeded()
+        XCTAssertEqual(cart.vouchersChonNhanh.map(\.id), ["gio-vang"])
+        XCTAssertEqual(cart.vouchersMoi.map(\.id), ["hai-ly", "size-l"])
+
+        cart.setQuantity(cart.items[0].id, soLuong: 2)
+        XCTAssertEqual(Set(cart.vouchersChonNhanh.map(\.id)), ["gio-vang", "hai-ly"])
+        XCTAssertEqual(cart.vouchersMoi.map(\.id), ["tram-nghin"], "giỏ 80k gần đủ 100k nên được mồi")
+    }
+
+    /// Đủ 3 voucher dùng được thì không mồi thêm.
+    @MainActor
+    func test_duVoucher_khongMoi() async {
+        var haiLy = voucher("hai-ly", tien: 5000)
+        haiLy.soLuongToiThieu = 2
+        server([voucher("a", tien: 5000), voucher("b", tien: 5000), voucher("c", tien: 5000), haiLy])
+        let cart = CartStore()
+        themMon(cart)
+        await cart.loadUuDaiIfNeeded()
+        XCTAssertTrue(cart.vouchersMoi.isEmpty)
+    }
+
     // MARK: - Giá trong giỏ phải là giá server sẽ tính (24/12/2026)
 
     private func mon(_ id: String, gia: Double) -> SanPham {

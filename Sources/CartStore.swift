@@ -255,6 +255,32 @@ final class CartStore: ObservableObject {
         }
     }
 
+    /// Ít hơn số này voucher dùng được thì hàng voucher ở Giỏ hàng hiện thêm voucher mồi cho đủ.
+    static let soVoucherToiThieuOGio = 3
+
+    /// Voucher MỒI ở Giỏ hàng (chủ quán 25/12/2026: "nếu voucher ít quá hiện thêm voucher mồi đi"): khách có quyền dùng, chỉ
+    /// giỏ này còn thiếu điều kiện (Size L, topping, đủ 2 ly...) — chạm hiện cách dùng. Theo thứ tự kéo-thả của quán (thuTuId).
+    /// Không mồi thứ làm ngay trong giỏ không được: "Đặt lại"; đơn tối thiểu mà giỏ chưa được nửa; món mới khi chưa tải
+    /// được lịch sử món.
+    var vouchersMoi: [Voucher] {
+        let soThieu: Int = Self.soVoucherToiThieuOGio - vouchersChonNhanh.count
+        guard soThieu > 0, !itemsApDungVoucher.isEmpty else { return [] }
+        var viTri: [String: Int] = [:]
+        for (i, id) in thuTuIdVoucher.enumerated() where viTri[id] == nil { viTri[id] = i }
+        let ds: [Voucher] = vouchers.filter { (v: Voucher) -> Bool in
+            if voucherDuDieuKien(v) || v.chiApDungKhiDatLai { return false }
+            if v.chiApDungKhiCoMonMoi && !daTaiMonTungDat { return false }
+            if let toiThieu = v.donToiThieu, toiThieu > tongTienApDungVoucher * 2 { return false }
+            return true
+        }
+        let daXep: [Voucher] = ds.sorted { (a: Voucher, b: Voucher) -> Bool in
+            let viTriA: Int = viTri[a.id] ?? Int.max
+            let viTriB: Int = viTri[b.id] ?? Int.max
+            return viTriA < viTriB
+        }
+        return Array(daXep.prefix(soThieu))
+    }
+
     /// Dòng voucher được xét — bỏ món không pha chế. Dòng giỏ cũ thiếu sanPhamId vẫn tính (server chốt).
     var itemsApDungVoucher: [CartItem] {
         items.filter { item in

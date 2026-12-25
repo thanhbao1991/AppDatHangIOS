@@ -9,11 +9,14 @@ import SwiftUI
 /// dùng được" phải mở bảng rồi mới chọn). Hiện hết voucher dùng được cho giỏ này (vuốt ngang); chạm là áp, chạm lại là bỏ,
 /// chạm ô khác là đổi. Voucher % ghi "-10%", KHÔNG đổi ra tiền, nhưng thứ tự vẫn xếp theo tiền giảm thật (chủ quán).
 /// "Tất cả" mở VoucherPickerSheet (cả voucher chưa dùng được).
+/// Ít voucher dùng được thì nối thêm voucher mồi (CartStore.vouchersMoi, 25/12/2026): nền trắng, dấu +, chạm hiện cách dùng.
 /// Một hàng cao 44, không tiêu đề — chủ quán: "bớt chiều cao lại, tiết kiệm không gian để khách xem lại sản phẩm".
 private struct VoucherNhanhRow: View {
     @EnvironmentObject private var cart: CartStore
     let ds: [Voucher]
+    let moi: [Voucher]
     let moTatCa: () -> Void
+    @State private var huongDan: (ten: String, lyDo: String)?
 
     private static let chuCam = Color(red: 0.70, green: 0.28, blue: 0)
     private static let camChon = Color(red: 0.76, green: 0.25, blue: 0.05)
@@ -26,6 +29,7 @@ private struct VoucherNhanhRow: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(ds) { v in oVoucher(v).id(v.id) }
+                        ForEach(moi) { v in oVoucher(v, laMoi: true).id(v.id) }
                     }
                 }
                 // Voucher đang dùng luôn nằm trong tầm nhìn (chọn từ bảng "Tất cả", hoặc quay lại giỏ).
@@ -46,6 +50,13 @@ private struct VoucherNhanhRow: View {
             .buttonStyle(.plain)
         }
         .frame(height: 44)
+        .popupHost { host in
+            host.alert(huongDan?.ten ?? "", isPresented: Binding(get: { huongDan != nil }, set: { if !$0 { huongDan = nil } })) {
+                Button(chu("Đã hiểu")) {}
+            } message: {
+                Text(huongDan?.lyDo ?? "")
+            }
+        }
     }
 
     /// Bỏ chữ "Voucher" đầu tên ("Voucher Tích Điểm Tháng") — thừa ở hàng này, ô ngắn lại thì thấy được nhiều ô hơn.
@@ -54,13 +65,17 @@ private struct VoucherNhanhRow: View {
         return ten.hasPrefix("Voucher ") ? String(ten.dropFirst("Voucher ".count)) : ten
     }
 
-    private func oVoucher(_ v: Voucher) -> some View {
+    private func oVoucher(_ v: Voucher, laMoi: Bool = false) -> some View {
         let daChon = cart.selectedVoucher?.id == v.id
         return Button {
-            cart.selectedVoucher = daChon ? nil : v
+            if laMoi {
+                huongDan = (v.ten, cart.lyDoChuaDuDieuKien(v) ?? "Voucher này chưa áp dụng được cho giỏ hàng hiện tại.")
+            } else {
+                cart.selectedVoucher = daChon ? nil : v
+            }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: daChon ? "checkmark.circle.fill" : "circle")
+                Image(systemName: laMoi ? "plus" : daChon ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 15, weight: .semibold))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(v.nhanGiamGia).font(.system(size: 14, weight: .heavy))
@@ -71,10 +86,10 @@ private struct VoucherNhanhRow: View {
             .foregroundColor(daChon ? .white : Self.chuCam)
             .padding(.leading, 10).padding(.trailing, 14)
             .frame(height: 44)
-            .background(daChon ? Self.camChon : Self.camNen)
+            .background(laMoi ? Color.white : daChon ? Self.camChon : Self.camNen)
             .overlay {
                 // Vệt sáng nhắc khách (như thẻ cũ) — chỉ khi chưa chọn voucher nào.
-                if cart.selectedVoucher == nil {
+                if cart.selectedVoucher == nil && !laMoi {
                     TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
                         VetSangQuet(quet: min(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4), 1))
                     }
@@ -404,8 +419,8 @@ struct GioHangView: View {
     @ViewBuilder
     private var uuDaiSection: some View {
         VStack(spacing: 8) {
-            if !cart.vouchersChonNhanh.isEmpty {
-                VoucherNhanhRow(ds: cart.vouchersChonNhanh) { showVoucherSheet = true }
+            if !cart.vouchersChonNhanh.isEmpty || !cart.vouchersMoi.isEmpty {
+                VoucherNhanhRow(ds: cart.vouchersChonNhanh, moi: cart.vouchersMoi) { showVoucherSheet = true }
             } else {
                 Button { showVoucherSheet = true } label: {
                     HStack {
