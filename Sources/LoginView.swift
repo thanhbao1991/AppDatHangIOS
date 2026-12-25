@@ -56,6 +56,8 @@ struct LoginView: View {
     @State private var moiBanLoi = false
     /// Tài khoản đã tạo xong (OTP đã dùng) — bấm Xác nhận lần nữa chỉ gửi lại SĐT người giới thiệu.
     @State private var daTaoTaiKhoan = false
+    /// Zalo hỏng cho mọi khách lúc đăng ký (26/12/2026): backend cho bỏ qua ô nhập mã — mã nằm ngầm trong otpCode.
+    @State private var boQuaMa = false
     /// Bản dev (DEV_LOGIN): bấm "Đăng ký bằng SĐT" để chạy luồng thật — bản thường luôn false.
     @State private var devLuongThat = false
     @State private var loading = false
@@ -338,7 +340,7 @@ struct LoginView: View {
                           || (laDangKy && tenGoi.trimmingCharacters(in: .whitespaces).isEmpty)) {
                 Task { await submitOtpPassword() }
             }
-            Button(chu("Quay lại")) { step = .otpCode }.foregroundColor(Theme.primary).fontWeight(.semibold)
+            Button(chu("Quay lại")) { if boQuaMa { backToPhone() } else { step = .otpCode } }.foregroundColor(Theme.primary).fontWeight(.semibold)
         }
     }
 
@@ -398,7 +400,7 @@ struct LoginView: View {
 
     private func resetFields() {
         password = ""; otpCode = ""; newPassword = ""; confirmPassword = ""; error = ""
-        laDangKy = false; tenGoi = ""; sdtNguoiMoi = ""; daTaoTaiKhoan = false
+        laDangKy = false; tenGoi = ""; sdtNguoiMoi = ""; daTaoTaiKhoan = false; boQuaMa = false
     }
 
     private func backToPhone() {
@@ -421,6 +423,10 @@ struct LoginView: View {
         if !result.isSuccess {
             error = result.message ?? "Không gửi được mã xác thực."
             return false
+        }
+        if result.data?.boQuaMa == true, let ma = result.data?.otp, !ma.isEmpty {
+            otpCode = ma
+            boQuaMa = true
         }
         return true
     }
@@ -446,6 +452,7 @@ struct LoginView: View {
             step = .password
         } else if await sendOtp() {
             laDangKy = true
+            if boQuaMa { step = .otpPassword; return }
             // Đăng ký mới trước đây KHÔNG đếm ngược (Android có) → bấm "Gửi lại mã" ngay là gặp lỗi đợi 60 giây.
             resendConLai = otpResendCooldown
             OtpDangCho.luu(phone: phone, laDangKy: true)

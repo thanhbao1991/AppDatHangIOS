@@ -225,9 +225,11 @@ actor APIClient {
     }
     #endif
 
-    struct OtpResponse: Decodable { let moPhong: Bool?; let otp: String? }
+    struct OtpResponse: Decodable { let moPhong: Bool?; let otp: String?; let boQuaMa: Bool? }
+    // hoTroBoQuaMa (26/12/2026): Zalo hỏng cho mọi khách + SĐT mới → backend trả boQuaMa = true, app sang thẳng bước đặt mật khẩu.
+    struct GuiOtpBody: Encodable { let soDienThoai: String; let hoTroBoQuaMa: Bool }
     func guiOtp(_ soDienThoai: String) async -> ApiEnvelope<OtpResponse> {
-        await decode("/khachhang-auth/gui-otp", method: "POST", body: jsonBody(SdtBody(soDienThoai: soDienThoai)), authorized: false)
+        await decode("/khachhang-auth/gui-otp", method: "POST", body: jsonBody(GuiOtpBody(soDienThoai: soDienThoai, hoTroBoQuaMa: true)), authorized: false)
     }
 
     struct KiemTraOtpBody: Encodable { let soDienThoai: String; let otp: String }
