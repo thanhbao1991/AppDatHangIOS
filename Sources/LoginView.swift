@@ -58,6 +58,8 @@ struct LoginView: View {
     @State private var daTaoTaiKhoan = false
     /// Zalo hỏng cho mọi khách lúc đăng ký (26/12/2026): backend cho bỏ qua ô nhập mã — mã nằm ngầm trong otpCode.
     @State private var boQuaMa = false
+    /// Chủ quán 26/12/2026: Zalo hỏng → nhập lại SĐT lần 2 thay cho mã (chống gõ nhầm số).
+    @State private var sdtNhapLai = ""
     /// Bản dev (DEV_LOGIN): bấm "Đăng ký bằng SĐT" để chạy luồng thật — bản thường luôn false.
     @State private var devLuongThat = false
     @State private var loading = false
@@ -280,7 +282,31 @@ struct LoginView: View {
         }
     }
 
-    private var otpCodeStep: some View {
+    @ViewBuilder private var otpCodeStep: some View {
+        if boQuaMa { nhapLaiSdtStep } else { otpCodeStepThuong }
+    }
+
+    /// Zalo hỏng cho mọi khách (26/12/2026): thay ô mã bằng ô nhập lại SĐT — KHÔNG hiện số đã nhập để khách gõ lại thật.
+    private var nhapLaiSdtStep: some View {
+        VStack(spacing: 14) {
+            fieldBox(icon: "phone") {
+                TextField(chu("Nhập lại số điện thoại"), text: $sdtNhapLai)
+                    .keyboardType(.phonePad)
+                    .focused($focusedField, equals: "sdtNhapLai")
+            }
+            primaryButton(chu("Tiếp tục"), disabled: loading || sdtNhapLai.filter(\.isNumber).isEmpty) {
+                if sdtNhapLai.filter(\.isNumber) == phone.filter(\.isNumber) {
+                    error = ""
+                    step = .otpPassword
+                } else {
+                    error = "Hai số điện thoại không khớp, bạn kiểm tra lại nhé."
+                }
+            }
+            Button(chu("Đổi SĐT khác")) { backToPhone() }.foregroundColor(Theme.primary).fontWeight(.semibold)
+        }
+    }
+
+    private var otpCodeStepThuong: some View {
         VStack(spacing: 14) {
             // Mở lại app ở bước này (OtpDangCho) thì khách vẫn thấy mã gửi cho số nào.
             fieldBox(icon: "checkmark.circle") { Text(phone) }
@@ -340,7 +366,7 @@ struct LoginView: View {
                           || (laDangKy && tenGoi.trimmingCharacters(in: .whitespaces).isEmpty)) {
                 Task { await submitOtpPassword() }
             }
-            Button(chu("Quay lại")) { if boQuaMa { backToPhone() } else { step = .otpCode } }.foregroundColor(Theme.primary).fontWeight(.semibold)
+            Button(chu("Quay lại")) { step = .otpCode }.foregroundColor(Theme.primary).fontWeight(.semibold)
         }
     }
 
@@ -400,7 +426,7 @@ struct LoginView: View {
 
     private func resetFields() {
         password = ""; otpCode = ""; newPassword = ""; confirmPassword = ""; error = ""
-        laDangKy = false; tenGoi = ""; sdtNguoiMoi = ""; daTaoTaiKhoan = false; boQuaMa = false
+        laDangKy = false; tenGoi = ""; sdtNguoiMoi = ""; daTaoTaiKhoan = false; boQuaMa = false; sdtNhapLai = ""
     }
 
     private func backToPhone() {
@@ -452,7 +478,7 @@ struct LoginView: View {
             step = .password
         } else if await sendOtp() {
             laDangKy = true
-            if boQuaMa { step = .otpPassword; return }
+            if boQuaMa { sdtNhapLai = ""; step = .otpCode; return }
             // Đăng ký mới trước đây KHÔNG đếm ngược (Android có) → bấm "Gửi lại mã" ngay là gặp lỗi đợi 60 giây.
             resendConLai = otpResendCooldown
             OtpDangCho.luu(phone: phone, laDangKy: true)
