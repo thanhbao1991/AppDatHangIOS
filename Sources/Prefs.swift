@@ -26,9 +26,9 @@ enum RuntimeEnv {
 
 /// Wrapper Keychain tối giản — port trực tiếp lý do bản RN dùng expo-secure-store thay AsyncStorage
 /// cho token: Keychain mã hoá, không đọc được kể cả máy jailbreak/backup, khác UserDefaults là
-/// plist plaintext. Chỉ token/refreshToken đi qua đây; dữ liệu không nhạy cảm (tên khách, thietBiId)
-/// vẫn dùng UserDefaults như AppQuanLyIOS.
-private enum Keychain {
+/// plist plaintext. Đi qua đây: token/refreshToken, và thietBiId (cần sống sót qua lần xoá app cài lại);
+/// dữ liệu không nhạy cảm khác (tên khách…) vẫn dùng UserDefaults như AppQuanLyIOS.
+enum Keychain {
     // CI build không code-sign (CODE_SIGNING_ALLOWED=NO) → SecItemAdd thất bại vì thiếu entitlement
     // Keychain, âm thầm không lưu được gì (SecItemAdd trả lỗi nhưng Keychain.set() không throw ra
     // ngoài) — PrefsTests round-trip đọc lại ra nil dù vừa "lưu" xong. Dùng in-memory store khi chạy
@@ -118,11 +118,14 @@ enum Prefs {
         set { defaults.set(newValue, forKey: keyHinhThucThanhToan) }
     }
 
-    /// Sinh 1 lần, ổn định suốt vòng đời cài đặt app — backend dedupe phiên đăng nhập theo thiết bị
-    /// bằng id này (đăng nhập lại cùng máy thu hồi phiên cũ thay vì chồng phiên mới).
+    /// Mã máy: sinh 1 lần — backend gộp phiên đăng nhập theo mã này (đăng nhập lại cùng máy thu hồi phiên cũ thay vì chồng
+    /// phiên mới). Cất trong Keychain vì iOS không xoá Keychain khi xoá app: cài 10 lần vẫn là một máy (chủ quán 25/12/2026).
+    /// Luôn giữ thêm một bản ở UserDefaults (chỗ cất của bản tới 1.0.24): máy đang dùng lên bản này không bị đổi mã, và
+    /// Keychain lỡ mất thì còn mã cũ để cất lại.
     static var thietBiId: String {
-        if let existing = defaults.string(forKey: keyThietBiId) { return existing }
-        let id = "ios-\(UUID().uuidString)"
+        let daCat = Keychain.get(keyThietBiId)
+        let id = daCat ?? defaults.string(forKey: keyThietBiId) ?? "ios-\(UUID().uuidString)"
+        if daCat == nil { Keychain.set(id, key: keyThietBiId) }
         defaults.set(id, forKey: keyThietBiId)
         return id
     }

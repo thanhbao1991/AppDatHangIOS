@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         // Lần trước văng/treo → gửi báo lỗi về server (BaoLoi.swift, 04/12/2026).
         BaoLoi.khoiDong()
+        // Cất mã máy vào Keychain ngay lần mở đầu, không đợi tới lúc đăng nhập — khách xoá app sớm vẫn giữ được mã.
+        _ = Prefs.thietBiId
         // Không xin quyền lúc mới mở app nữa (30/10/2026 — khách chưa biết app để làm gì, hay từ chối); xin sau khi đặt
         // đơn thành công (QuyenThongBao.xinSauKhiDatDon). Đã cho phép từ trước thì vẫn đăng ký nhận push như cũ.
         QuyenThongBao.dangKyNeuDaChoPhep()
