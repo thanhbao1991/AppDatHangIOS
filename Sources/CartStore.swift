@@ -261,7 +261,7 @@ final class CartStore: ObservableObject {
     /// Voucher MỒI ở Giỏ hàng (chủ quán 25/12/2026: "nếu voucher ít quá hiện thêm voucher mồi đi"): khách có quyền dùng, chỉ
     /// giỏ này còn thiếu điều kiện (Size L, topping, đủ 2 ly...) — chạm hiện cách dùng. Theo thứ tự kéo-thả của quán (thuTuId).
     /// Không mồi thứ làm ngay trong giỏ không được: "Đặt lại"; đơn tối thiểu mà giỏ chưa được nửa; món mới khi chưa tải
-    /// được lịch sử món.
+    /// được lịch sử món. Size L và Size XL chung MỘT chỗ (chủ quán 25/12/2026): đã có một cái ở hàng này thì thôi cái kia.
     var vouchersMoi: [Voucher] {
         let soThieu: Int = Self.soVoucherToiThieuOGio - vouchersChonNhanh.count
         guard soThieu > 0, !itemsApDungVoucher.isEmpty else { return [] }
@@ -278,7 +278,16 @@ final class CartStore: ObservableObject {
             let viTriB: Int = viTri[b.id] ?? Int.max
             return viTriA < viTriB
         }
-        return Array(daXep.prefix(soThieu))
+        var daCoSize: Bool = vouchersChonNhanh.contains { $0.chiApDungKhiCoSizeL || $0.chiApDungKhiCoSizeXL }
+        var kq: [Voucher] = []
+        for v in daXep where kq.count < soThieu {
+            if v.chiApDungKhiCoSizeL || v.chiApDungKhiCoSizeXL {
+                if daCoSize { continue }
+                daCoSize = true
+            }
+            kq.append(v)
+        }
+        return kq
     }
 
     /// Dòng voucher được xét — bỏ món không pha chế. Dòng giỏ cũ thiếu sanPhamId vẫn tính (server chốt).

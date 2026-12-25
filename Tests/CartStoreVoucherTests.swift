@@ -227,6 +227,28 @@ final class CartStoreVoucherTests: XCTestCase {
         XCTAssertEqual(cart.vouchersMoi.map(\.id), ["tram-nghin"], "giỏ 80k gần đủ 100k nên được mồi")
     }
 
+    /// Size L / Size XL chung một chỗ: chỉ mồi một cái, và giỏ đã có voucher Size L dùng được thì không mồi Size XL.
+    @MainActor
+    func test_voucherMoi_sizeLVaXLChungMotCho() async {
+        var sizeL = voucher("size-l", tien: 5000)
+        sizeL.chiApDungKhiCoSizeL = true
+        var sizeXL = voucher("size-xl", tien: 5000)
+        sizeXL.chiApDungKhiCoSizeXL = true
+        var topping = voucher("topping", tien: 5000)
+        topping.chiApDungKhiCoTopping = true
+        var haiLy = voucher("hai-ly", tien: 5000)
+        haiLy.soLuongToiThieu = 2
+        server([sizeL, sizeXL, topping, haiLy])
+        let cart = CartStore()
+        themMon(cart)
+        await cart.loadUuDaiIfNeeded()
+        XCTAssertEqual(cart.vouchersMoi.map(\.id), ["size-l", "topping", "hai-ly"])
+
+        cart.updateItem(cart.items[0].id, sanPhamBienTheId: "bt-l", tenBienThe: "Size L", giaBan: 45_000, soLuong: 1, ghiChu: nil, toppings: [])
+        XCTAssertEqual(cart.vouchersChonNhanh.map(\.id), ["size-l"])
+        XCTAssertEqual(cart.vouchersMoi.map(\.id), ["topping", "hai-ly"])
+    }
+
     /// Đủ 3 voucher dùng được thì không mồi thêm.
     @MainActor
     func test_duVoucher_khongMoi() async {
