@@ -294,6 +294,9 @@ struct LoginView: View {
                     .keyboardType(.phonePad)
                     .focused($focusedField, equals: "sdtNhapLai")
             }
+            Text(chu("Nhân viên quán sẽ gọi vào số này để xác nhận khi bạn đặt đơn."))
+                .font(.footnote).foregroundColor(Theme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
             primaryButton(chu("Tiếp tục"), disabled: loading || sdtNhapLai.filter(\.isNumber).isEmpty) {
                 if sdtNhapLai.filter(\.isNumber) == phone.filter(\.isNumber) {
                     error = ""
