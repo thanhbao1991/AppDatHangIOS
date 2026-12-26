@@ -1,0 +1,146 @@
+{
+ "phienBan": 1,
+ "soLy": 5,
+ "ly": [
+  {
+   "ma": "americano",
+   "ten": "Americano",
+   "sanPhamId": "c5bd653a-3e4f-497f-af5b-c288a2f9c8b2",
+   "anhId": "c5bd653a-3e4f-497f-af5b-c288a2f9c8b2",
+   "v": "63930921623",
+   "h": 700,
+   "cat": 118,
+   "day": 699,
+   "w0": 0.517,
+   "w1": 0.886,
+   "tamX": 0.503,
+   "bac": 1,
+   "goiY": "Giữ để rót · Thả tay đúng vạch",
+   "lop": [
+    {
+     "ten": "Cà phê",
+     "mau": "#5C3A2A",
+     "mauDam": "#2F1B10",
+     "toc": 0.38,
+     "dinh": 178
+    }
+   ]
+  },
+  {
+   "ma": "suada",
+   "ten": "Cà Phê Sữa Đá",
+   "sanPhamId": "0a6fa3aa-ea56-4371-852d-9128477105d2",
+   "anhId": "0a6fa3aa-ea56-4371-852d-9128477105d2",
+   "v": "63931357808",
+   "h": 700,
+   "cat": 158,
+   "day": 699,
+   "w0": 0.481,
+   "w1": 0.919,
+   "tamX": 0.499,
+   "da": 0.5,
+   "bac": 2,
+   "goiY": "Có đá: nước dâng nhanh hơn",
+   "lop": [
+    {
+     "ten": "Cà phê sữa",
+     "mau": "#A8703F",
+     "mauDam": "#7A4A26",
+     "toc": 0.4,
+     "dinh": 240
+    }
+   ]
+  },
+  {
+   "ma": "cotdua",
+   "ten": "Cà Phê Cốt Dừa",
+   "sanPhamId": "80beecc8-0fb4-4f17-87f7-543c7a3b74fe",
+   "anhId": "80beecc8-0fb4-4f17-87f7-543c7a3b74fe",
+   "v": "63931021800",
+   "h": 700,
+   "cat": 150,
+   "day": 699,
+   "w0": 0.499,
+   "w1": 0.894,
+   "tamX": 0.499,
+   "bac": 2,
+   "goiY": "Cốt dừa sánh: thả tay sớm, còn chảy thêm",
+   "lop": [
+    {
+     "ten": "Cốt dừa",
+     "mau": "#ECBA84",
+     "mauDam": "#C98E58",
+     "toc": 0.42,
+     "dinh": 240,
+     "len": 0.38,
+     "tat": 0.34
+    }
+   ]
+  },
+  {
+   "ma": "bacxiu",
+   "ten": "Bạc Xỉu Đá",
+   "sanPhamId": "994310a3-ccc4-43bf-82ee-c31561c310ae",
+   "anhId": "994310a3-ccc4-43bf-82ee-c31561c310ae",
+   "v": "63930921605",
+   "h": 700,
+   "cat": 128,
+   "day": 699,
+   "w0": 0.502,
+   "w1": 0.908,
+   "tamX": 0.496,
+   "bac": 3,
+   "goiY": "2 lớp: sữa trước, cà phê sau",
+   "lop": [
+    {
+     "ten": "Sữa",
+     "mau": "#F3ECE0",
+     "mauDam": "#D9CDBA",
+     "toc": 0.4,
+     "dinh": 300
+    },
+    {
+     "ten": "Cà phê",
+     "mau": "#C98850",
+     "mauDam": "#94603D",
+     "toc": 0.32,
+     "dinh": 168,
+     "goiY": "Lớp 2: rót cà phê tới vạch trên"
+    }
+   ]
+  },
+  {
+   "ma": "muoi",
+   "ten": "Cà Phê Muối",
+   "sanPhamId": "daad93d8-f220-45b7-a306-43570a255357",
+   "anhId": "daad93d8-f220-45b7-a306-43570a255357",
+   "v": "63931560085",
+   "h": 700,
+   "cat": 135,
+   "day": 699,
+   "w0": 0.494,
+   "w1": 0.889,
+   "tamX": 0.496,
+   "bac": 3,
+   "goiY": "2 lớp: cà phê trước, kem muối sau",
+   "lop": [
+    {
+     "ten": "Cà phê",
+     "mau": "#8A5A36",
+     "mauDam": "#4E3020",
+     "toc": 0.46,
+     "dinh": 370
+    },
+    {
+     "ten": "Kem muối",
+     "mau": "#F4EEE2",
+     "mauDam": "#E2D3B8",
+     "toc": 0.36,
+     "dinh": 212,
+     "no": 0.04,
+     "goiY": "Kem muối nở thêm, dừng sớm một chút"
+    }
+   ]
+  }
+ ]
+}

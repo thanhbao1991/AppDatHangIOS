@@ -9,7 +9,17 @@ struct UuDaiVoucherView: View {
     private enum Ngan: String, CaseIterable, Identifiable {
         case uuDai = "Ưu đãi"
         case voucher = "Voucher"
+        case troChoi = "Trò chơi"
         var id: String { rawValue }
+
+        /// Ngăn "Trò chơi" (Rót Chuẩn, 27/12/2026) đang chơi thử: chỉ bản dev (TestFlight 9.9.0) mới thấy, bản store không có.
+        static var hienThi: [Ngan] {
+            #if DEV_LOGIN
+            return [.uuDai, .voucher, .troChoi]
+            #else
+            return [.uuDai, .voucher]
+            #endif
+        }
     }
 
     @State private var ngan: Ngan = .uuDai
@@ -19,7 +29,7 @@ struct UuDaiVoucherView: View {
             TitleBar(title: "Ưu đãi", icon: "gift", centerTitle: true, trailing: notificationBell)
 
             Picker("", selection: $ngan) {
-                ForEach(Ngan.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Ngan.hienThi) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
@@ -28,6 +38,7 @@ struct UuDaiVoucherView: View {
             switch ngan {
             case .uuDai: UuDaiView(notificationBell: notificationBell, showHeader: false)
             case .voucher: VoucherCuaToiView(notificationBell: notificationBell, showHeader: false)
+            case .troChoi: RotChuanView()
             }
         }
         .background(Color(.systemBackground))

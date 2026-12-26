@@ -22,6 +22,10 @@ targets:
       # Nền bản đồ quán (OSM, 17/12/2026) đóng gói sẵn — mở màn chọn điểm giao là có, không cần mạng. Xem BanDoQuan.swift.
       - path: Resources/ban-do-nen.geojson
         buildPhase: resources
+      # Trò chơi Rót Chuẩn (27/12/2026): CHỈ file cấu hình dự phòng (~3KB). Ảnh ly dùng ảnh Thực đơn tải từ máy chủ, không
+      # đóng gói ảnh vào app. Bản mới nhất ở https://api.denncoffee.com/tro-choi/rot-chuan/ds.json — xem RotChuanView.swift.
+      - path: Resources/RotChuan/rot-chuan.json
+        buildPhase: resources
     dependencies:
       # Bản đồ quán (17/12/2026) — cùng thư viện với "Bản đồ khách hàng" của AppQuanLyIOS.
       - package: MapLibre
