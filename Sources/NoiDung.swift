@@ -71,7 +71,7 @@ enum NoiDung {
         "moiBanNutChiaSe": "Mời bạn ngay",
         "moiBanTinChiaSe": "Mình đang dùng app đặt món Đenn Coffee nè! Tải app tại {link} , lúc đăng ký nhập SĐT người mời {sdt} giúp mình nha 🎁",
         "moiBanTheLeTieuDe": "Hướng dẫn",
-        "moiBanTheLe": "1. Nhắc bạn bè nhập SĐT của bạn vào ô người giới thiệu khi đăng ký app.\n2. Sau khi bạn bè hoàn thành đơn đầu tiên trong 30 ngày kể từ khi đăng ký, bạn nhận Voucher Giới Thiệu Bạn Bè {xuMoi}đ, bạn bè nhận voucher {xuBan}đ (dùng 1 lần, hạn 30 ngày kể từ ngày nhận).\n3. Đenn có quyền từ chối trao thưởng nếu phát hiện gian lận hoặc lạm dụng chương trình.",
+        "moiBanTheLe": "1. Nhắc bạn bè nhập SĐT của bạn vào ô người giới thiệu khi đăng ký app.\n2. Sau khi bạn bè hoàn thành đơn đầu tiên trong 30 ngày kể từ khi đăng ký, bạn nhận Voucher Giới Thiệu Bạn Bè {xuMoi}đ, bạn bè nhận voucher {xuBan}đ (dùng 1 lần, hạn 30 ngày kể từ ngày nhận).",
         "moiBanDonToiThieu": "Đơn đầu tiên từ {donToiThieu}đ.",
         "moiBanDanhSachTieuDe": "Bạn bè đã mời",
         "moiBanDanhSachTrong": "Chưa có ai. Gửi lời mời cho bạn bè ngay nhé!",
