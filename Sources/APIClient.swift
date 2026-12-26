@@ -756,6 +756,20 @@ actor APIClient {
         await decode("/dat-hang/diem-danh", method: "POST")
     }
 
+    /// Trò chơi Rót Chuẩn (27/12/2026, RotChuanView.swift): bộ ly chung hôm nay, lượt, bảng tuần.
+    func getRotChuan() async -> ApiEnvelope<RCTrangThaiDto> {
+        await decode("/dat-hang/tro-choi/rot-chuan")
+    }
+
+    /// Bắt đầu một ván — lượt bị trừ ngay (thoát giữa chừng không trả lại).
+    func batDauRotChuan() async -> ApiEnvelope<RCBatDauDto> {
+        await decode("/dat-hang/tro-choi/rot-chuan/bat-dau", method: "POST")
+    }
+
+    func ketThucRotChuan(luotId: String, diem: [Int]) async -> ApiEnvelope<RCKetThucDto> {
+        await decode("/dat-hang/tro-choi/rot-chuan/ket-thuc", method: "POST", body: jsonBody(RCKetThucReq(luotId: luotId, diem: diem)))
+    }
+
     /// Lì xì Tết (19/12/2026) — dangTet=false thì tab Ưu đãi ẩn hẳn thẻ lì xì.
     func getLiXiTet() async -> LiXiTetInfo? {
         let env: ApiEnvelope<LiXiTetInfo> = await decode("/dat-hang/li-xi-tet")

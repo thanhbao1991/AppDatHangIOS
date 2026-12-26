@@ -12,14 +12,8 @@ struct UuDaiVoucherView: View {
         case troChoi = "Trò chơi"
         var id: String { rawValue }
 
-        /// Ngăn "Trò chơi" (Rót Chuẩn, 27/12/2026) đang chơi thử: chỉ bản dev (TestFlight 9.9.0) mới thấy, bản store không có.
-        static var hienThi: [Ngan] {
-            #if DEV_LOGIN
-            return [.uuDai, .voucher, .troChoi]
-            #else
-            return [.uuDai, .voucher]
-            #endif
-        }
+        /// Ngăn "Trò chơi" (Rót Chuẩn): thử ở bản dev 27/12/2026, chủ quán duyệt "triển khai thật" cùng ngày.
+        static var hienThi: [Ngan] { [.uuDai, .voucher, .troChoi] }
     }
 
     @State private var ngan: Ngan = .uuDai

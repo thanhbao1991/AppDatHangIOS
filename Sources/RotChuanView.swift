@@ -1,23 +1,19 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Rót Chuẩn (trò chơi bản thử, 27/12/2026)
+// MARK: - Rót Chuẩn (27/12/2026)
 //
-// Ngăn thứ 3 "Trò chơi" của tab Ưu đãi. Hiện CHỈ có ở bản dev (DEV_LOGIN, TestFlight 9.9.0) để chủ quán chơi thử.
-// Bản store không thấy: xem UuDaiVoucherView.
+// Ngăn thứ 3 "Trò chơi" của tab Ưu đãi. Chủ quán duyệt bản thử 27/12/2026 ("ổn, triển khai thật").
 //
-// Rót vào ẢNH LY THẬT của quán (ly tách nền lấy từ menu-images-cat).
+// Rót vào ẢNH LY THẬT của quán (ly tách nền của Thực đơn, menu-images-cat).
 // - Phần đã rót hiện màu của ảnh thật; phần chưa rót là ly trong mờ (chính ảnh đó, xám và mờ, bỏ nắp).
 // - Vạch rót nằm đúng mực nước trong ảnh, nên rót chuẩn thì ly giống hệt ảnh.
 // - Rót xong mỗi ly: hiện nguyên ảnh thật (lấp đầy, đậy nắp, tên món) rồi mới sang ly kế.
 //
-// Danh sách món là DỮ LIỆU, không viết cứng trong code: https://api.denncoffee.com/tro-choi/rot-chuan/ds.json kèm
-// ảnh cùng thư mục. Nguồn gốc ở repo chính, scripts/rot-chuan/ds.json; công cụ đo ly là scripts/rot-chuan/do_ly.py.
-// - Thêm món: đo ảnh → thêm vào ds.json → đẩy lên máy chủ. App tự tải, KHÔNG cần ra bản mới.
-// - App đóng gói sẵn 5 món (Resources/RotChuan) để mất mạng vẫn chơi được.
-// - Mỗi ván rút ngẫu nhiên `soLy` món, xếp dễ → khó theo `bac`.
-//
-// Điểm chỉ lưu trên máy (UserDefaults). Chưa có backend, chưa có giải thật.
+// Luật ở máy chủ (Backend RotChuanService, GET/POST /api/dat-hang/tro-choi/rot-chuan):
+// - Mỗi ngày MỘT bộ ly chung cho cả quán (chủ quán chọn) — máy chủ rút từ ds.json (scripts/rot-chuan/do_ly.py).
+// - Mỗi ngày 3 lượt, lượt tính lúc bấm Chơi; lấy ván cao nhất mỗi ngày; điểm tuần = cộng các ngày.
+// - Hết tuần top 3 nhận voucher (mục Voucher). Không đóng gói ảnh vào app: dùng ảnh Thực đơn đã tải sẵn.
 
 fileprivate func rcMau(_ hex: UInt32, _ a: Double = 1) -> Color {
     let r = Double((hex >> 16) & 0xFF) / 255
@@ -84,10 +80,94 @@ struct RCLyDto: Codable {
     let an: Bool?
 }
 
-struct RCDsDto: Codable {
-    let phienBan: Int?
-    let soLy: Int?
-    let ly: [RCLyDto]
+/// Giải mã từng phần tử riêng: một ly hỏng không làm hỏng cả bộ.
+struct RCMoi<T: Decodable>: Decodable {
+    let v: T?
+    init(from decoder: Decoder) throws { v = try? T(from: decoder) }
+}
+
+struct RCDongBangDto: Decodable, Identifiable {
+    let viTri: Int
+    let ten: String
+    let diem: Int
+    let laBan: Bool
+    let giai: Double
+    var id: Int { viTri }
+}
+
+struct RCGiaiCuaBanDto: Decodable {
+    let viTri: Int
+    let diem: Int
+    let soTien: Double
+    let hetHan: String
+    let daDung: Bool
+}
+
+/// GET /api/dat-hang/tro-choi/rot-chuan — bộ ly hôm nay, lượt, bảng tuần.
+struct RCTrangThaiDto: Decodable {
+    let bat: Bool
+    let thongBao: String?
+    let boLy: [RCLyDto]
+    let tocDo: Double
+    let vung: Double
+    let luotToiDa: Int
+    let luotDaChoi: Int
+    let diemHomNay: Int?
+    let diemTuan: Int
+    let hangTuan: Int?
+    let khongXepHang: Bool
+    let kyLuc: Int
+    let soNguoiChoi: Int
+    let bang: [RCDongBangDto]
+    let giai: [Double]
+    let conGiay: Double
+    let giaiCuaBan: RCGiaiCuaBanDto?
+    let tuanTruoc: [RCDongBangDto]
+
+    enum CodingKeys: String, CodingKey {
+        case bat, thongBao, boLy, tocDo, vung, luotToiDa, luotDaChoi, diemHomNay, diemTuan, hangTuan, khongXepHang, kyLuc
+        case soNguoiChoi, bang, giai, conGiay, giaiCuaBan, tuanTruoc
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        bat = (try? c.decode(Bool.self, forKey: .bat)) ?? false
+        thongBao = try? c.decodeIfPresent(String.self, forKey: .thongBao)
+        let moi: [RCMoi<RCLyDto>] = (try? c.decode([RCMoi<RCLyDto>].self, forKey: .boLy)) ?? []
+        boLy = moi.compactMap { $0.v }
+        tocDo = (try? c.decode(Double.self, forKey: .tocDo)) ?? 1
+        vung = (try? c.decode(Double.self, forKey: .vung)) ?? 1.2
+        luotToiDa = (try? c.decode(Int.self, forKey: .luotToiDa)) ?? 3
+        luotDaChoi = (try? c.decode(Int.self, forKey: .luotDaChoi)) ?? 0
+        diemHomNay = try? c.decodeIfPresent(Int.self, forKey: .diemHomNay)
+        diemTuan = (try? c.decode(Int.self, forKey: .diemTuan)) ?? 0
+        hangTuan = try? c.decodeIfPresent(Int.self, forKey: .hangTuan)
+        khongXepHang = (try? c.decode(Bool.self, forKey: .khongXepHang)) ?? false
+        kyLuc = (try? c.decode(Int.self, forKey: .kyLuc)) ?? 0
+        soNguoiChoi = (try? c.decode(Int.self, forKey: .soNguoiChoi)) ?? 0
+        bang = (try? c.decode([RCDongBangDto].self, forKey: .bang)) ?? []
+        giai = (try? c.decode([Double].self, forKey: .giai)) ?? []
+        conGiay = (try? c.decode(Double.self, forKey: .conGiay)) ?? 0
+        giaiCuaBan = try? c.decodeIfPresent(RCGiaiCuaBanDto.self, forKey: .giaiCuaBan)
+        tuanTruoc = (try? c.decode([RCDongBangDto].self, forKey: .tuanTruoc)) ?? []
+    }
+}
+
+struct RCBatDauDto: Decodable {
+    let luotId: String
+    let luotConLai: Int
+}
+
+struct RCKetThucReq: Encodable {
+    let luotId: String
+    let diem: [Int]
+}
+
+struct RCKetThucDto: Decodable {
+    let tong: Int
+    let caoNhatHomNay: Bool
+    let kyLucMoi: Bool
+    let trangThai: RCTrangThaiDto
 }
 
 struct RCLop {
@@ -155,142 +235,130 @@ struct RCLy {
     }
 }
 
-// MARK: - Kho món: cấu hình từ máy chủ + ảnh của Thực đơn (không đóng gói ảnh trong app)
+// MARK: - Kho: trạng thái máy chủ + ảnh của Thực đơn (không đóng gói ảnh trong app)
 
 final class RCKho: ObservableObject {
     static let shared = RCKho()
-    private static let urlCauHinh = "https://api.denncoffee.com/tro-choi/rot-chuan/ds.json"
+    private static let goc = "https://api.denncoffee.com"
 
-    /// Món chơi được (còn bán trên app, ảnh chưa đổi, đã có ảnh trong máy).
-    @Published private(set) var ds: [RCLy] = []
-    @Published private(set) var soLy: Int = 5
+    @Published private(set) var tt: RCTrangThaiDto?
+    /// Bộ ly hôm nay (thứ tự máy chủ, dễ → khó).
+    @Published private(set) var cups: [RCLy] = []
     /// Ảnh theo URL: bản đủ nét nếu đã tải, không thì bản nhỏ của Thực đơn.
     @Published private(set) var anh: [String: UIImage] = [:]
-    @Published private(set) var daTaiXong = false
-    private var cauHinh: RCDsDto?
-    private var dangTai = false
-
-    private static var tepCache: URL? {
-        guard let goc = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        return goc.appendingPathComponent("rot-chuan-ds.json")
-    }
-
-    init() {
-        let goi = Bundle.main.url(forResource: "rot-chuan", withExtension: "json")
-            ?? Bundle.main.url(forResource: "rot-chuan", withExtension: "json", subdirectory: "RotChuan")
-        cauHinh = RCKho.docTep(RCKho.tepCache) ?? RCKho.docTep(goi)
-    }
-
-    private static func docTep(_ u: URL?) -> RCDsDto? {
-        guard let u = u, let data = try? Data(contentsOf: u) else { return nil }
-        return try? JSONDecoder().decode(RCDsDto.self, from: data)
-    }
+    @Published private(set) var dangTai = false
+    @Published private(set) var loi: String?
+    /// Lúc nhận trạng thái — để đếm ngược tới hết tuần.
+    private(set) var taiLuc = Date()
 
     func anhLy(_ m: RCLy) -> UIImage? { anh[m.urlGoc.absoluteString] ?? anh[m.urlNho.absoluteString] }
+    var sanSang: Bool { !cups.isEmpty && cups.allSatisfy { anhLy($0) != nil } }
+    var luotConLai: Int {
+        guard let t = tt else { return 0 }
+        return max(0, t.luotToiDa - t.luotDaChoi)
+    }
 
     @MainActor
     func taiMoi() async {
         if dangTai { return }
         dangTai = true
-        defer { dangTai = false; daTaiXong = true }
-        // 1. cấu hình mới nhất (vài KB); lỗi mạng thì dùng bản đã lưu / bản đi kèm app
-        if let url = URL(string: RCKho.urlCauHinh + "?t=\(Int(Date().timeIntervalSince1970))") {
-            let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
-            if let kq = try? await URLSession.shared.data(for: req),
-               (kq.1 as? HTTPURLResponse)?.statusCode == 200,
-               let moi = try? JSONDecoder().decode(RCDsDto.self, from: kq.0) {
-                cauHinh = moi
-                if let tep = RCKho.tepCache { try? kq.0.write(to: tep, options: .atomic) }
-            }
+        defer { dangTai = false }
+        await RCKho.guiDiemCho()
+        let env = await APIClient.shared.getRotChuan()
+        guard env.isSuccess, let t = env.data else {
+            if tt == nil { loi = env.message ?? chu("Chưa tải được trò chơi.") }
+            return
         }
-        guard let ch = cauHinh else { return }
-        // 2. thực đơn: món còn bán + ảnh hiện tại (bản lưu đĩa của tab Thực đơn; chưa có thì tải)
-        var sp: [SanPham] = await APIClient.shared.getMenuDiskSnapshot()?.sanPhams ?? []
-        if sp.isEmpty { sp = await APIClient.shared.getSanPhamList() }
-        var theoId: [String: SanPham] = [:]
-        for s in sp where !s.ngungBan && s.storeFoodId != nil && !s.khongLenStore {
-            theoId[s.id.lowercased()] = s
-        }
-        var hop: [RCLy] = []
-        for x in ch.ly where x.an != true {
-            guard let s = theoId[x.sanPhamId.lowercased()], let cat = s.hinhAnhCat else { continue }
-            if let m = RCLy(x, hinhAnhCat: cat) { hop.append(m) }
-        }
-        soLy = max(1, min(ch.soLy ?? 5, hop.count))
-        // 3. ảnh: bản nhỏ của Thực đơn trước (thường đã có sẵn trên đĩa) → chơi được ngay
-        for m in hop where anhLy(m) == nil {
+        loi = nil
+        tt = t
+        taiLuc = Date()
+        cups = await RCKho.dungLy(t.boLy)
+        // Ảnh: bản nhỏ của Thực đơn trước (thường đã nằm sẵn trên đĩa) → chơi được ngay; rồi bản đủ nét (~50KB/ly, 1 lần).
+        for m in cups where anhLy(m) == nil {
             if let a = await ImageCache.shared.load(m.urlNho, px: 0) { anh[m.urlNho.absoluteString] = a }
         }
-        ds = hop.filter { anhLy($0) != nil }
-        // 4. rồi bản đủ nét (mỗi ly ~50KB, tải 1 lần rồi nằm trong bộ nhớ đệm ảnh của app)
-        for m in hop where anh[m.urlGoc.absoluteString] == nil {
+        for m in cups where anh[m.urlGoc.absoluteString] == nil {
             if let a = await ImageCache.shared.load(m.urlGoc, px: 0) { anh[m.urlGoc.absoluteString] = a }
         }
-        ds = hop.filter { anhLy($0) != nil }
     }
-}
 
-// MARK: - Lưu điểm trên máy (bản thử)
+    /// Sau mỗi ván: máy chủ trả trạng thái mới (lượt, điểm tuần, bảng) — cùng bộ ly.
+    @MainActor
+    func capNhat(_ t: RCTrangThaiDto) {
+        tt = t
+        taiLuc = Date()
+    }
 
-enum RCLuu {
-    private static let d = UserDefaults.standard
-    private static let kBest = "rotChuan.best"
-    private static let kNgay = "rotChuan.ngay"
-    private static let kLuot = "rotChuan.luot"
-    private static let vn = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
-
-    private static let dinhDang: DateFormatter = {
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = vn
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-
-    static func khoa(_ date: Date = Date()) -> String { dinhDang.string(from: date) }
-    static var best: Int { d.integer(forKey: kBest) }
-    private static var ngay: [String: Int] { (d.dictionary(forKey: kNgay) as? [String: Int]) ?? [:] }
-    private static var luot: [String: Int] { (d.dictionary(forKey: kLuot) as? [String: Int]) ?? [:] }
-
-    static func cacNgayTuan() -> [String] {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = vn
-        cal.firstWeekday = 2
-        guard let tuan = cal.dateInterval(of: .weekOfYear, for: Date()) else { return [khoa()] }
-        var ra: [String] = []
-        for k in 0..<7 {
-            if let n = cal.date(byAdding: .day, value: k, to: tuan.start) { ra.append(khoa(n)) }
+    /// Ảnh lấy đúng URL của Thực đơn để dùng lại ảnh đã tải. Ảnh trên menu đổi sau khi máy chủ chốt bộ ly hôm nay (hoặc
+    /// Thực đơn chưa tải) thì vẫn chơi đúng bộ chung, ảnh theo số đo.
+    private static func dungLy(_ ds: [RCLyDto]) async -> [RCLy] {
+        var sp: [SanPham] = await APIClient.shared.getMenuDiskSnapshot()?.sanPhams ?? []
+        if sp.isEmpty { sp = await APIClient.shared.getSanPhamList() }
+        var anhMenu: [String: String] = [:]
+        for s in sp {
+            if let c = s.hinhAnhCat { anhMenu[s.id.lowercased()] = c }
+        }
+        var ra: [RCLy] = []
+        for d in ds {
+            if let c = anhMenu[d.sanPhamId.lowercased()], let m = RCLy(d, hinhAnhCat: c) {
+                ra.append(m)
+                continue
+            }
+            let u = "\(goc)/menu-images-cat/nho/\(d.anhId).webp?v=\(d.v)"
+            if let m = RCLy(d, hinhAnhCat: u) { ra.append(m) }
         }
         return ra
     }
 
-    static func diemTuan() -> Int {
-        let n = ngay
-        var tong = 0
-        for k in cacNgayTuan() { tong += n[k] ?? 0 }
-        return tong
+    // Điểm chưa gửi được (mất mạng lúc xong ván) — gửi lại lần mở ngăn sau, trong 20 phút như máy chủ cho phép.
+    private static let kCho = "rotChuan.choGui"
+
+    static func luuCho(luotId: String, diem: [Int]) {
+        let v: [String: Any] = ["luotId": luotId, "diem": diem, "luc": Date().timeIntervalSince1970]
+        UserDefaults.standard.set(v, forKey: kCho)
     }
 
-    static func homNay() -> Int { ngay[khoa()] ?? 0 }
-    static func luotHomNay() -> Int { luot[khoa()] ?? 0 }
+    static func xoaCho() { UserDefaults.standard.removeObject(forKey: kCho) }
 
-    static func ghi(_ tong: Int) {
-        let k = khoa()
-        let giu = Set(cacNgayTuan())
-        var n = ngay.filter { giu.contains($0.key) }
-        var l = luot.filter { giu.contains($0.key) }
-        n[k] = max(n[k] ?? 0, tong)
-        l[k] = (l[k] ?? 0) + 1
-        d.set(n, forKey: kNgay)
-        d.set(l, forKey: kLuot)
-        if tong > best { d.set(tong, forKey: kBest) }
+    static func laLoiMang(_ msg: String?) -> Bool {
+        let m = msg ?? ""
+        return m == "Không kết nối được server." || m.hasPrefix("Server đang gặp sự cố")
     }
 
-    static func xoa() {
-        d.removeObject(forKey: kBest)
-        d.removeObject(forKey: kNgay)
-        d.removeObject(forKey: kLuot)
+    @MainActor
+    static func guiDiemCho() async {
+        guard let c = UserDefaults.standard.dictionary(forKey: kCho),
+              let id = c["luotId"] as? String, let d = c["diem"] as? [Int], let luc = c["luc"] as? Double else { return }
+        if Date().timeIntervalSince1970 - luc > 20 * 60 {
+            xoaCho()
+            return
+        }
+        let env = await APIClient.shared.ketThucRotChuan(luotId: id, diem: d)
+        if env.isSuccess || !laLoiMang(env.message) { xoaCho() }
+    }
+}
+
+fileprivate func rcTien(_ v: Double) -> String {
+    let f = NumberFormatter()
+    f.numberStyle = .decimal
+    f.groupingSeparator = "."
+    f.maximumFractionDigits = 0
+    return (f.string(from: NSNumber(value: v)) ?? "\(Int(v))") + "đ"
+}
+
+/// "2027-01-10T00:00:00" → "10/01".
+fileprivate func rcNgay(_ iso: String) -> String {
+    let p = iso.prefix(10).split(separator: "-")
+    guard p.count == 3 else { return iso }
+    return "\(p[2])/\(p[1])"
+}
+
+fileprivate func rcHuy(_ viTri: Int) -> String {
+    switch viTri {
+    case 1: return "🥇"
+    case 2: return "🥈"
+    case 3: return "🥉"
+    default: return "\(viTri)"
     }
 }
 
@@ -342,7 +410,7 @@ final class RCGame {
     }
     struct Pop { var chu: String; var phu: String; var mau: Color; var t: Double }
     struct Dai { var a: Double; var b: Double; var t: Double; var tot: Bool }
-    struct KetQua { let tong: Int; let kyLucMoi: Bool; let best: Int; let tuan: Int }
+    struct KetQua { let tong: Int }
 
     static let wb: Double = 0.66
     static let aTot: Double = (RCGame.wb + 1) / 2
@@ -383,14 +451,15 @@ final class RCGame {
     private let rungNhe = UIImpactFeedbackGenerator(style: .light)
     private let rungBao = UINotificationFeedbackGenerator()
 
-    init(ds: [RCLy], soLy: Int, anh: [String: UIImage]) {
+    /// Gọi khi xong ván với điểm từng ly (100/ly) — RCPhien gửi lên máy chủ.
+    var khiXong: (([Int]) -> Void)?
+
+    /// cups = bộ ly chung hôm nay (đúng thứ tự máy chủ). tocDo/vung do máy chủ gửi (ds.json).
+    init(cups: [RCLy], anh: [String: UIImage], tocDo: Double, vung: Double) {
         self.anh = anh
-        let n = max(1, min(soLy, ds.count))
-        let lay = Array(ds.shuffled().prefix(n))
-        cups = lay.sorted { $0.bac < $1.bac }
-        let d = UserDefaults.standard
-        tocDo = (d.object(forKey: "rotChuan.tocDo") as? Double) ?? 1
-        vung = (d.object(forKey: "rotChuan.vung") as? Double) ?? 1.2
+        self.cups = cups
+        self.tocDo = min(2, max(0.5, tocDo))
+        self.vung = min(3, max(0.3, vung))
         heSo = cups.map { _ in Double.random(in: 0.93...1.08) }
         rungRot.prepare()
     }
@@ -613,11 +682,9 @@ final class RCGame {
         pha = .het
         tHet = 0
         let tong = diem.reduce(0, +)
-        let cu = RCLuu.best
-        RCLuu.ghi(tong)
-        let moi = tong > cu && cu > 0
-        ketQua = KetQua(tong: tong, kyLucMoi: moi, best: RCLuu.best, tuan: RCLuu.diemTuan())
-        if tong >= 80 * cups.count || moi {
+        ketQua = KetQua(tong: tong)
+        khiXong?(diem)
+        if tong >= 80 * cups.count {
             phaoGiay()
             rungBao.notificationOccurred(.success)
         }
@@ -1113,20 +1180,115 @@ enum RCVe {
     }
 }
 
+// MARK: - Một lượt chơi (lượt đã trừ trên máy chủ lúc bắt đầu)
+
+final class RCPhien: ObservableObject, Identifiable {
+    enum Gui {
+        case cho
+        case dangGui
+        case xong(RCKetThucDto)
+        case loi(String)
+    }
+
+    let id = UUID()
+    let cups: [RCLy]
+    let tocDo: Double
+    let vung: Double
+    @Published var gui: Gui = .cho
+    @Published private(set) var luotId: String
+    /// Lượt còn lại SAU lượt đang chơi.
+    @Published private(set) var luotConLai: Int
+    @Published private(set) var dangBatDau = false
+    @Published var loiBatDau: String?
+    private var diem: [Int] = []
+
+    init(cups: [RCLy], tocDo: Double, vung: Double, luotId: String, luotConLai: Int) {
+        self.cups = cups
+        self.tocDo = tocDo
+        self.vung = vung
+        self.luotId = luotId
+        self.luotConLai = luotConLai
+    }
+
+    var ketQua: RCKetThucDto? {
+        if case .xong(let d) = gui { return d }
+        return nil
+    }
+
+    var loi: String? {
+        if case .loi(let m) = gui { return m }
+        return nil
+    }
+
+    var dangGui: Bool {
+        switch gui {
+        case .cho, .dangGui: return true
+        default: return false
+        }
+    }
+
+    @MainActor
+    func guiDiem(_ d: [Int]) async {
+        diem = d
+        gui = .dangGui
+        RCKho.luuCho(luotId: luotId, diem: d)
+        let env = await APIClient.shared.ketThucRotChuan(luotId: luotId, diem: d)
+        if env.isSuccess, let kq = env.data {
+            RCKho.xoaCho()
+            RCKho.shared.capNhat(kq.trangThai)
+            luotConLai = max(0, kq.trangThai.luotToiDa - kq.trangThai.luotDaChoi)
+            gui = .xong(kq)
+        } else {
+            let m = env.message ?? chu("Chưa lưu được điểm.")
+            if !RCKho.laLoiMang(m) { RCKho.xoaCho() }
+            gui = .loi(m)
+        }
+    }
+
+    @MainActor
+    func guiLai() async { await guiDiem(diem) }
+
+    /// Bắt đầu lượt mới (trừ lượt trên máy chủ). false = không bắt đầu được (hết lượt, mất mạng…), lý do ở loiBatDau.
+    @MainActor
+    func choiTiep() async -> Bool {
+        if dangBatDau { return false }
+        dangBatDau = true
+        defer { dangBatDau = false }
+        let env = await APIClient.shared.batDauRotChuan()
+        guard env.isSuccess, let d = env.data else {
+            loiBatDau = env.message ?? chu("Chưa bắt đầu được, bạn thử lại nhé.")
+            return false
+        }
+        luotId = d.luotId
+        luotConLai = d.luotConLai
+        loiBatDau = nil
+        gui = .cho
+        return true
+    }
+}
+
 // MARK: - Màn chơi (toàn màn hình)
 
 struct RCGameView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject var phien: RCPhien
     @State private var game: RCGame
+    @State private var hoiThoat = false
     @GestureState private var dangGiu = false
-    private let ds: [RCLy]
-    private let soLy: Int
 
-    init(ds: [RCLy], soLy: Int, anh: [String: UIImage]) {
-        self.ds = ds
-        self.soLy = soLy
-        _game = State(initialValue: RCGame(ds: ds, soLy: soLy, anh: anh))
+    init(phien: RCPhien) {
+        self.phien = phien
+        _game = State(initialValue: RCGameView.taoGame(phien))
+    }
+
+    static func taoGame(_ p: RCPhien) -> RCGame {
+        let g = RCGame(cups: p.cups, anh: RCKho.shared.anh, tocDo: p.tocDo, vung: p.vung)
+        g.khiXong = { [weak p] d in
+            guard let p = p else { return }
+            Task { @MainActor in await p.guiDiem(d) }
+        }
+        return g
     }
 
     var body: some View {
@@ -1155,6 +1317,12 @@ struct RCGameView: View {
         }
         .onReceive(RCKho.shared.$anh) { moi in
             game.anh = moi
+        }
+        .confirmationDialog(chu("Thoát ván này?"), isPresented: $hoiThoat, titleVisibility: .visible) {
+            Button(chu("Thoát"), role: .destructive) { dismiss() }
+            Button(chu("Chơi tiếp"), role: .cancel) {}
+        } message: {
+            Text(chu("Lượt này vẫn được tính và không có điểm."))
         }
     }
 
@@ -1186,7 +1354,7 @@ struct RCGameView: View {
             HStack(alignment: .center) {
                 Button {
                     g.tha()
-                    dismiss()
+                    if g.pha == .het { dismiss() } else { hoiThoat = true }
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 16, weight: .bold))
@@ -1265,6 +1433,13 @@ struct RCGameView: View {
         return chu("Barista tập sự")
     }
 
+    private func nhan(_ d: RCKetThucDto?) -> String? {
+        guard let d = d else { return nil }
+        if d.kyLucMoi { return chu("Kỷ lục mới!") }
+        if d.caoNhatHomNay { return chu("Cao nhất hôm nay") }
+        return nil
+    }
+
     private func ketQuaView(_ kq: RCGame.KetQua) -> some View {
         let g = game
         let k = rcEase(g.tHet / 0.9)
@@ -1276,8 +1451,8 @@ struct RCGameView: View {
                 Text(chu("Kết quả"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(Theme.textMuted)
-                if kq.kyLucMoi {
-                    Text(chu("Kỷ lục mới!"))
+                if let n = nhan(phien.ketQua) {
+                    Text(n)
                         .font(.caption.weight(.heavy))
                         .foregroundColor(rcMau(0x4A2A00))
                         .padding(.horizontal, 10)
@@ -1299,36 +1474,8 @@ struct RCGameView: View {
                 HStack(alignment: .top, spacing: 6) {
                     ForEach(0..<g.cups.count, id: \.self) { j in oLy(j) }
                 }
-                Text(chu("Kỷ lục: \(kq.best) · Điểm tuần: \(kq.tuan)"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundColor(.black)
-                Text(chu("Bản thử: chơi không giới hạn. Bản thật: 3 lượt mỗi ngày, top 3 tuần nhận voucher."))
-                    .font(.caption)
-                    .foregroundColor(Theme.textMuted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text(chu("Thoát"))
-                            .font(.headline)
-                            .foregroundColor(.black)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(white: 0.92)))
-                    }
-                    Button {
-                        game = RCGame(ds: ds, soLy: soLy, anh: RCKho.shared.anh)
-                    } label: {
-                        Text(chu("Chơi lại"))
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.primary))
-                    }
-                }
+                trangThaiGui
+                nutCuoi
             }
             .padding(20)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
@@ -1341,6 +1488,98 @@ struct RCGameView: View {
             .allowsHitTesting(false)
         }
         .opacity(min(1, g.tHet / 0.25))
+    }
+
+    @ViewBuilder
+    private var trangThaiGui: some View {
+        if let d = phien.ketQua {
+            let t = d.trangThai
+            if t.khongXepHang {
+                Text(chu("Tài khoản của quán: chơi thử, không xếp hạng."))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(Theme.textMuted)
+            } else if let h = t.hangTuan {
+                Text(chu("Điểm tuần: \(t.diemTuan) · Hạng \(h)"))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(.black)
+            } else {
+                Text(chu("Điểm tuần: \(t.diemTuan)"))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(.black)
+            }
+        } else if let m = phien.loi {
+            VStack(spacing: 6) {
+                Text(m)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(Theme.danger)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if RCKho.laLoiMang(m) {
+                    Button {
+                        Task { await phien.guiLai() }
+                    } label: {
+                        Text(chu("Gửi lại điểm"))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundColor(Theme.primary)
+                    }
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text(chu("Đang lưu điểm…"))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(Theme.textMuted)
+            }
+        }
+    }
+
+    private var nutCuoi: some View {
+        let conLuot = phien.luotConLai > 0
+        return VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                Button {
+                    dismiss()
+                } label: {
+                    Text(chu("Xong"))
+                        .font(.headline)
+                        .foregroundColor(conLuot ? .black : .white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(conLuot ? Color(white: 0.92) : Theme.primary))
+                }
+                if conLuot {
+                    Button {
+                        Task {
+                            if await phien.choiTiep() { game = RCGameView.taoGame(phien) }
+                        }
+                    } label: {
+                        Text(chu("Chơi tiếp · còn \(phien.luotConLai) lượt"))
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.primary))
+                    }
+                    .disabled(phien.dangGui || phien.dangBatDau)
+                    .opacity(phien.dangGui || phien.dangBatDau ? 0.6 : 1)
+                }
+            }
+            if !conLuot {
+                Text(chu("Hết lượt hôm nay. Mai có bộ ly mới!"))
+                    .font(.caption)
+                    .foregroundColor(Theme.textMuted)
+            }
+            if let l = phien.loiBatDau {
+                Text(l)
+                    .font(.caption)
+                    .foregroundColor(Theme.danger)
+                    .multilineTextAlignment(.center)
+            }
+        }
     }
 
     private func oLy(_ j: Int) -> some View {
@@ -1370,48 +1609,67 @@ struct RCGameView: View {
 
 struct RotChuanView: View {
     @ObservedObject private var kho = RCKho.shared
-    @State private var dangChoi = false
-    @State private var lamMoi = 0
-    @AppStorage("rotChuan.tocDo") private var tocDo: Double = 1
-    @AppStorage("rotChuan.vung") private var vung: Double = 1.2
+    @State private var phien: RCPhien?
+    @State private var dangBatDau = false
+    @State private var loiBatDau: String?
 
     var body: some View {
-        let _ = lamMoi
         ScrollView {
             VStack(spacing: 0) {
                 hero
-                thongKe
-                giaiTuan
-                caiDat
+                if let t = kho.tt {
+                    if let g = t.giaiCuaBan { theGiai(g) }
+                    thongKe(t)
+                    bangTuan(t)
+                    if !t.tuanTruoc.isEmpty { tuanTruoc(t) }
+                    theLe(t)
+                }
             }
             .padding(.bottom, 24)
         }
+        .refreshable { await kho.taiMoi() }
         .background(Theme.bg)
         .task { await kho.taiMoi() }
-        .fullScreenCover(isPresented: $dangChoi, onDismiss: { lamMoi += 1 }) {
-            RCGameView(ds: kho.ds, soLy: kho.soLy, anh: kho.anh)
+        .fullScreenCover(item: $phien, onDismiss: { Task { await kho.taiMoi() } }) { p in
+            RCGameView(phien: p)
         }
     }
 
+    @MainActor
+    private func batDau() async {
+        guard !dangBatDau, let t = kho.tt, kho.sanSang else { return }
+        dangBatDau = true
+        defer { dangBatDau = false }
+        let env = await APIClient.shared.batDauRotChuan()
+        guard env.isSuccess, let d = env.data else {
+            loiBatDau = env.message ?? chu("Chưa bắt đầu được, bạn thử lại nhé.")
+            await kho.taiMoi()
+            return
+        }
+        loiBatDau = nil
+        phien = RCPhien(cups: kho.cups, tocDo: t.tocDo, vung: t.vung, luotId: d.luotId, luotConLai: d.luotConLai)
+    }
+
     private var hero: some View {
-        let ds = kho.ds
-        let hienRa: [RCLy] = Array(ds.prefix(5))
+        let hienRa: [RCLy] = Array(kho.cups.prefix(5))
         let giua = hienRa.count / 2
         return ZStack {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(RadialGradient(colors: [rcMau(0x7CC9C0), rcMau(0x3F9690), rcMau(0x0E585A)],
                                      center: UnitPoint(x: 0.5, y: 0.32), startRadius: 4, endRadius: 330))
             VStack(spacing: 12) {
-                HStack(alignment: .bottom, spacing: -16) {
-                    ForEach(0..<hienRa.count, id: \.self) { k in
-                        let lech = abs(k - giua)
-                        anhLy(hienRa[k])
-                            .frame(height: lech == 0 ? 124 : (lech == 1 ? 106 : 90))
-                            .zIndex(Double(10 - lech))
-                            .shadow(color: Color.black.opacity(0.25), radius: 6, y: 4)
+                if !hienRa.isEmpty {
+                    HStack(alignment: .bottom, spacing: -16) {
+                        ForEach(0..<hienRa.count, id: \.self) { k in
+                            let lech = abs(k - giua)
+                            anhLy(hienRa[k])
+                                .frame(height: lech == 0 ? 124 : (lech == 1 ? 106 : 90))
+                                .zIndex(Double(10 - lech))
+                                .shadow(color: Color.black.opacity(0.25), radius: 6, y: 4)
+                        }
                     }
+                    .padding(.top, 4)
                 }
-                .padding(.top, 4)
                 Text(chu("Rót Chuẩn"))
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .foregroundColor(.white)
@@ -1420,42 +1678,13 @@ struct RotChuanView: View {
                     .foregroundColor(Color.white.opacity(0.92))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                if ds.count >= 3 {
-                    Button {
-                        dangChoi = true
-                    } label: {
-                        Text(chu("Chơi"))
-                            .font(.system(size: 19, weight: .heavy, design: .rounded))
-                            .foregroundColor(rcMau(0x4A2A00))
-                            .frame(maxWidth: 220)
-                            .padding(.vertical, 13)
-                            .background(Capsule().fill(LinearGradient(colors: [rcMau(0xFFD36B), rcMau(0xFFB02E)],
-                                                                      startPoint: .top, endPoint: .bottom)))
-                            .shadow(color: Color.black.opacity(0.2), radius: 6, y: 3)
-                    }
-                } else if !kho.daTaiXong {
-                    HStack(spacing: 8) {
-                        ProgressView().tint(.white)
-                        Text(chu("Đang chuẩn bị ly…"))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.white)
-                    }
-                    .padding(.vertical, 13)
-                } else {
-                    Button {
-                        Task { await kho.taiMoi() }
-                    } label: {
-                        Text(chu("Chưa tải được ảnh ly · Thử lại"))
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(rcMau(0x4A2A00))
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 11)
-                            .background(Capsule().fill(Color.white.opacity(0.9)))
-                    }
+                nutChoi
+                if let l = loiBatDau {
+                    Text(l)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundColor(.white)
+                        .multilineTextAlignment(.center)
                 }
-                Text(chu("Bản thử: chơi không giới hạn lượt"))
-                    .font(.caption)
-                    .foregroundColor(Color.white.opacity(0.75))
             }
             .padding(.vertical, 20)
             .padding(.horizontal, 16)
@@ -1463,6 +1692,93 @@ struct RotChuanView: View {
         .padding(.horizontal)
         .padding(.top, 6)
         .padding(.bottom, 6)
+    }
+
+    @ViewBuilder
+    private var nutChoi: some View {
+        if let t = kho.tt {
+            if !t.bat {
+                Text(t.thongBao ?? chu("Trò chơi đang tạm nghỉ, bạn quay lại sau nhé."))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 8)
+            } else if !kho.sanSang {
+                if kho.dangTai {
+                    dangChuanBi
+                } else {
+                    nutThuLai(chu("Chưa tải được ảnh ly · Thử lại"))
+                }
+            } else if kho.luotConLai == 0 {
+                VStack(spacing: 4) {
+                    Text(chu("Hết lượt hôm nay"))
+                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .foregroundColor(Color.white.opacity(0.9))
+                        .frame(maxWidth: 220)
+                        .padding(.vertical, 12)
+                        .background(Capsule().fill(Color.white.opacity(0.18)))
+                    Text(chu("Mai có bộ ly mới, bạn quay lại nhé!"))
+                        .font(.caption)
+                        .foregroundColor(Color.white.opacity(0.8))
+                }
+            } else {
+                VStack(spacing: 6) {
+                    Button {
+                        Task { await batDau() }
+                    } label: {
+                        ZStack {
+                            Text(chu("Chơi"))
+                                .opacity(dangBatDau ? 0 : 1)
+                            if dangBatDau { ProgressView().tint(rcMau(0x4A2A00)) }
+                        }
+                        .font(.system(size: 19, weight: .heavy, design: .rounded))
+                        .foregroundColor(rcMau(0x4A2A00))
+                        .frame(maxWidth: 220)
+                        .padding(.vertical, 13)
+                        .background(Capsule().fill(LinearGradient(colors: [rcMau(0xFFD36B), rcMau(0xFFB02E)],
+                                                                  startPoint: .top, endPoint: .bottom)))
+                        .shadow(color: Color.black.opacity(0.2), radius: 6, y: 3)
+                    }
+                    .disabled(dangBatDau)
+                    Text(chu("Còn \(kho.luotConLai)/\(t.luotToiDa) lượt hôm nay"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(Color.white.opacity(0.85))
+                }
+            }
+        } else if let l = kho.loi {
+            VStack(spacing: 8) {
+                Text(l)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                nutThuLai(chu("Thử lại"))
+            }
+        } else {
+            dangChuanBi
+        }
+    }
+
+    private var dangChuanBi: some View {
+        HStack(spacing: 8) {
+            ProgressView().tint(.white)
+            Text(chu("Đang chuẩn bị ly…"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.white)
+        }
+        .padding(.vertical, 13)
+    }
+
+    private func nutThuLai(_ chuNut: String) -> some View {
+        Button {
+            Task { await kho.taiMoi() }
+        } label: {
+            Text(chuNut)
+                .font(.subheadline.weight(.bold))
+                .foregroundColor(rcMau(0x4A2A00))
+                .padding(.horizontal, 18)
+                .padding(.vertical, 11)
+                .background(Capsule().fill(Color.white.opacity(0.9)))
+        }
     }
 
     @ViewBuilder
@@ -1474,19 +1790,43 @@ struct RotChuanView: View {
         }
     }
 
-    private var thongKe: some View {
+    private func theGiai(_ g: RCGiaiCuaBanDto) -> some View {
         cardBox {
-            HStack(spacing: 0) {
-                oSo(chu("Kỷ lục"), RCLuu.best)
-                Rectangle().fill(Theme.divider).frame(width: 1, height: 34)
-                oSo(chu("Hôm nay"), RCLuu.homNay())
-                Rectangle().fill(Theme.divider).frame(width: 1, height: 34)
-                oSo(chu("Tuần này"), RCLuu.diemTuan())
+            HStack(alignment: .top, spacing: 12) {
+                Text(rcHuy(g.viTri))
+                    .font(.system(size: 34))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(chu("Tuần trước bạn đạt hạng \(g.viTri)!"))
+                        .font(.headline)
+                    if g.daDung {
+                        Text(chu("Bạn đã dùng voucher \(rcTien(g.soTien)). Cảm ơn bạn!"))
+                            .font(.subheadline)
+                            .foregroundColor(Theme.textMuted)
+                    } else {
+                        Text(chu("Voucher \(rcTien(g.soTien)) đã có trong mục Voucher, dùng đến hết ngày \(rcNgay(g.hetHan))."))
+                            .font(.subheadline)
+                            .foregroundColor(Theme.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
     }
 
-    private func oSo(_ ten: String, _ so: Int) -> some View {
+    private func thongKe(_ t: RCTrangThaiDto) -> some View {
+        let hang: String? = t.hangTuan.map { chu("Hạng \($0)") }
+        return cardBox {
+            HStack(spacing: 0) {
+                oSo(chu("Hôm nay"), t.diemHomNay ?? 0, nil)
+                Rectangle().fill(Theme.divider).frame(width: 1, height: 34)
+                oSo(chu("Tuần này"), t.diemTuan, hang)
+                Rectangle().fill(Theme.divider).frame(width: 1, height: 34)
+                oSo(chu("Kỷ lục"), t.kyLuc, nil)
+            }
+        }
+    }
+
+    private func oSo(_ ten: String, _ so: Int, _ phu: String?) -> some View {
         VStack(spacing: 2) {
             Text("\(so)")
                 .font(.system(size: 22, weight: .heavy, design: .rounded))
@@ -1494,27 +1834,138 @@ struct RotChuanView: View {
             Text(ten)
                 .font(.caption)
                 .foregroundColor(Theme.textMuted)
+            if let p = phu {
+                Text(p)
+                    .font(.caption2.weight(.bold))
+                    .foregroundColor(Theme.xuTangChu)
+            }
         }
         .frame(maxWidth: .infinity)
     }
 
-    private var giaiTuan: some View {
-        cardBox {
-            Text(chu("Giải tuần"))
-                .font(.headline)
-            HStack(spacing: 8) {
-                chipGiai("🥇", "15k")
-                chipGiai("🥈", "10k")
-                chipGiai("🥉", "5k")
+    private func chuConLai(_ giay: Double) -> String {
+        let s = max(0, Int(giay))
+        let ngay = s / 86400
+        let gio = (s % 86400) / 3600
+        let phut = (s % 3600) / 60
+        if ngay > 0 { return chu("Còn \(ngay) ngày \(gio) giờ") }
+        if gio > 0 { return chu("Còn \(gio) giờ \(phut) phút") }
+        return chu("Còn \(phut) phút")
+    }
+
+    private func bangTuan(_ t: RCTrangThaiDto) -> some View {
+        let taiLuc = kho.taiLuc
+        let cuaBanNgoaiTop: Bool = (t.hangTuan ?? 0) > t.bang.count
+        return cardBox {
+            HStack {
+                Text(chu("Bảng tuần"))
+                    .font(.headline)
+                Spacer()
+                TimelineView(.periodic(from: Date(), by: 30)) { ctx in
+                    Text(chuConLai(t.conGiay - ctx.date.timeIntervalSince(taiLuc)))
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(Theme.textMuted)
+                        .monospacedDigit()
+                }
             }
-            Text(chu("Mỗi ngày 3 lượt, tính lượt cao nhất. Điểm tuần là tổng điểm các ngày. Top 3 tuần nhận voucher, hạn 7 ngày."))
-                .font(.subheadline)
+            HStack(spacing: 8) {
+                ForEach(0..<t.giai.count, id: \.self) { k in
+                    chipGiai(rcHuy(k + 1), rcTien(t.giai[k]))
+                }
+            }
+            if t.bang.isEmpty {
+                Text(chu("Tuần này chưa có ai chơi. Vào chơi để đứng đầu bảng!"))
+                    .font(.subheadline)
+                    .foregroundColor(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(t.bang) { d in dong(d) }
+                    if cuaBanNgoaiTop, let h = t.hangTuan {
+                        Text("···")
+                            .font(.caption)
+                            .foregroundColor(Theme.textFaint)
+                            .padding(.vertical, 2)
+                        dong(RCDongBangKhung(viTri: h, ten: chu("Bạn"), diem: t.diemTuan, laBan: true, giai: 0))
+                    }
+                }
+            }
+            if t.khongXepHang {
+                Text(chu("Tài khoản của quán: chơi thử, không lên bảng xếp hạng."))
+                    .font(.caption)
+                    .foregroundColor(Theme.textFaint)
+            }
+        }
+    }
+
+    private func dong(_ d: RCDongBangDto) -> some View {
+        dong(RCDongBangKhung(viTri: d.viTri, ten: d.ten, diem: d.diem, laBan: d.laBan, giai: d.giai))
+    }
+
+    private func dong(_ d: RCDongBangKhung) -> some View {
+        HStack(spacing: 10) {
+            Text(rcHuy(d.viTri))
+                .font(d.viTri <= 3 ? .system(size: 20) : .system(size: 14, weight: .bold, design: .rounded))
                 .foregroundColor(Theme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(chu("Bản thử: điểm chỉ lưu trên máy này, chưa có bảng xếp hạng thật."))
-                .font(.caption)
-                .foregroundColor(Theme.textFaint)
-                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 30)
+            Text(d.ten)
+                .font(.subheadline.weight(d.laBan ? .heavy : .semibold))
+                .foregroundColor(.black)
+                .lineLimit(1)
+            Spacer()
+            if d.giai > 0 {
+                Text(rcTien(d.giai))
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(Theme.xuTangChu)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Theme.xuTangNen))
+            }
+            Text("\(d.diem)")
+                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(Theme.primary)
+                .frame(minWidth: 44, alignment: .trailing)
+        }
+        .padding(.vertical, 7)
+        .padding(.horizontal, 8)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(d.laBan ? Theme.xuTangNen.opacity(0.6) : Color.clear))
+    }
+
+    private func tuanTruoc(_ t: RCTrangThaiDto) -> some View {
+        cardBox {
+            Text(chu("Giải tuần trước"))
+                .font(.headline)
+            VStack(spacing: 0) {
+                ForEach(t.tuanTruoc) { d in dong(d) }
+            }
+        }
+    }
+
+    private func theLe(_ t: RCTrangThaiDto) -> some View {
+        let giai: String = t.giai.map { rcTien($0) }.joined(separator: " / ")
+        let cau: [String] = [
+            chu("Mỗi ngày có \(t.luotToiDa) lượt, cả quán chơi chung một bộ ly. Lấy lượt cao nhất trong ngày."),
+            chu("Điểm tuần là tổng điểm cao nhất của các ngày, từ thứ Hai đến Chủ nhật."),
+            chu("Hết tuần, top 3 nhận voucher \(giai), dùng đến hết Chủ nhật tuần sau."),
+            chu("Bằng điểm thì ai đạt trước xếp trên. Mỗi điện thoại nhận tối đa 1 giải mỗi tuần."),
+            chu("Đã bấm Chơi là tính lượt, thoát giữa chừng thì lượt đó không có điểm."),
+        ]
+        return cardBox {
+            Text(chu("Thể lệ"))
+                .font(.headline)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(0..<cau.count, id: \.self) { k in
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("•")
+                        Text(cau[k])
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.subheadline)
+                    .foregroundColor(Theme.textMuted)
+                }
+            }
         }
     }
 
@@ -1524,47 +1975,21 @@ struct RotChuanView: View {
             Text(giaTri)
                 .font(.subheadline.weight(.bold))
                 .foregroundColor(Theme.xuTangChu)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(Capsule().fill(Theme.xuTangNen))
         .overlay(Capsule().stroke(Theme.xuTangVien, lineWidth: 1))
     }
+}
 
-    private var caiDat: some View {
-        cardBox {
-            Text(chu("Chỉnh độ khó (chỉ bản thử)"))
-                .font(.headline)
-            Text(chu("Tốc độ rót"))
-                .font(.subheadline)
-                .foregroundColor(Theme.textMuted)
-            Picker("", selection: $tocDo) {
-                Text(chu("Chậm")).tag(0.8)
-                Text(chu("Vừa")).tag(1.0)
-                Text(chu("Nhanh")).tag(1.25)
-            }
-            .pickerStyle(.segmented)
-            Text(chu("Vùng tính Chuẩn"))
-                .font(.subheadline)
-                .foregroundColor(Theme.textMuted)
-            Picker("", selection: $vung) {
-                Text(chu("Rộng")).tag(2.0)
-                Text(chu("Vừa")).tag(1.2)
-                Text(chu("Hẹp")).tag(0.7)
-            }
-            .pickerStyle(.segmented)
-            Text(chu("Đang có \(kho.ds.count) món · mỗi ván \(kho.soLy) ly"))
-                .font(.caption)
-                .foregroundColor(Theme.textFaint)
-            Button {
-                RCLuu.xoa()
-                lamMoi += 1
-            } label: {
-                Text(chu("Xoá điểm chơi thử"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(Theme.danger)
-            }
-            .padding(.top, 4)
-        }
-    }
+/// Một dòng bảng (dùng chung cho dòng máy chủ gửi và dòng "Bạn" ngoài top).
+struct RCDongBangKhung {
+    let viTri: Int
+    let ten: String
+    let diem: Int
+    let laBan: Bool
+    let giai: Double
 }
