@@ -37,6 +37,8 @@ struct UuDaiView: View {
     @State private var soDuXu: Double?
     @State private var nhanNapXu: String?
     @State private var showTheLe = false
+    @State private var nhanMoiBan: String? = BoNhoTam.vi?.nhanMoiBan
+    @State private var showMoiBan = false
 
     @State private var boxScale: CGFloat = 1
     @State private var boxRotation: Double = 0
@@ -63,6 +65,7 @@ struct UuDaiView: View {
                             // Bỏ card số dư Xu + nút Nạp Xu ở tab Ưu đãi (chủ quán 2026-11-07) — Nạp Xu và số dư vẫn ở card Xu tab Tài khoản.
                             if let liXi, liXi.dangTet { LiXiTetCard(info: liXi) { moLiXi() } }
                             diemDanhCard
+                            moiBanBanner // 27/12/2026 chủ quán: "Mời bạn bè" chèn giữa Điểm danh và Hộp quà
                             vongQuayCard
                         }
                         .padding(.top, 6)
@@ -102,6 +105,7 @@ struct UuDaiView: View {
         }
         .onDisappear { luuBoNhoTam() } // giữ cả lượt quay/điểm danh vừa làm
         .navigationDestination(isPresented: $showTheLe) { TheLeXuView() }
+        .navigationDestination(isPresented: $showMoiBan) { MoiBanView() }
         .popupHost { host in
             host.alert(alertMessage?.title ?? "", isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
                 Button(chu("OK")) {}
@@ -232,6 +236,20 @@ struct UuDaiView: View {
         }
     }
 
+    /// Cùng thẻ cam "Mời bạn bè" ở thẻ Ưu đãi tab Tài khoản (SettingsView.moiBanCard) — không bọc thẻ trắng, chỉ canh lề như card.
+    private var moiBanBanner: some View {
+        Button { showMoiBan = true } label: {
+            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTheTieuDe"),
+                            nhan: nhanMoiBan ?? (NoiDung.text("moiBanTheNhan").isEmpty ? nil : NoiDung.text("moiBanTheNhan")),
+                            phu: NoiDung.text("moiBanTheTaiKhoan").isEmpty ? nil : NoiDung.text("moiBanTheTaiKhoan"),
+                            nut: chu("Mời"), iconNut: "person.badge.plus")
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal)
+        .padding(.vertical, 6)
+    }
+
     private var vongQuayCard: some View {
         cardBox {
             if let ketQuaQuay {
@@ -298,9 +316,9 @@ struct UuDaiView: View {
         }
     }
 
-    private static let dongRong: CGFloat = 224   // bề rộng ảnh hộp đóng (pt)
-    private static let moRong: CGFloat = 282     // bề rộng ảnh hộp mở (pt) — lớn hơn vì có nắp + xu bay
-    private static let moCao: CGFloat = 282 * 1229 / 1168 // theo tỉ lệ ảnh mở
+    private static let dongRong: CGFloat = 168   // bề rộng ảnh hộp đóng (pt)
+    private static let moRong: CGFloat = 212     // bề rộng ảnh hộp mở (pt) — lớn hơn vì có nắp + xu bay
+    private static let moCao: CGFloat = 212 * 1229 / 1168 // theo tỉ lệ ảnh mở
 
     @ViewBuilder
     private var giftBoxView: some View {
@@ -309,10 +327,10 @@ struct UuDaiView: View {
             Circle()
                 .fill(RadialGradient(
                     colors: [Color(red: 1, green: 0.84, blue: 0.40).opacity(quaMo ? 0.55 : 0.24), Color(red: 1, green: 0.84, blue: 0.40).opacity(0)],
-                    center: .center, startRadius: 4, endRadius: 130))
-                .frame(width: 270, height: 270)
+                    center: .center, startRadius: 4, endRadius: 98))
+                .frame(width: 204, height: 204)
                 .scaleEffect(quaMo ? 1.15 : 1)
-                .offset(y: -10)
+                .offset(y: -8)
 
             // Lắc liên tục tính theo thời gian (TimelineView) — chắc chắn không bị animation khác cắt giữa chừng.
             TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !hopQuaCho)) { tl in
@@ -433,6 +451,7 @@ struct UuDaiView: View {
         if let vi = await viKq {
             soDuXu = vi.soDu
             nhanNapXu = vi.nhanNapXu
+            nhanMoiBan = vi.nhanMoiBan
         }
     }
 
