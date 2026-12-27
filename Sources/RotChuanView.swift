@@ -1520,11 +1520,13 @@ struct RCGameView: View {
         .onReceive(RCKho.shared.$anh) { moi in
             game.anh = moi
         }
-        .confirmationDialog(chu("Thoát ván này?"), isPresented: $hoiThoat, titleVisibility: .visible) {
-            Button(chu("Thoát"), role: .destructive) { dismiss() }
-            Button(chu("Chơi tiếp"), role: .cancel) {}
-        } message: {
-            Text(chu("Lượt này vẫn được tính và không có điểm."))
+        .popupHost { host in
+            host.confirmationDialog(chu("Thoát ván này?"), isPresented: $hoiThoat, titleVisibility: .visible) {
+                Button(chu("Thoát"), role: .destructive) { dismiss() }
+                Button(chu("Chơi tiếp"), role: .cancel) {}
+            } message: {
+                Text(chu("Lượt này vẫn được tính và không có điểm."))
+            }
         }
     }
 
@@ -1787,10 +1789,13 @@ struct RotChuanView: View {
         .fullScreenCover(item: $phien, onDismiss: { Task { await kho.taiMoi() } }) { p in
             RCGameView(phien: p)
         }
-        .alert(chu("Thể lệ"), isPresented: $xemTheLe) {
-            Button(chu("Đóng"), role: .cancel) {}
-        } message: {
-            Text(kho.tt.map { theLe($0) } ?? "")
+        // popupHost: tab bar bọc .tint(.white) nên nút "Đóng" gắn thẳng ra chữ trắng vô hình (ảnh chủ quán 27/12).
+        .popupHost { host in
+            host.alert(chu("Thể lệ"), isPresented: $xemTheLe) {
+                Button(chu("Đóng"), role: .cancel) {}
+            } message: {
+                Text(kho.tt.map { theLe($0) } ?? "")
+            }
         }
     }
 
