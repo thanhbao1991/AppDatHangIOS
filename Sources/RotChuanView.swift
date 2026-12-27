@@ -1712,7 +1712,7 @@ struct RCGameView: View {
                             if await phien.choiTiep() { game = RCGameView.taoGame(phien) }
                         }
                     } label: {
-                        Text(chu("Chơi lại (\(phien.luotConLai))"))
+                        Text(chu("Chơi lại"))
                             .font(.headline)
                             .foregroundColor(.white)
                             .lineLimit(1)
