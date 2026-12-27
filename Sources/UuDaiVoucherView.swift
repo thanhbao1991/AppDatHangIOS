@@ -1,19 +1,38 @@
 import SwiftUI
 
-/// Tab "Ưu đãi" gộp Ưu đãi (điểm danh, hộp quà, Xu) + Voucher của tôi — trước là 2 tab riêng, tab bar 6
+/// Tab "Ưu đãi" gộp Ưu đãi (điểm danh, hộp quà, Xu) + Trò chơi + Voucher của tôi — trước là 2 tab riêng, tab bar 6
 /// nút quá chật (feedback so sánh với Katinat/The Coffee House, 5 tab). Một thanh tiêu đề chung,
-/// bên dưới là bộ chọn 2 ngăn.
+/// bên dưới là bộ chọn 3 ngăn, thứ tự do máy chủ gửi (NoiDung "uuDaiThuTu").
 struct UuDaiVoucherView: View {
     var notificationBell: AnyView
 
-    private enum Ngan: String, CaseIterable, Identifiable {
+    enum Ngan: String, CaseIterable, Identifiable {
         case uuDai = "Ưu đãi"
         case voucher = "Voucher"
         case troChoi = "Trò chơi"
         var id: String { rawValue }
 
+        /// Mã ngăn máy chủ dùng trong "uuDaiThuTu".
+        private var ma: String {
+            switch self {
+            case .uuDai: return "uuDai"
+            case .voucher: return "voucher"
+            case .troChoi: return "troChoi"
+            }
+        }
+
         /// Ngăn "Trò chơi" (Rót Chuẩn): thử ở bản dev 27/12/2026, chủ quán duyệt "triển khai thật" cùng ngày.
-        static var hienThi: [Ngan] { [.uuDai, .voucher, .troChoi] }
+        /// Đứng thứ 2 theo chủ quán 27/12/2026; máy chủ đổi được thứ tự.
+        static var hienThi: [Ngan] { theoThuTu(NoiDung.text("uuDaiThuTu")) }
+
+        /// "uuDai,troChoi,voucher" → thứ tự ngăn. Mã lạ / trùng bỏ qua, ngăn thiếu thêm vào cuối (không bao giờ mất ngăn).
+        static func theoThuTu(_ s: String) -> [Ngan] {
+            var kq: [Ngan] = []
+            for ma in s.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+                if let n = allCases.first(where: { $0.ma == ma }), !kq.contains(n) { kq.append(n) }
+            }
+            return kq + allCases.filter { !kq.contains($0) }
+        }
     }
 
     @State private var ngan: Ngan = .uuDai
@@ -31,7 +50,7 @@ struct UuDaiVoucherView: View {
             }
             .pickerStyle(.segmented)
             .overlay {
-                // Picker segmented không có chỗ gắn badge → đặt đè lên góc phải chữ của ngăn cuối.
+                // Picker segmented không có chỗ gắn badge → đặt đè lên góc phải chữ của ngăn Trò chơi.
                 if luotCon > 0, let i = Ngan.hienThi.firstIndex(of: .troChoi) {
                     GeometryReader { geo in
                         let o = geo.size.width / CGFloat(Ngan.hienThi.count)

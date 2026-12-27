@@ -300,11 +300,11 @@ struct SettingsView: View {
     /// Mời bạn (02/12/2026): dòng cam nổi bật cùng kiểu "Nạp Xu", nằm trong thẻ Ví Xu (03/12) → màn MoiBanView.
     private func moiBanCard(_ vi: KhachHangVi) -> some View {
         Button { showMoiBan = true } label: {
-            // 03/12: cùng kiểu dòng "Nạp Xu  Có quà" — "Mời bạn bè  Có quà", nút "Mời".
-            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTheTieuDe"),
+            // 27/12 chủ quán: "Voucher mời bạn bè", bỏ viền thẻ, số tiền trong khung cuống vé nét đứt.
+            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTheVoucher"),
                             nhan: vi.nhanMoiBan ?? (NoiDung.text("moiBanTheNhan").isEmpty ? nil : NoiDung.text("moiBanTheNhan")),
                             phu: NoiDung.text("moiBanTheTaiKhoan").isEmpty ? nil : NoiDung.text("moiBanTheTaiKhoan"),
-                            nut: chu("Mời"), iconNut: "person.badge.plus")
+                            nut: chu("Mời"), iconNut: "person.badge.plus", nhanVe: true)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

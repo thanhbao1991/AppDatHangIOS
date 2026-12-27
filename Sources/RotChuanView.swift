@@ -4,7 +4,7 @@ import UIKit
 
 // MARK: - Rót Chuẩn (27/12/2026)
 //
-// Ngăn thứ 3 "Trò chơi" của tab Ưu đãi. Chủ quán duyệt bản thử 27/12/2026 ("ổn, triển khai thật").
+// Ngăn "Trò chơi" của tab Ưu đãi (thứ tự ngăn: UuDaiVoucherView). Chủ quán duyệt bản thử 27/12/2026 ("ổn, triển khai thật").
 //
 // Rót vào ẢNH LY THẬT của quán (ly tách nền của Thực đơn, menu-images-cat).
 // - Phần đã rót hiện màu của ảnh thật; phần chưa rót là ly trong mờ (chính ảnh đó, xám và mờ, bỏ nắp).

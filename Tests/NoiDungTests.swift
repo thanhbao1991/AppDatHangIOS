@@ -19,4 +19,12 @@ final class NoiDungTests: XCTestCase {
         // {noiDung} để app thay mã nạp riêng của khách
         XCTAssertTrue(NoiDung.text("napXuGiuNoiDung").contains("{noiDung}"))
     }
+
+    // Thứ tự ngăn tab Ưu đãi do máy chủ gửi (27/12/2026): mã lạ/trùng bỏ qua, thiếu thì thêm cuối — không bao giờ mất ngăn.
+    func test_thuTuNganUuDai() {
+        typealias N = UuDaiVoucherView.Ngan
+        XCTAssertEqual(N.theoThuTu("uuDai,troChoi,voucher"), [.uuDai, .troChoi, .voucher])
+        XCTAssertEqual(N.theoThuTu("troChoi, la,troChoi"), [.troChoi, .uuDai, .voucher])
+        XCTAssertEqual(N.theoThuTu(""), [.uuDai, .voucher, .troChoi])
+    }
 }

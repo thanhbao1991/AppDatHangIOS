@@ -247,10 +247,10 @@ struct UuDaiView: View {
     /// Cùng thẻ cam "Mời bạn bè" ở thẻ Ưu đãi tab Tài khoản (SettingsView.moiBanCard) — không bọc thẻ trắng, chỉ canh lề như card.
     private var moiBanBanner: some View {
         Button { showMoiBan = true } label: {
-            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTheTieuDe"),
+            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTheVoucher"),
                             nhan: nhanMoiBan ?? (NoiDung.text("moiBanTheNhan").isEmpty ? nil : NoiDung.text("moiBanTheNhan")),
                             phu: NoiDung.text("moiBanTheTaiKhoan").isEmpty ? nil : NoiDung.text("moiBanTheTaiKhoan"),
-                            nut: chu("Mời"), iconNut: "person.badge.plus")
+                            nut: chu("Mời"), iconNut: "person.badge.plus", nhanVe: true)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

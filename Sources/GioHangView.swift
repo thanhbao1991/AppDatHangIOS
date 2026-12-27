@@ -204,6 +204,8 @@ struct BannerCamNoiBat: View {
     var iconNut: String? = nil
     /// false = bản phẳng, đứng yên (không lắc/đập/vệt sáng) — nút Thanh toán công nợ (chủ quán 13/11/2026).
     var hieuUng = true
+    /// true = thẻ không viền, nhãn nằm trong khung cuống vé nét đứt (thẻ Mời bạn bè — chủ quán 27/12/2026).
+    var nhanVe = false
 
     private static let cam = Color(red: 0.96, green: 0.45, blue: 0.08)
     private static let chuKy = 2.4
@@ -232,16 +234,25 @@ struct BannerCamNoiBat: View {
                     .foregroundColor(Self.cam)
                     .rotationEffect(.degrees(lac))
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(tieuDe)
-                            .font(.system(size: 14, weight: .bold)).foregroundColor(Self.cam)
-                        if let nhan {
-                            Text(nhan)
-                                .font(.system(size: 11, weight: .heavy))
-                                .foregroundColor(Theme.xuTangChu)
-                                .lineLimit(1)
-                                .padding(.horizontal, 7).padding(.vertical, 2)
-                                .background(Capsule().fill(Theme.xuTangNen))
+                    if nhanVe {
+                        // Máy hẹp: thu chữ một nấc, vẫn chật thì ô tiền xuống dòng dưới — không cắt số tiền.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) { tieuDeVe(14); oNhanVe(12) }
+                            HStack(spacing: 5) { tieuDeVe(13); oNhanVe(11) }
+                            VStack(alignment: .leading, spacing: 5) { tieuDeVe(14); oNhanVe(12) }
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            Text(tieuDe)
+                                .font(.system(size: 14, weight: .bold)).foregroundColor(Self.cam)
+                            if let nhan {
+                                Text(nhan)
+                                    .font(.system(size: 11, weight: .heavy))
+                                    .foregroundColor(Theme.xuTangChu)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 7).padding(.vertical, 2)
+                                    .background(Capsule().fill(Theme.xuTangNen))
+                            }
                         }
                     }
                     if let phu {
@@ -249,7 +260,9 @@ struct BannerCamNoiBat: View {
                             .font(.system(size: 12)).foregroundColor(Theme.textMuted)
                     }
                 }
-                Spacer(minLength: 6)
+                // Kiểu vé: cột chữ tự giãn hết chỗ trống (Spacer bên cạnh sẽ chia đôi chỗ, ViewThatFits tưởng chật).
+                .frame(maxWidth: nhanVe ? .infinity : nil, alignment: .leading)
+                if !nhanVe { Spacer(minLength: 6) }
                 HStack(spacing: 3) {
                     if let iconNut { Image(systemName: iconNut).font(.system(size: 11, weight: .bold)) }
                     Text(nut).font(.system(size: 13, weight: .bold))
@@ -266,7 +279,29 @@ struct BannerCamNoiBat: View {
             .background(Self.cam.opacity(0.10))
             .overlay(VetSangQuet(quet: quet))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Self.cam.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [5, 3])))
+            .overlay {
+                if !nhanVe {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(Self.cam.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [5, 3]))
+                }
+            }
+    }
+
+    private func tieuDeVe(_ co: CGFloat) -> some View {
+        Text(tieuDe)
+            .font(.system(size: co, weight: .bold)).foregroundColor(Self.cam)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder private func oNhanVe(_ co: CGFloat) -> some View {
+        if let nhan {
+            Text(nhan)
+                .font(.system(size: co, weight: .heavy))
+                .foregroundColor(VeVoucherMau.chu)
+                .lineLimit(1)
+                .padding(.leading, 8).padding(.trailing, 11)
+                .frame(minHeight: 25)
+                .khungVeVoucher()
+        }
     }
 }
 
