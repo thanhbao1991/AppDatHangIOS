@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 
@@ -91,16 +92,18 @@ struct RCDongBangDto: Decodable, Identifiable {
     let ten: String
     let diem: Int
     let laBan: Bool
-    let giai: Double
+    /// Chữ giải máy chủ gửi sẵn, vd "-30%" (nil = không có giải).
+    let giaiChu: String?
     var id: Int { viTri }
 }
 
 struct RCGiaiCuaBanDto: Decodable {
     let viTri: Int
     let diem: Int
-    let soTien: Double
     let hetHan: String
     let daDung: Bool
+    /// Câu máy chủ gửi sẵn, vd "Voucher giảm 30% đã vào mục Voucher".
+    let chu: String?
 }
 
 /// GET /api/dat-hang/tro-choi/rot-chuan — bộ ly hôm nay, lượt, bảng tuần.
@@ -123,8 +126,13 @@ struct RCTrangThaiDto: Decodable {
     let conGiay: Double
     let giaiCuaBan: RCGiaiCuaBanDto?
     let tuanTruoc: [RCDongBangDto]
+    /// Chữ do máy chủ ráp sẵn (đổi mức giải/thể lệ không cần ra bản app): chip giải, thể lệ, câu dưới nút Chơi lại.
+    let giaiChu: [String]
+    let theLe: [String]
+    let choiLai: String?
 
     enum CodingKeys: String, CodingKey {
+        case giaiChu, theLe, choiLai
         case bat, thongBao, boLy, tocDo, vung, luotToiDa, luotDaChoi, diemHomNay, diemTuan, hangTuan, khongXepHang, kyLuc
         case soNguoiChoi, bang, giai, conGiay, giaiCuaBan, tuanTruoc
     }
@@ -150,6 +158,9 @@ struct RCTrangThaiDto: Decodable {
         conGiay = (try? c.decode(Double.self, forKey: .conGiay)) ?? 0
         giaiCuaBan = try? c.decodeIfPresent(RCGiaiCuaBanDto.self, forKey: .giaiCuaBan)
         tuanTruoc = (try? c.decode([RCDongBangDto].self, forKey: .tuanTruoc)) ?? []
+        giaiChu = (try? c.decode([String].self, forKey: .giaiChu)) ?? []
+        theLe = (try? c.decode([String].self, forKey: .theLe)) ?? []
+        choiLai = try? c.decodeIfPresent(String.self, forKey: .choiLai)
     }
 }
 
@@ -338,21 +349,6 @@ final class RCKho: ObservableObject {
     }
 }
 
-fileprivate func rcTien(_ v: Double) -> String {
-    let f = NumberFormatter()
-    f.numberStyle = .decimal
-    f.groupingSeparator = "."
-    f.maximumFractionDigits = 0
-    return (f.string(from: NSNumber(value: v)) ?? "\(Int(v))") + "đ"
-}
-
-/// "2027-01-10T00:00:00" → "10/01".
-fileprivate func rcNgay(_ iso: String) -> String {
-    let p = iso.prefix(10).split(separator: "-")
-    guard p.count == 3 else { return iso }
-    return "\(p[2])/\(p[1])"
-}
-
 fileprivate func rcHuy(_ viTri: Int) -> String {
     switch viTri {
     case 1: return "🥇"
@@ -488,6 +484,7 @@ final class RCGame {
             return
         }
         capNhat(dt)
+        RCAm.shared.rot(pha == .rot ? flow : 0)
     }
 
     func nhan() {
@@ -584,6 +581,7 @@ final class RCGame {
         tran = true
         giu = false
         rungBao.notificationOccurred(.error)
+        RCAm.shared.phat(.tran)
         if !UIAccessibility.isReduceMotionEnabled { lac = 10 }
         let L = hinh()
         let mau = lop.mau
@@ -634,18 +632,22 @@ final class RCGame {
             chuPop = chu("Chuẩn!")
             mau = rcMau(0xFFC94A)
             rungBao.notificationOccurred(.success)
+            RCAm.shared.phat(.chuan)
             let L = hinh()
             lamSao(L.cx, L.yMan(l.vach))
         } else if sc >= 85 {
             chuPop = chu("Rất sát")
             mau = rcMau(0xB9F0A0)
             rungNhe.impactOccurred()
+            RCAm.shared.phat(.tot)
         } else if sc >= 60 {
             chuPop = sai < 0 ? chu("Hơi thiếu") : chu("Hơi quá")
             mau = rcMau(0xFFE08A)
+            RCAm.shared.phat(.vua)
         } else {
             chuPop = sai < 0 ? chu("Thiếu nhiều") : chu("Quá vạch")
             mau = rcMau(0xFFB199)
+            RCAm.shared.phat(.kem)
         }
         pop = Pop(chu: chuPop, phu: "+\(sc)", mau: mau, t: 0)
         dai = (tran || sc == 100) ? nil : Dai(a: l.vach, b: y, t: 0, tot: sc >= 85)
@@ -684,6 +686,7 @@ final class RCGame {
         let tong = diem.reduce(0, +)
         ketQua = KetQua(tong: tong)
         khiXong?(diem)
+        RCAm.shared.phat(.xong)
         if tong >= 80 * cups.count {
             phaoGiay()
             rungBao.notificationOccurred(.success)
@@ -1180,6 +1183,196 @@ enum RCVe {
     }
 }
 
+// MARK: - Âm thanh (tổng hợp bằng code như bản web thử — không đóng gói file âm thanh)
+
+/// Phiên .ambient: theo nút im lặng của máy, không ngắt nhạc khách đang nghe. Tắt/bật lưu ở "rotChuan.tatAm".
+final class RCAm {
+    static let shared = RCAm()
+    enum Tieng: CaseIterable { case chuan, tot, vua, kem, tran, xong }
+    private static let kTat = "rotChuan.tatAm"
+    private static let sr: Double = 44100
+
+    var tat: Bool {
+        get { UserDefaults.standard.bool(forKey: RCAm.kTat) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: RCAm.kTat)
+            if newValue { rotNode?.volume = 0 }
+        }
+    }
+
+    private var engine: AVAudioEngine?
+    private var hieuUng: [AVAudioPlayerNode] = []
+    private var luot = 0
+    private var rotNode: AVAudioPlayerNode?
+    private var buf: [Tieng: AVAudioPCMBuffer] = [:]
+    private var bufRot: AVAudioPCMBuffer?
+
+    /// Mở màn chơi: dựng engine + tạo sẵn các tiếng (vài ms).
+    func batDau() {
+        guard engine == nil else { return }
+        let ss = AVAudioSession.sharedInstance()
+        try? ss.setCategory(.ambient, options: [.mixWithOthers])
+        try? ss.setActive(true)
+        guard let f = AVAudioFormat(standardFormatWithSampleRate: RCAm.sr, channels: 1) else { return }
+        let e = AVAudioEngine()
+        var ds: [AVAudioPlayerNode] = []
+        for _ in 0..<3 {
+            let n = AVAudioPlayerNode()
+            e.attach(n)
+            e.connect(n, to: e.mainMixerNode, format: f)
+            ds.append(n)
+        }
+        let r = AVAudioPlayerNode()
+        e.attach(r)
+        e.connect(r, to: e.mainMixerNode, format: f)
+        for t in Tieng.allCases { buf[t] = RCAm.taoBuf(RCAm.ve(t), f) }
+        bufRot = RCAm.taoBuf(RCAm.veRot(), f)
+        engine = e
+        hieuUng = ds
+        rotNode = r
+        chay()
+    }
+
+    func ketThuc() {
+        engine?.stop()
+        engine = nil
+        hieuUng = []
+        rotNode = nil
+    }
+
+    /// Engine dừng (cuộc gọi, đổi tai nghe…) thì bật lại.
+    private func chay() {
+        guard let e = engine else { return }
+        if !e.isRunning {
+            do { try e.start() } catch { return }
+        }
+        for n in hieuUng where !n.isPlaying { n.play() }
+        if let r = rotNode, !r.isPlaying, let b = bufRot {
+            r.volume = 0
+            r.scheduleBuffer(b, at: nil, options: .loops, completionHandler: nil)
+            r.play()
+        }
+    }
+
+    func phat(_ t: Tieng) {
+        guard !tat, engine != nil, let b = buf[t], !hieuUng.isEmpty else { return }
+        chay()
+        let n = hieuUng[luot % hieuUng.count]
+        luot += 1
+        n.scheduleBuffer(b, at: nil, options: .interrupts, completionHandler: nil)
+    }
+
+    /// Tiếng rót: to theo lưu lượng (0 = im).
+    func rot(_ muc: Double) {
+        guard let r = rotNode else { return }
+        let v: Float = tat ? 0 : Float(min(1, max(0, muc)))
+        if v > 0 && !(engine?.isRunning ?? false) { chay() }
+        if abs(r.volume - v) > 0.001 { r.volume = v }
+    }
+
+    private static func taoBuf(_ a: [Float], _ f: AVAudioFormat) -> AVAudioPCMBuffer? {
+        guard let b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: AVAudioFrameCount(a.count)), let ch = b.floatChannelData else { return nil }
+        b.frameLength = AVAudioFrameCount(a.count)
+        for i in 0..<a.count { ch[0][i] = max(-1, min(1, a[i])) }
+        return b
+    }
+
+    /// Một nốt: lên trong 12ms rồi tắt dần theo hàm mũ (giống tieng() bản web).
+    private static func ton(_ a: inout [Float], f: Double, t0: Double, dur: Double, tamGiac: Bool, vol: Double) {
+        let i0 = Int(t0 * sr)
+        let n = Int((dur + 0.03) * sr)
+        let len = 0.012
+        for k in 0..<n {
+            let i = i0 + k
+            if i >= a.count { break }
+            let t = Double(k) / sr
+            let g: Double = t < len ? vol * t / len : vol * pow(0.0001 / vol, min(1, (t - len) / (dur - len)))
+            let ph = f * t
+            let x: Double = tamGiac ? 4 * abs(ph - (ph + 0.5).rounded(.down)) - 1 : sin(2 * Double.pi * ph)
+            a[i] += Float(x * g)
+        }
+    }
+
+    private struct Loc {
+        var b0 = 0.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0
+        var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
+
+        /// thong = true: lọc dải (bandpass); false: lọc thấp (lowpass).
+        init(f: Double, q: Double, thong: Bool) {
+            let w = 2 * Double.pi * f / RCAm.sr
+            let al = sin(w) / (2 * q)
+            let c = cos(w)
+            let a0 = 1 + al
+            if thong {
+                b0 = al / a0
+                b1 = 0
+                b2 = -al / a0
+            } else {
+                b0 = (1 - c) / 2 / a0
+                b1 = (1 - c) / a0
+                b2 = (1 - c) / 2 / a0
+            }
+            a1 = -2 * c / a0
+            a2 = (1 - al) / a0
+        }
+
+        mutating func qua(_ x: Double) -> Double {
+            let y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+            x2 = x1
+            x1 = x
+            y2 = y1
+            y1 = y
+            return y
+        }
+    }
+
+    private static func ve(_ t: Tieng) -> [Float] {
+        var dai: Double = 0.32
+        if t == .chuan || t == .xong { dai = 0.66 }
+        if t == .tran { dai = 0.5 }
+        var a = [Float](repeating: 0, count: Int(dai * sr))
+        switch t {
+        case .chuan:
+            ton(&a, f: 1318.5, t0: 0, dur: 0.32, tamGiac: false, vol: 0.16)
+            ton(&a, f: 1975.5, t0: 0.08, dur: 0.5, tamGiac: false, vol: 0.16)
+        case .tot:
+            ton(&a, f: 987.8, t0: 0, dur: 0.25, tamGiac: false, vol: 0.14)
+        case .vua:
+            ton(&a, f: 659.3, t0: 0, dur: 0.22, tamGiac: true, vol: 0.13)
+        case .kem:
+            ton(&a, f: 370, t0: 0, dur: 0.25, tamGiac: true, vol: 0.12)
+        case .tran:
+            var l = Loc(f: 900, q: 0.707, thong: false)
+            for i in 0..<a.count {
+                let x = l.qua(Double.random(in: -1...1))
+                let tt = Double(i) / sr
+                a[i] += Float(x * 0.32 * pow(0.001 / 0.32, min(1, tt / 0.45)))
+            }
+            ton(&a, f: 170, t0: 0, dur: 0.35, tamGiac: false, vol: 0.18)
+        case .xong:
+            let not: [Double] = [523.3, 659.3, 784, 1046.5]
+            for (j, f) in not.enumerated() {
+                ton(&a, f: f, t0: Double(j) * 0.09, dur: 0.32, tamGiac: true, vol: 0.12)
+            }
+        }
+        return a
+    }
+
+    /// Tiếng nước chảy: nhiễu lọc dải 450Hz, nhịp 9Hz — vòng lặp đúng 1 giây (9 nhịp) nên nối không vấp.
+    private static func veRot() -> [Float] {
+        let n = Int(sr)
+        var a = [Float](repeating: 0, count: n)
+        var l = Loc(f: 450, q: 1.6, thong: true)
+        for _ in 0..<Int(sr * 0.2) { _ = l.qua(Double.random(in: -1...1)) }
+        for i in 0..<n {
+            let t = Double(i) / sr
+            let g = 0.2 + 0.06 * sin(2 * Double.pi * 9 * t)
+            a[i] = Float(l.qua(Double.random(in: -1...1)) * g * 2.2)
+        }
+        return a
+    }
+}
+
 // MARK: - Một lượt chơi (lượt đã trừ trên máy chủ lúc bắt đầu)
 
 final class RCPhien: ObservableObject, Identifiable {
@@ -1275,6 +1468,7 @@ struct RCGameView: View {
     @ObservedObject var phien: RCPhien
     @State private var game: RCGame
     @State private var hoiThoat = false
+    @State private var tatAm = RCAm.shared.tat
     @GestureState private var dangGiu = false
 
     init(phien: RCPhien) {
@@ -1309,11 +1503,16 @@ struct RCGameView: View {
             }
         }
         .statusBarHidden(true)
+        .onAppear { RCAm.shared.batDau() }
+        .onDisappear { RCAm.shared.ketThuc() }
         .onChange(of: dangGiu) { v in
             if !v { game.tha() }
         }
         .onChange(of: scenePhase) { p in
-            if p != .active { game.tha() }
+            if p != .active {
+                game.tha()
+                RCAm.shared.rot(0)
+            }
         }
         .onReceive(RCKho.shared.$anh) { moi in
             game.anh = moi
@@ -1352,6 +1551,17 @@ struct RCGameView: View {
                         .background(Circle().fill(Color.black.opacity(0.25)))
                 }
                 .accessibilityLabel(chu("Đóng"))
+                Button {
+                    tatAm.toggle()
+                    RCAm.shared.tat = tatAm
+                } label: {
+                    Image(systemName: tatAm ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(width: 38, height: 38)
+                        .background(Circle().fill(Color.black.opacity(0.25)))
+                }
+                .accessibilityLabel(tatAm ? chu("Bật âm thanh") : chu("Tắt âm thanh"))
                 Spacer()
                 HStack(spacing: 6) {
                     ForEach(0..<g.cups.count, id: \.self) { k in chamDiem(k) }
@@ -1514,6 +1724,13 @@ struct RCGameView: View {
                     .disabled(phien.dangGui || phien.dangBatDau)
                     .opacity(phien.dangGui || phien.dangBatDau ? 0.6 : 1)
                 }
+            }
+            if conLuot, let c = phien.ketQua?.trangThai.choiLai ?? RCKho.shared.tt?.choiLai {
+                Text(c)
+                    .font(.caption)
+                    .foregroundColor(Theme.textMuted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let l = phien.loiBatDau {
                 Text(l)
@@ -1724,7 +1941,7 @@ struct RotChuanView: View {
             HStack(spacing: 12) {
                 Text(rcHuy(g.viTri))
                     .font(.system(size: 30))
-                Text(chu("Voucher \(rcTien(g.soTien)) đã vào mục Voucher"))
+                Text(g.chu ?? "")
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -1766,8 +1983,8 @@ struct RotChuanView: View {
                 }
             }
             HStack(spacing: 8) {
-                ForEach(0..<t.giai.count, id: \.self) { k in
-                    chipGiai(rcHuy(k + 1), rcTien(t.giai[k]))
+                ForEach(0..<t.giaiChu.count, id: \.self) { k in
+                    chipGiai(rcHuy(k + 1), t.giaiChu[k])
                 }
             }
             if t.bang.isEmpty {
@@ -1783,7 +2000,7 @@ struct RotChuanView: View {
                             .font(.caption)
                             .foregroundColor(Theme.textFaint)
                             .padding(.vertical, 2)
-                        dong(RCDongBangKhung(viTri: h, ten: chu("Bạn"), diem: t.diemTuan, laBan: true, giai: 0))
+                        dong(RCDongBangKhung(viTri: h, ten: chu("Bạn"), diem: t.diemTuan, laBan: true, giaiChu: nil))
                     }
                 }
             }
@@ -1791,7 +2008,7 @@ struct RotChuanView: View {
     }
 
     private func dong(_ d: RCDongBangDto) -> some View {
-        dong(RCDongBangKhung(viTri: d.viTri, ten: d.ten, diem: d.diem, laBan: d.laBan, giai: d.giai))
+        dong(RCDongBangKhung(viTri: d.viTri, ten: d.ten, diem: d.diem, laBan: d.laBan, giaiChu: d.giaiChu))
     }
 
     private func dong(_ d: RCDongBangKhung) -> some View {
@@ -1805,8 +2022,8 @@ struct RotChuanView: View {
                 .foregroundColor(.black)
                 .lineLimit(1)
             Spacer()
-            if d.giai > 0 {
-                Text(rcTien(d.giai))
+            if let g = d.giaiChu, !g.isEmpty {
+                Text(g)
                     .font(.caption.weight(.bold))
                     .foregroundColor(Theme.xuTangChu)
                     .padding(.horizontal, 8)
@@ -1825,16 +2042,9 @@ struct RotChuanView: View {
             .fill(d.laBan ? Theme.xuTangNen.opacity(0.6) : Color.clear))
     }
 
-    /// Thể lệ (nút ⓘ cạnh "Bảng tuần"). Có câu Apple không tài trợ — App Store 5.3.2 bắt buộc với cuộc thi có giải.
+    /// Thể lệ (nút ⓘ cạnh "Bảng tuần") — máy chủ gửi từng câu (có câu Apple không tài trợ — App Store 5.3.2).
     private func theLe(_ t: RCTrangThaiDto) -> String {
-        let giai: String = t.giai.map { rcTien($0) }.joined(separator: " / ")
-        let cau: [String] = [
-            chu("Mỗi ngày \(t.luotToiDa) lượt, cả quán chơi chung một bộ ly."),
-            chu("Điểm tuần = cộng điểm cao nhất mỗi ngày (thứ Hai đến Chủ nhật)."),
-            chu("Top 3 tuần nhận voucher \(giai). Bằng điểm thì ai đạt trước xếp trên. Mỗi điện thoại 1 giải."),
-            chu("Trò chơi do Đenn Coffee tổ chức, Apple không tài trợ hay liên quan."),
-        ]
-        return cau.map { "• " + $0 }.joined(separator: "\n")
+        t.theLe.map { "• " + $0 }.joined(separator: "\n")
     }
 
     private func chipGiai(_ huy: String, _ giaTri: String) -> some View {
@@ -1859,5 +2069,5 @@ struct RCDongBangKhung {
     let ten: String
     let diem: Int
     let laBan: Bool
-    let giai: Double
+    let giaiChu: String?
 }
