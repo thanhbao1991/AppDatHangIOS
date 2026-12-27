@@ -244,7 +244,8 @@ struct UuDaiView: View {
         }
     }
 
-    /// Cùng thẻ cam "Mời bạn bè" ở thẻ Ưu đãi tab Tài khoản (SettingsView.moiBanCard) — không bọc thẻ trắng, chỉ canh lề như card.
+    /// Thẻ "Voucher mời bạn bè": không viền, số tiền trong khung cuống vé (chủ quán 27/12/2026 — chỉ tab Ưu đãi; thẻ "Mời bạn bè"
+    /// ở tab Tài khoản, SettingsView.moiBanCard, giữ kiểu viền nét đứt). Không bọc thẻ trắng, chỉ canh lề như card.
     private var moiBanBanner: some View {
         Button { showMoiBan = true } label: {
             BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTheVoucher"),

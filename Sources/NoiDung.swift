@@ -78,7 +78,8 @@ enum NoiDung {
         "moiBanTongXu": "Đã nhận {xu}đ từ Mời bạn",
         "moiBanChoDonDau": "Chưa hoàn thành đơn đầu tiên",
         "moiBanNgayMoi": "Mời ngày {ngay}",
-        "moiBanTheVoucher": "Voucher mời bạn bè",
+        "moiBanTheTieuDe": "Mời bạn bè",
+        "moiBanTheVoucher": "Voucher mời bạn bè", // thẻ ở tab Ưu đãi
         "moiBanTheNhan": "Có quà",
         "moiBanTheTaiKhoan": "",
         "bxhTheTieuDe": "Bảng xếp hạng",
