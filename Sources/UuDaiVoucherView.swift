@@ -12,6 +12,15 @@ struct UuDaiVoucherView: View {
         case troChoi = "Trò chơi"
         var id: String { rawValue }
 
+        /// Chữ trên bộ chọn — qua chu() để máy chủ đổi được (NoiDungApp.DoiChu). Trò chơi hiện là "Mini game" (chủ quán 27/12/2026).
+        var nhan: String {
+            switch self {
+            case .uuDai: return chu("Ưu đãi")
+            case .voucher: return chu("Voucher")
+            case .troChoi: return chu("Mini game")
+            }
+        }
+
         /// Mã ngăn máy chủ dùng trong "uuDaiThuTu".
         private var ma: String {
             switch self {
@@ -46,7 +55,7 @@ struct UuDaiVoucherView: View {
             TitleBar(title: "Ưu đãi", icon: "gift", centerTitle: true, trailing: notificationBell)
 
             Picker("", selection: $ngan) {
-                ForEach(Ngan.hienThi) { Text($0.rawValue).tag($0) }
+                ForEach(Ngan.hienThi) { Text($0.nhan).tag($0) }
             }
             .pickerStyle(.segmented)
             .overlay {
@@ -60,7 +69,7 @@ struct UuDaiVoucherView: View {
                             .frame(minWidth: 18, minHeight: 18)
                             .background(Capsule().fill(Color.red))
                             .overlay(Capsule().stroke(Color.white, lineWidth: 1.2))
-                            .position(x: o * (CGFloat(i) + 0.5) + 44, y: 3)
+                            .position(x: o * (CGFloat(i) + 0.5) + 48, y: 3)
                     }
                     .allowsHitTesting(false)
                 }
