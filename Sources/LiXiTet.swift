@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Lì xì Tết (chủ quán chốt lại 27/12/2026): khách cũ hay mới như nhau — đăng nhập / vào app là hiện màn này (ContentView.kiemTraQua),
-// mùng 1 đến hết mùng 10 Tết, mỗi tài khoản 1 lượt/năm. 1 phong bì, mở ra ngẫu nhiên 1 voucher. Máy chủ quyết hết: có hiện hay
+// mùng 1 đến hết mùng 10 Tết, mỗi tài khoản 1 lượt/năm. 1 phong bì, mở ra "Voucher Tết" giảm theo bậc giá trị đơn (chủ quán 28/12/2026). Máy chủ quyết hết: có hiện hay
 // không (dangTet), có tự mở không (tuMo), voucher nào, chữ gì. Kiểu chọn 1 trong N phong bì ra Xu đã xoá hẳn 27/12/2026.
 //
 // Giao diện: ảnh phong bì `LiXiBao` + nền `LiXiNen` vẽ bằng Gemini (ô tròn giữa phong bì để trống, chữ "Lộc" do app vẽ);
@@ -260,8 +260,8 @@ struct LiXiTetMoView: View {
 
     var body: some View {
         GeometryReader { g in
-            // Phong bì vừa khung: theo chiều ngang (chừa lề) và theo ~52% chiều cao.
-            let rong = min(g.size.width - 56, g.size.height * 0.52 * tiLeBao)
+            // Phong bì vừa khung: theo chiều ngang (chừa lề) và theo ~52% chiều cao; máy thấp thì nhường chỗ cho khối chữ bên dưới.
+            let rong = min(g.size.width - 56, min(g.size.height * 0.52, g.size.height - 350) * tiLeBao)
             ZStack {
                 VStack(spacing: 18) {
                     Spacer(minLength: g.size.height * 0.1)
@@ -277,14 +277,16 @@ struct LiXiTetMoView: View {
                                 .foregroundStyle(MauTet.vangNhu)
                                 .minimumScaleFactor(0.6).lineLimit(1)
                             if let dk = v.dieuKien {
-                                Text(dk).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                                // Voucher theo bậc: mỗi bậc 1 dòng.
+                                Text(dk).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
+                                    .multilineTextAlignment(.center)
                             }
                             if let han = v.hanDung {
                                 Text(han).font(.system(size: 15, weight: .semibold)).foregroundColor(.white.opacity(0.9))
                             }
                         }
                     }
-                    .frame(height: 96)
+                    .frame(height: 132)
                     .transition(.opacity)
                     Button(action: onDong) {
                         Text(chu(xemLai != nil ? "Đóng" : "Nhận lì xì"))

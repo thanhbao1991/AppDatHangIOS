@@ -368,6 +368,14 @@ final class CartStore: ObservableObject {
         return min(v.soTienGiamThucTe(tongTienHang: base, cartItems: itemsApDungVoucher), base)
     }
 
+    /// Mức giảm ghi ở ô voucher Giỏ hàng — voucher theo bậc ("Voucher Tết") ghi đúng số giỏ này được giảm, chưa đủ bậc nào thì
+    /// ghi bậc đầu.
+    func nhanGiamChoGio(_ v: Voucher) -> String {
+        guard let bac = v.bacGiam, let bacDau = bac.first else { return v.nhanGiamGia }
+        let tien: Double = soTienGiam(v)
+        return "-\(formatTien(tien > 0 ? tien : bacDau.giam))"
+    }
+
     /// Giảm giá voucher trừ THẲNG vào tiền hàng (trước ship) — không vượt quá tiền món pha chế.
     func voucherGiam() -> Double {
         selectedVoucher.map(soTienGiam) ?? 0

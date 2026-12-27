@@ -155,6 +155,8 @@ struct Voucher: Codable, Identifiable, Equatable {
     // Trần giảm tối đa — chỉ có ý nghĩa khi loaiGiam == "PhanTram". Xem VoucherEntity.GiamToiDa.
     var giamToiDa: Double?
     var donToiThieu: Double?
+    /// Bậc giảm theo giá trị đơn, thấp → cao — nil = voucher một mức. Xem VoucherBacGiam bên Backend.
+    var bacGiam: [VoucherBac]?
     // Số ly (dòng đồ uống, không tính topping) tối thiểu — chỉ có ý nghĩa khi DieuKien=SoLuongToiThieu
     // nội bộ. nil với voucher loại khác. Xem VoucherKhaDungDto.SoLuongToiThieu.
     var soLuongToiThieu: Int?
@@ -184,22 +186,27 @@ struct Voucher: Codable, Identifiable, Equatable {
     /// nghìn đồng rồi chặn trần giamToiDa), SoTien (kể cả UpsizeMonMoi/ToppingMienPhi) thì cố định
     /// soTienGiam — khớp DatHangService.TinhSoTienGiam bên Backend.
     func soTienGiamThucTe(tongTienHang: Double, cartItems: [CartItem] = []) -> Double {
+        if let bacGiam, !bacGiam.isEmpty { return bacGiam.last { $0.donTu <= tongTienHang }?.giam ?? 0 }
         guard loaiGiam == "PhanTram" else { return soTienGiam }
         let giam = ceil(tongTienHang * (phanTramGiam ?? 0) / 100 / 1000) * 1000
         if let giamToiDa, giamToiDa > 0 { return min(giam, giamToiDa) }
         return giam
     }
 
+    /// Mức giảm cao nhất — voucher theo bậc lấy bậc trên cùng.
+    var mucCaoNhat: Double { bacGiam?.map(\.giam).max() ?? soTienGiam }
+
     /// Nhãn giảm giá dạng RATE (không phải tiền quy đổi cho 1 đơn cụ thể) — khớp
     /// VoucherCuaToi.nhanGiamGia, dùng làm headline ở sheet "Chọn voucher" (CheckoutView) để cùng 1
     /// voucher không hiện 2 con số khác nhau giữa tab Voucher và lúc đặt hàng.
     var nhanGiamGia: String {
-        loaiGiam == "PhanTram" ? "-\(Int(phanTramGiam ?? 0))%" : "-\(formatTien(soTienGiam))"
+        loaiGiam == "PhanTram" ? "-\(Int(phanTramGiam ?? 0))%" : "-\(formatTien(mucCaoNhat))"
     }
 
     /// "Tối đa Xđ" khi voucher % có trần giảm — khớp VoucherCuaToi.nhanGiamToiDa, hiện Y HỆT tab
     /// Voucher (không hiện số tiền quy đổi riêng cho đơn hiện tại).
     var nhanGiamToiDa: String? {
+        if let bacGiam, !bacGiam.isEmpty { return chu("Tối đa, tuỳ đơn") }
         guard loaiGiam == "PhanTram", let giamToiDa, giamToiDa > 0 else { return nil }
         return "Tối đa \(formatTien(giamToiDa))"
     }
@@ -208,7 +215,7 @@ struct Voucher: Codable, Identifiable, Equatable {
     /// VoucherCuaToi.giaTriGiamThamKhao, dùng làm khoá sắp xếp DỰ PHÒNG ở VoucherPickerSheet cho
     /// voucher KHÔNG có donToiThieu (topping/upsize/đặt lại...) khi chưa đủ điều kiện.
     var giaTriGiamThamKhao: Double {
-        loaiGiam == "PhanTram" ? (giamToiDa ?? 0) : soTienGiam
+        loaiGiam == "PhanTram" ? (giamToiDa ?? 0) : mucCaoNhat
     }
 }
 
@@ -226,6 +233,12 @@ struct VoucherChon: Codable {
     var daDung: [VoucherCuaToi]?
 }
 
+/// 1 bậc của voucher giảm theo giá trị đơn ("Voucher Tết", chủ quán 28/12/2026): đơn từ donTu thì giảm giam.
+struct VoucherBac: Codable, Equatable {
+    let donTu: Double
+    let giam: Double
+}
+
 struct VoucherCuaToi: Codable, Identifiable {
     let id: String
     /// Tên/mô tả đã bỏ mức giảm (chỉ ở /voucher/chon — sheet "Chọn voucher", khối trái thẻ đã ghi mức giảm). nil = dùng ten/moTa.
@@ -240,6 +253,8 @@ struct VoucherCuaToi: Codable, Identifiable {
     var phanTramGiam: Double?
     var giamToiDa: Double?
     var donToiThieu: Double?
+    /// Bậc giảm theo giá trị đơn, thấp → cao — nil = voucher một mức. Xem VoucherBacGiam bên Backend.
+    var bacGiam: [VoucherBac]?
     let daSuDung: Bool
     // Có giá trị (vd 2) khi voucher cho phép dùng NHIỀU HƠN 1 lần/tài khoản (UpsizeMonMoi/
     // ToppingMienPhi) — nil với voucher loại khác (1 lần hoặc không giới hạn).
@@ -269,7 +284,7 @@ struct VoucherCuaToi: Codable, Identifiable {
     /// tiền tối đa khách có thể được giảm, đã hiện sẵn ở nhãn "Tối đa Xđ" trên card), SoTien dùng thẳng
     /// soTienGiam.
     var giaTriGiamThamKhao: Double {
-        loaiGiam == "PhanTram" ? (giamToiDa ?? 0) : soTienGiam
+        loaiGiam == "PhanTram" ? (giamToiDa ?? 0) : mucCaoNhat
     }
 
     /// "Từ 23/09" — nhãn cho voucher chưa tới ngày, nil với voucher dùng được ngay.
@@ -292,14 +307,18 @@ struct VoucherCuaToi: Codable, Identifiable {
         return daDung > 0 ? "Đã dùng \(daDung)/\(soLanToiDa) lần" : "Dùng được tối đa \(soLanToiDa) lần/tài khoản"
     }
 
+    /// Mức giảm cao nhất — voucher theo bậc lấy bậc trên cùng.
+    var mucCaoNhat: Double { bacGiam?.map(\.giam).max() ?? soTienGiam }
+
     /// Nhãn giảm giá cho tab Ưu đãi — không có đơn cụ thể để tính số tiền thật cho voucher %,
     /// nên hiện "-X%" thay vì "-0đ" (khớp cách AppQuanLyIOS hiện cho staff).
     var nhanGiamGia: String {
-        loaiGiam == "PhanTram" ? "-\(Int(phanTramGiam ?? 0))%" : "-\(formatTien(soTienGiam))"
+        loaiGiam == "PhanTram" ? "-\(Int(phanTramGiam ?? 0))%" : "-\(formatTien(mucCaoNhat))"
     }
 
     /// "Tối đa Xđ" khi voucher % có trần giảm — nil khi không áp dụng (SoTien hoặc không giới hạn).
     var nhanGiamToiDa: String? {
+        if let bacGiam, !bacGiam.isEmpty { return chu("Tối đa, tuỳ đơn") }
         guard loaiGiam == "PhanTram", let giamToiDa, giamToiDa > 0 else { return nil }
         return "Tối đa \(formatTien(giamToiDa))"
     }

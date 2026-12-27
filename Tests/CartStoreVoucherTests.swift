@@ -227,6 +227,25 @@ final class CartStoreVoucherTests: XCTestCase {
         XCTAssertEqual(cart.vouchersMoi.map(\.id), ["tram-nghin"], "giỏ 80k gần đủ 100k nên được mồi")
     }
 
+    /// "Voucher Tết" (chủ quán 28/12/2026): một voucher, đơn càng lớn giảm càng nhiều.
+    @MainActor
+    func test_voucherTet_giamTheoBacGiaTriDon() async {
+        var tet = voucher("tet", tien: 10_000)
+        tet.donToiThieu = 25_000
+        tet.bacGiam = [VoucherBac(donTu: 25_000, giam: 10_000), VoucherBac(donTu: 50_000, giam: 20_000), VoucherBac(donTu: 75_000, giam: 30_000)]
+        XCTAssertEqual([24_999, 25_000, 49_999, 50_000, 74_999, 75_000, 200_000].map { tet.soTienGiamThucTe(tongTienHang: $0) },
+                       [0, 10_000, 10_000, 20_000, 20_000, 30_000, 30_000])
+        XCTAssertEqual(tet.nhanGiamGia, "-\(formatTien(30_000))")
+
+        server([tet])
+        let cart = CartStore()
+        themMon(cart)
+        await cart.loadUuDaiIfNeeded()
+        cart.setQuantity(cart.items[0].id, soLuong: 2) // 80k
+        XCTAssertEqual(cart.vouchersChonNhanh.map(\.id), ["tet"])
+        XCTAssertEqual(cart.nhanGiamChoGio(tet), "-\(formatTien(30_000))")
+    }
+
     /// Size L / Size XL chung một chỗ: chỉ mồi một cái, và giỏ đã có voucher Size L dùng được thì không mồi Size XL.
     @MainActor
     func test_voucherMoi_sizeLVaXLChungMotCho() async {

@@ -78,7 +78,7 @@ private struct VoucherNhanhRow: View {
                 Image(systemName: laMoi ? "gift" : daChon ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 15, weight: .semibold))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(v.nhanGiamGia).font(.system(size: 14, weight: .heavy))
+                    Text(cart.nhanGiamChoGio(v)).font(.system(size: 14, weight: .heavy))
                     Text(tenGon(v)).font(.system(size: 11, weight: .medium))
                 }
                 .lineLimit(1)
