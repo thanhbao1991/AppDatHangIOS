@@ -393,7 +393,7 @@ struct LiXiTetMoView: View {
                 .rotationEffect(.degrees(goc), anchor: .bottom)
         }
         .frame(width: rong, height: rong / tiLeBao)
-        .scaleEffect(laChon && ketQua != nil ? 1.07 : (chon != nil && !laChon ? 0.95 : 1))
+        .scaleEffect(laChon && ketQua != nil ? (soBao == 1 ? 1 : 1.07) : (chon != nil && !laChon ? 0.95 : 1))
         .shadow(color: laChon && daLat.contains(i) ? MauTet.vang.opacity(0.9) : .black.opacity(0.35),
                 radius: laChon && daLat.contains(i) ? 16 : 6, y: laChon && daLat.contains(i) ? 0 : 3)
         .zIndex(laChon ? 1 : 0)
