@@ -1337,17 +1337,6 @@ struct RCGameView: View {
             .onEnded { _ in game.tha() }
     }
 
-    private func goiY(_ g: RCGame) -> String {
-        if g.pha == .anh || g.pha == .ra { return chu("Ly thật của quán") }
-        if g.li > 0, let s = g.lop.goiY { return s }
-        return g.ly.goiY
-    }
-
-    private func chuGiu(_ g: RCGame) -> String {
-        if g.i == 0 && g.li == 0 { return chu("Giữ để rót · thả tay để dừng") }
-        return chu("Giữ để rót \(g.lop.ten.lowercased())")
-    }
-
     private var hud: some View {
         let g = game
         return VStack(spacing: 10) {
@@ -1376,21 +1365,9 @@ struct RCGameView: View {
                     .frame(minWidth: 38, alignment: .trailing)
                     .allowsHitTesting(false)
             }
-            if g.pha != .het {
-                VStack(spacing: 4) {
-                    Text(chu("Ly \(g.i + 1)/\(g.cups.count) · \(g.ly.ten)"))
-                        .font(.system(size: 18, weight: .heavy, design: .rounded))
-                    Text(goiY(g))
-                        .font(.system(size: 14, weight: .semibold))
-                }
-                .multilineTextAlignment(.center)
-                .foregroundColor(.white)
-                .shadow(color: Color.black.opacity(0.3), radius: 3, y: 1)
-                .allowsHitTesting(false)
-            }
             Spacer()
-            if g.pha == .cho {
-                Text(chuGiu(g))
+            if g.pha == .cho && g.i == 0 && g.li == 0 {
+                Text(chu("Giữ để rót"))
                     .font(.system(size: 16, weight: .heavy, design: .rounded))
                     .foregroundColor(rcMau(0x4A2A00))
                     .padding(.horizontal, 20)
@@ -1425,19 +1402,9 @@ struct RCGameView: View {
         .scaleEffect(dangChoi ? 1.12 : 1)
     }
 
-    private func danhHieu(_ tong: Int, _ soLy: Int) -> String {
-        let tb = Double(tong) / Double(max(1, soLy))
-        if tb >= 94 { return chu("Barista Đenn chính hiệu") }
-        if tb >= 80 { return chu("Barista lành nghề") }
-        if tb >= 60 { return chu("Barista khá tay") }
-        return chu("Barista tập sự")
-    }
-
     private func nhan(_ d: RCKetThucDto?) -> String? {
         guard let d = d else { return nil }
-        if d.kyLucMoi { return chu("Kỷ lục mới!") }
-        if d.caoNhatHomNay { return chu("Cao nhất hôm nay") }
-        return nil
+        return d.kyLucMoi ? chu("Kỷ lục mới!") : nil
     }
 
     private func ketQuaView(_ kq: RCGame.KetQua) -> some View {
@@ -1448,9 +1415,6 @@ struct RCGameView: View {
         return ZStack {
             Color.black.opacity(0.5).ignoresSafeArea()
             VStack(spacing: 12) {
-                Text(chu("Kết quả"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(Theme.textMuted)
                 if let n = nhan(phien.ketQua) {
                     Text(n)
                         .font(.caption.weight(.heavy))
@@ -1468,9 +1432,6 @@ struct RCGameView: View {
                         .font(.system(size: 20, weight: .bold, design: .rounded))
                         .foregroundColor(Theme.textMuted)
                 }
-                Text(danhHieu(kq.tong, g.cups.count))
-                    .font(.headline)
-                    .foregroundColor(Theme.primary)
                 HStack(alignment: .top, spacing: 6) {
                     ForEach(0..<g.cups.count, id: \.self) { j in oLy(j) }
                 }
@@ -1493,19 +1454,10 @@ struct RCGameView: View {
     @ViewBuilder
     private var trangThaiGui: some View {
         if let d = phien.ketQua {
-            let t = d.trangThai
-            if t.khongXepHang {
-                Text(chu("Tài khoản của quán: chơi thử, không xếp hạng."))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundColor(Theme.textMuted)
-            } else if let h = t.hangTuan {
-                Text(chu("Điểm tuần: \(t.diemTuan) · Hạng \(h)"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundColor(.black)
-            } else {
-                Text(chu("Điểm tuần: \(t.diemTuan)"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundColor(.black)
+            if !d.trangThai.khongXepHang, let h = d.trangThai.hangTuan {
+                Text(chu("Hạng \(h) tuần này"))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(Theme.xuTangChu)
             }
         } else if let m = phien.loi {
             VStack(spacing: 6) {
@@ -1525,12 +1477,7 @@ struct RCGameView: View {
                 }
             }
         } else {
-            HStack(spacing: 8) {
-                ProgressView()
-                Text(chu("Đang lưu điểm…"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundColor(Theme.textMuted)
-            }
+            ProgressView()
         }
     }
 
@@ -1555,7 +1502,7 @@ struct RCGameView: View {
                             if await phien.choiTiep() { game = RCGameView.taoGame(phien) }
                         }
                     } label: {
-                        Text(chu("Chơi tiếp · còn \(phien.luotConLai) lượt"))
+                        Text(chu("Chơi lại (\(phien.luotConLai))"))
                             .font(.headline)
                             .foregroundColor(.white)
                             .lineLimit(1)
@@ -1567,11 +1514,6 @@ struct RCGameView: View {
                     .disabled(phien.dangGui || phien.dangBatDau)
                     .opacity(phien.dangGui || phien.dangBatDau ? 0.6 : 1)
                 }
-            }
-            if !conLuot {
-                Text(chu("Hết lượt hôm nay. Mai có bộ ly mới!"))
-                    .font(.caption)
-                    .foregroundColor(Theme.textMuted)
             }
             if let l = phien.loiBatDau {
                 Text(l)
@@ -1594,12 +1536,6 @@ struct RCGameView: View {
             Text("\(d)")
                 .font(.system(size: 14, weight: .heavy, design: .rounded))
                 .foregroundColor(rcMauDiem(d))
-            Text(ly.ten)
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundColor(Theme.textMuted)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
     }
@@ -1612,17 +1548,15 @@ struct RotChuanView: View {
     @State private var phien: RCPhien?
     @State private var dangBatDau = false
     @State private var loiBatDau: String?
+    @State private var xemTheLe = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 hero
                 if let t = kho.tt {
-                    if let g = t.giaiCuaBan { theGiai(g) }
-                    thongKe(t)
+                    if let g = t.giaiCuaBan, !g.daDung { theGiai(g) }
                     bangTuan(t)
-                    if !t.tuanTruoc.isEmpty { tuanTruoc(t) }
-                    theLe(t)
                 }
             }
             .padding(.bottom, 24)
@@ -1632,6 +1566,11 @@ struct RotChuanView: View {
         .task { await kho.taiMoi() }
         .fullScreenCover(item: $phien, onDismiss: { Task { await kho.taiMoi() } }) { p in
             RCGameView(phien: p)
+        }
+        .alert(chu("Thể lệ"), isPresented: $xemTheLe) {
+            Button(chu("Đóng"), role: .cancel) {}
+        } message: {
+            Text(kho.tt.map { theLe($0) } ?? "")
         }
     }
 
@@ -1673,11 +1612,6 @@ struct RotChuanView: View {
                 Text(chu("Rót Chuẩn"))
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .foregroundColor(.white)
-                Text(chu("Giữ để rót, thả tay đúng vạch. Rót chuẩn thì ly giống hệt ly thật của quán."))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(Color.white.opacity(0.92))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                 nutChoi
                 if let l = loiBatDau {
                     Text(l)
@@ -1710,17 +1644,12 @@ struct RotChuanView: View {
                     nutThuLai(chu("Chưa tải được ảnh ly · Thử lại"))
                 }
             } else if kho.luotConLai == 0 {
-                VStack(spacing: 4) {
-                    Text(chu("Hết lượt hôm nay"))
-                        .font(.system(size: 17, weight: .heavy, design: .rounded))
-                        .foregroundColor(Color.white.opacity(0.9))
-                        .frame(maxWidth: 220)
-                        .padding(.vertical, 12)
-                        .background(Capsule().fill(Color.white.opacity(0.18)))
-                    Text(chu("Mai có bộ ly mới, bạn quay lại nhé!"))
-                        .font(.caption)
-                        .foregroundColor(Color.white.opacity(0.8))
-                }
+                Text(chu("Mai chơi tiếp"))
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundColor(Color.white.opacity(0.9))
+                    .frame(maxWidth: 220)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(Color.white.opacity(0.18)))
             } else {
                 VStack(spacing: 6) {
                     Button {
@@ -1740,7 +1669,7 @@ struct RotChuanView: View {
                         .shadow(color: Color.black.opacity(0.2), radius: 6, y: 3)
                     }
                     .disabled(dangBatDau)
-                    Text(chu("Còn \(kho.luotConLai)/\(t.luotToiDa) lượt hôm nay"))
+                    Text(chu("Còn \(kho.luotConLai) lượt"))
                         .font(.caption.weight(.semibold))
                         .foregroundColor(Color.white.opacity(0.85))
                 }
@@ -1792,55 +1721,15 @@ struct RotChuanView: View {
 
     private func theGiai(_ g: RCGiaiCuaBanDto) -> some View {
         cardBox {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(spacing: 12) {
                 Text(rcHuy(g.viTri))
-                    .font(.system(size: 34))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(chu("Tuần trước bạn đạt hạng \(g.viTri)!"))
-                        .font(.headline)
-                    if g.daDung {
-                        Text(chu("Bạn đã dùng voucher \(rcTien(g.soTien)). Cảm ơn bạn!"))
-                            .font(.subheadline)
-                            .foregroundColor(Theme.textMuted)
-                    } else {
-                        Text(chu("Voucher \(rcTien(g.soTien)) đã có trong mục Voucher, dùng đến hết ngày \(rcNgay(g.hetHan))."))
-                            .font(.subheadline)
-                            .foregroundColor(Theme.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                    .font(.system(size: 30))
+                Text(chu("Voucher \(rcTien(g.soTien)) đã vào mục Voucher"))
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
         }
-    }
-
-    private func thongKe(_ t: RCTrangThaiDto) -> some View {
-        let hang: String? = t.hangTuan.map { chu("Hạng \($0)") }
-        return cardBox {
-            HStack(spacing: 0) {
-                oSo(chu("Hôm nay"), t.diemHomNay ?? 0, nil)
-                Rectangle().fill(Theme.divider).frame(width: 1, height: 34)
-                oSo(chu("Tuần này"), t.diemTuan, hang)
-                Rectangle().fill(Theme.divider).frame(width: 1, height: 34)
-                oSo(chu("Kỷ lục"), t.kyLuc, nil)
-            }
-        }
-    }
-
-    private func oSo(_ ten: String, _ so: Int, _ phu: String?) -> some View {
-        VStack(spacing: 2) {
-            Text("\(so)")
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .foregroundColor(Theme.primary)
-            Text(ten)
-                .font(.caption)
-                .foregroundColor(Theme.textMuted)
-            if let p = phu {
-                Text(p)
-                    .font(.caption2.weight(.bold))
-                    .foregroundColor(Theme.xuTangChu)
-            }
-        }
-        .frame(maxWidth: .infinity)
     }
 
     private func chuConLai(_ giay: Double) -> String {
@@ -1860,6 +1749,14 @@ struct RotChuanView: View {
             HStack {
                 Text(chu("Bảng tuần"))
                     .font(.headline)
+                Button {
+                    xemTheLe = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Theme.textFaint)
+                }
+                .accessibilityLabel(chu("Thể lệ"))
                 Spacer()
                 TimelineView(.periodic(from: Date(), by: 30)) { ctx in
                     Text(chuConLai(t.conGiay - ctx.date.timeIntervalSince(taiLuc)))
@@ -1874,7 +1771,7 @@ struct RotChuanView: View {
                 }
             }
             if t.bang.isEmpty {
-                Text(chu("Tuần này chưa có ai chơi. Vào chơi để đứng đầu bảng!"))
+                Text(chu("Chưa ai chơi tuần này"))
                     .font(.subheadline)
                     .foregroundColor(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1889,11 +1786,6 @@ struct RotChuanView: View {
                         dong(RCDongBangKhung(viTri: h, ten: chu("Bạn"), diem: t.diemTuan, laBan: true, giai: 0))
                     }
                 }
-            }
-            if t.khongXepHang {
-                Text(chu("Tài khoản của quán: chơi thử, không lên bảng xếp hạng."))
-                    .font(.caption)
-                    .foregroundColor(Theme.textFaint)
             }
         }
     }
@@ -1933,40 +1825,16 @@ struct RotChuanView: View {
             .fill(d.laBan ? Theme.xuTangNen.opacity(0.6) : Color.clear))
     }
 
-    private func tuanTruoc(_ t: RCTrangThaiDto) -> some View {
-        cardBox {
-            Text(chu("Giải tuần trước"))
-                .font(.headline)
-            VStack(spacing: 0) {
-                ForEach(t.tuanTruoc) { d in dong(d) }
-            }
-        }
-    }
-
-    private func theLe(_ t: RCTrangThaiDto) -> some View {
+    /// Thể lệ (nút ⓘ cạnh "Bảng tuần"). Có câu Apple không tài trợ — App Store 5.3.2 bắt buộc với cuộc thi có giải.
+    private func theLe(_ t: RCTrangThaiDto) -> String {
         let giai: String = t.giai.map { rcTien($0) }.joined(separator: " / ")
         let cau: [String] = [
-            chu("Mỗi ngày có \(t.luotToiDa) lượt, cả quán chơi chung một bộ ly. Lấy lượt cao nhất trong ngày."),
-            chu("Điểm tuần là tổng điểm cao nhất của các ngày, từ thứ Hai đến Chủ nhật."),
-            chu("Hết tuần, top 3 nhận voucher \(giai), dùng đến hết Chủ nhật tuần sau."),
-            chu("Bằng điểm thì ai đạt trước xếp trên. Mỗi điện thoại nhận tối đa 1 giải mỗi tuần."),
-            chu("Đã bấm Chơi là tính lượt, thoát giữa chừng thì lượt đó không có điểm."),
+            chu("Mỗi ngày \(t.luotToiDa) lượt, cả quán chơi chung một bộ ly."),
+            chu("Điểm tuần = cộng điểm cao nhất mỗi ngày (thứ Hai đến Chủ nhật)."),
+            chu("Top 3 tuần nhận voucher \(giai). Bằng điểm thì ai đạt trước xếp trên. Mỗi điện thoại 1 giải."),
+            chu("Trò chơi do Đenn Coffee tổ chức, Apple không tài trợ hay liên quan."),
         ]
-        return cardBox {
-            Text(chu("Thể lệ"))
-                .font(.headline)
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(0..<cau.count, id: \.self) { k in
-                    HStack(alignment: .top, spacing: 8) {
-                        Text("•")
-                        Text(cau[k])
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(.subheadline)
-                    .foregroundColor(Theme.textMuted)
-                }
-            }
-        }
+        return cau.map { "• " + $0 }.joined(separator: "\n")
     }
 
     private func chipGiai(_ huy: String, _ giaTri: String) -> some View {
