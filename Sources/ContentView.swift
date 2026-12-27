@@ -132,7 +132,8 @@ struct ContentView: View {
     @State private var loiLiXi: String?
 
     /// Dữ liệu mẫu cho nút xem thử (bản dev) — bản thật lấy hết từ máy chủ.
-    private static let liXiMau = LiXiTetVoucher(nhan: "Voucher", soTien: "20.000đ", dieuKien: "Cho đơn từ 50.000đ", hanDung: "Dùng đến hết 28/02")
+    private static let liXiMau = LiXiTetVoucher(nhan: "Voucher", soTien: "đến 30.000đ",
+        dieuKien: "Đơn từ 30.000đ giảm 10.000đ\nĐơn từ 60.000đ giảm 20.000đ\nĐơn từ 90.000đ giảm 30.000đ", hanDung: "Dùng đến hết 28/02")
 
     /// Khách chạm phong bì ở màn tự mở. nil = lỗi → màn tự đóng, báo lý do.
     private func moBaoLiXi() async -> LiXiTetResult? {
