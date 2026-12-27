@@ -261,7 +261,7 @@ struct LiXiTetMoView: View {
     var body: some View {
         GeometryReader { g in
             // Phong bì vừa khung: theo chiều ngang (chừa lề) và theo ~52% chiều cao; máy thấp thì nhường chỗ cho khối chữ bên dưới.
-            let rong = min(g.size.width - 56, min(g.size.height * 0.52, g.size.height - 350) * tiLeBao)
+            let rong = min(g.size.width - 56, min(g.size.height * 0.52, g.size.height - 314) * tiLeBao)
             ZStack {
                 VStack(spacing: 18) {
                     Spacer(minLength: g.size.height * 0.1)
@@ -272,10 +272,7 @@ struct LiXiTetMoView: View {
                     phongBi(rong: rong)
                     VStack(spacing: 4) {
                         if xong, let v = ketQua {
-                            Text("\(v.nhan) \(v.soTien)")
-                                .font(.system(size: 30, weight: .heavy, design: .rounded))
-                                .foregroundStyle(MauTet.vangNhu)
-                                .minimumScaleFactor(0.6).lineLimit(1)
+                            // Mức giảm chỉ ghi trên thiệp, không lặp lại ở đây (chủ quán 28/12/2026).
                             if let dk = v.dieuKien {
                                 // Voucher theo bậc: mỗi bậc 1 dòng.
                                 Text(dk).font(.system(size: 17, weight: .bold)).foregroundColor(.white)
@@ -286,7 +283,7 @@ struct LiXiTetMoView: View {
                             }
                         }
                     }
-                    .frame(height: 132)
+                    .frame(height: 96)
                     .transition(.opacity)
                     Button(action: onDong) {
                         Text(chu(xemLai != nil ? "Đóng" : "Nhận lì xì"))
