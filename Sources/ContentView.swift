@@ -86,12 +86,12 @@ struct ContentView: View {
         #if DEV_LOGIN
         .onReceive(NotificationCenter.default.publisher(for: .xemTruocLiXi)) { _ in
             liXiXemThu = true
-            liXi = LiXiTetInfo(dangTet: true, daNhan: false, voucher: Self.liXiMau, tuMo: true, soBao: 1)
+            liXi = LiXiTetInfo(dangTet: true, daNhan: false, tuMo: true)
         }
         #endif
         // Lì xì Tết: vào app là mở luôn (chủ quán 27/12/2026).
         .fullScreenCover(isPresented: Binding(get: { liXi != nil }, set: { if !$0 { liXi = nil } })) {
-            LiXiTetMoView(soBao: max(1, liXi?.soBao ?? 1), moBao: moBaoLiXi) { dongLiXi() }
+            LiXiTetMoView(moBao: moBaoLiXi) { dongLiXi() }
         }
         .alert(chu("Chưa mở được lì xì"), isPresented: Binding(get: { loiLiXi != nil }, set: { if !$0 { loiLiXi = nil } })) {
             Button("OK", role: .cancel) {}
@@ -135,12 +135,12 @@ struct ContentView: View {
     private static let liXiMau = LiXiTetVoucher(nhan: "Voucher", soTien: "20.000đ", dieuKien: "Cho đơn từ 50.000đ", hanDung: "Dùng đến hết 28/02")
 
     /// Khách chạm phong bì ở màn tự mở. nil = lỗi → màn tự đóng, báo lý do.
-    private func moBaoLiXi(_ i: Int) async -> LiXiTetResult? {
+    private func moBaoLiXi() async -> LiXiTetResult? {
         if liXiXemThu {
             try? await Task.sleep(nanoseconds: 900_000_000)
-            return LiXiTetResult(soXu: 0, loiChuc: "An khang thịnh vượng", viTri: 0, cacBao: [20_000], voucher: Self.liXiMau)
+            return LiXiTetResult(voucher: Self.liXiMau)
         }
-        let res = await APIClient.shared.nhanLiXiTet(viTri: i)
+        let res = await APIClient.shared.nhanLiXiTet()
         if res.isSuccess, let d = res.data {
             NotificationCenter.default.post(name: .liXiTetDaNhan, object: nil)
             return d

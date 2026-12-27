@@ -52,9 +52,8 @@ struct UuDaiView: View {
     // Lì xì Tết (19/12/2026): nil = không phải dịp Tết / chưa tải → không hiện gì.
     @State private var liXi: LiXiTetInfo?
     @State private var dangMoLiXi = false
-    @State private var liXiXemThu = false
-    /// Chụp lúc mở màn: đã nhận từ trước → xem lại; nil → màn chọn phong bì.
-    @State private var liXiXemLai: LiXiTetResult?
+    /// Chụp lúc mở màn: đã nhận từ trước → xem lại voucher; nil → mở phong bì.
+    @State private var liXiXemLai: LiXiTetVoucher?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -91,12 +90,6 @@ struct UuDaiView: View {
                 hienKetQuaDiemDanh(ngay: n, "+\(formatXu(dd.thuongThuong)) đã vào ví.")
             }
         }
-        .onReceive(dev.$liXi) { bat in
-            guard bat else { return }
-            DispatchQueue.main.async { dev.liXi = false }
-            liXiXemThu = true
-            liXi = LiXiTetInfo(dangTet: true, daNhan: false, soBao: 4)
-        }
         .onReceive(dev.$moQua) { bat in
             guard bat else { return }
             DispatchQueue.main.async { dev.moQua = false }
@@ -109,7 +102,7 @@ struct UuDaiView: View {
             Task { liXi = await APIClient.shared.getLiXiTet() ?? liXi }
         }
         .fullScreenCover(isPresented: $dangMoLiXi) {
-            LiXiTetMoView(soBao: max(1, liXi?.soBao ?? 4), xemLai: liXiXemLai, moBao: moBaoLiXi) { dangMoLiXi = false }
+            LiXiTetMoView(xemLai: liXiXemLai, moBao: moBaoLiXi) { dangMoLiXi = false }
         }
         .onDisappear { luuBoNhoTam() } // giữ cả lượt quay/điểm danh vừa làm
         .navigationDestination(isPresented: $showTheLe) { TheLeXuView() }
@@ -410,32 +403,17 @@ struct UuDaiView: View {
     }
     #endif
 
-    /// Đã nhận → mở lại màn phong bì ở trạng thái lật hết (xem lại cho minh bạch).
-    private var liXiDaMo: LiXiTetResult? {
-        guard let liXi, liXi.daNhan, let ds = liXi.cacBao else { return nil }
-        return LiXiTetResult(soXu: liXi.soXu ?? 0, loiChuc: chu("Chúc mừng năm mới"), viTri: liXi.viTri, cacBao: ds, voucher: liXi.voucher)
-    }
-
     private func moLiXi() {
-        liXiXemLai = liXiDaMo
+        liXiXemLai = liXi?.daNhan == true ? liXi?.voucher : nil
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) { dangMoLiXi = true }
     }
 
-    /// Màn phong bì gọi khi khách chạm phong bì i. nil = lỗi → màn tự đóng, ở đây báo lý do.
-    private func moBaoLiXi(_ i: Int) async -> LiXiTetResult? {
-        if liXiXemThu {
-            try? await Task.sleep(nanoseconds: 900_000_000)
-            liXiXemThu = false
-            var ds: [Double] = [15_000, 20_000, 25_000].shuffled()
-            ds.insert(10_000, at: min(i, ds.count))
-            liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: 10_000, soBao: 4, viTri: i, cacBao: ds)
-            return LiXiTetResult(soXu: 10_000, loiChuc: "An khang thịnh vượng", viTri: i, cacBao: ds)
-        }
-        let res = await APIClient.shared.nhanLiXiTet(viTri: i)
+    /// Màn phong bì gọi khi khách chạm. nil = lỗi → màn tự đóng, ở đây báo lý do.
+    private func moBaoLiXi() async -> LiXiTetResult? {
+        let res = await APIClient.shared.nhanLiXiTet()
         if res.isSuccess, let d = res.data {
-            liXi = LiXiTetInfo(dangTet: true, daNhan: true, voucher: d.voucher, soXu: d.soXu, soBao: liXi?.soBao, viTri: d.viTri, cacBao: d.cacBao)
-            soDuXu = await APIClient.shared.getVi()?.soDu ?? soDuXu
+            liXi = LiXiTetInfo(dangTet: true, daNhan: true, voucher: d.voucher)
             return d
         }
         liXi = await APIClient.shared.getLiXiTet() ?? liXi
@@ -453,7 +431,7 @@ struct UuDaiView: View {
         // Lỗi mạng thì giữ số cũ, không xoá về rỗng.
         if let quayKq { soLuotConLai = quayKq.soLuotConLai }
         if let ddKq { diemDanh = ddKq }
-        if !liXiXemThu, let lx = await liXiKq { liXi = lx }
+        if let lx = await liXiKq { liXi = lx }
         // Tab này không còn hiện số dư Xu (bỏ 07/11) → không bắt khách chờ /vi (chậm nhất) mới hết vòng xoay.
         loading = false
         luuBoNhoTam()

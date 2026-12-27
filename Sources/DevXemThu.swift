@@ -15,8 +15,6 @@ final class DevXemThu: ObservableObject {
     @Published var hieuUngDiemDanh: Int?
     /// Lệnh "xem thử hiệu ứng mở quà" — UuDaiView nhận rồi đặt về false.
     @Published var moQua = false
-    /// Lệnh "xem thử lì xì Tết" — UuDaiView hiện thẻ + màn mở bao với số Xu giả (không gọi server).
-    @Published var liXi = false
     /// Chỉ để nhãn "Xem trước dịp lễ" vẽ lại (SeasonalEvent.previewOverride là static var).
     @Published var tickDipLe = 0
 
@@ -80,12 +78,8 @@ struct DevMenuButton: View {
                 moTab(.sanThuong)
                 x.moQua = true
             }
-            Button(chu("🧪 Xem thử lì xì Tết (voucher, tự mở)")) {
+            Button(chu("🧪 Xem thử lì xì Tết")) {
                 NotificationCenter.default.post(name: .xemTruocLiXi, object: nil)
-            }
-            Button(chu("🧪 Xem thử lì xì chọn phong bì (đang ẩn)")) {
-                moTab(.sanThuong)
-                x.liXi = true
             }
         } label: {
             Image(systemName: dangThu ? "bolt.fill" : "bolt")

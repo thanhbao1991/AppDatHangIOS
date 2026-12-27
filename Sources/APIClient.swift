@@ -777,7 +777,7 @@ actor APIClient {
     }
 
     /// viTri = phong bì khách chạm (0-based).
-    func nhanLiXiTet(viTri: Int) async -> ApiEnvelope<LiXiTetResult> {
-        await decode("/dat-hang/li-xi-tet", method: "POST", body: jsonBody(NhanLiXiTetRequest(viTri: viTri)))
+    func nhanLiXiTet() async -> ApiEnvelope<LiXiTetResult> {
+        await decode("/dat-hang/li-xi-tet", method: "POST", body: jsonBody(NhanLiXiTetRequest()))
     }
 }
