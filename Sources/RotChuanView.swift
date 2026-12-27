@@ -2048,18 +2048,18 @@ struct RotChuanView: View {
     }
 
     private func chipGiai(_ huy: String, _ giaTri: String) -> some View {
+        // Cùng khung cuống vé nét đứt với ô voucher ở Giỏ hàng (chủ quán 27/12).
         HStack(spacing: 4) {
             Text(huy)
             Text(giaTri)
-                .font(.subheadline.weight(.bold))
-                .foregroundColor(Theme.xuTangChu)
+                .font(.system(size: 15, weight: .heavy))
+                .foregroundColor(VeVoucherMau.chu)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Capsule().fill(Theme.xuTangNen))
-        .overlay(Capsule().stroke(Theme.xuTangVien, lineWidth: 1))
+        .padding(.leading, 10).padding(.trailing, 14)
+        .frame(minHeight: 40)
+        .khungVeVoucher()
     }
 }
 

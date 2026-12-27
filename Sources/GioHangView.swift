@@ -18,10 +18,10 @@ private struct VoucherNhanhRow: View {
     let moTatCa: () -> Void
     @State private var huongDan: (ten: String, lyDo: String)?
 
-    private static let chuCam = Color(red: 0.70, green: 0.28, blue: 0)
+    private static let chuCam = VeVoucherMau.chu
     private static let camChon = Color(red: 0.76, green: 0.25, blue: 0.05)
-    private static let camVien = Color(red: 0.91, green: 0.54, blue: 0.29)
-    private static let camNen = Color(red: 1, green: 0.945, blue: 0.906)
+    private static let camVien = VeVoucherMau.vien
+    private static let camNen = VeVoucherMau.nen
 
     var body: some View {
         HStack(spacing: 8) {
@@ -113,7 +113,7 @@ private struct VoucherNhanhRow: View {
 
 /// Hình cuống vé của ô voucher ở Giỏ hàng (chủ quán chọn mẫu A 24/12/2026: theo cuống đỏ của VoucherTicketCard) — 2 góc trái
 /// bo tròn, 2 góc phải khuyết 1/4 vòng tròn. Viền vẽ 2 lượt: cạnh nét đứt, chỗ khuyết nét liền (nét đứt ở cung nhỏ bị lởm chởm).
-private struct HinhCuongVe: Shape {
+struct HinhCuongVe: Shape {
     enum Phan { case kin, canh, khuyet }
     let phan: Phan
 
@@ -149,6 +149,29 @@ private struct HinhCuongVe: Shape {
             }
         }
         return p
+    }
+}
+
+/// Màu ô voucher ở Giỏ hàng — dùng chung với ô giải Rót Chuẩn.
+enum VeVoucherMau {
+    static let chu = Color(red: 0.70, green: 0.28, blue: 0)
+    static let vien = Color(red: 0.91, green: 0.54, blue: 0.29)
+    static let nen = Color(red: 1, green: 0.945, blue: 0.906)
+}
+
+extension View {
+    /// Khung cuống vé voucher (nền cam nhạt, cạnh nét đứt, 2 khía phải) như ô voucher ở Giỏ hàng — ô giải Rót Chuẩn dùng
+    /// (chủ quán 27/12/2026: "khung nét đứt của voucher cho đồng bộ"). Đặt padding nội dung TRƯỚC modifier này.
+    func khungVeVoucher() -> some View {
+        self.background(VeVoucherMau.nen)
+            .clipShape(HinhCuongVe(phan: .kin))
+            .overlay {
+                ZStack {
+                    HinhCuongVe(phan: .canh).stroke(VeVoucherMau.vien, style: StrokeStyle(lineWidth: 1.2, dash: [4.5, 3]))
+                    HinhCuongVe(phan: .khuyet).stroke(VeVoucherMau.vien, lineWidth: 1.2)
+                }
+                .padding(0.6)
+            }
     }
 }
 
