@@ -79,8 +79,23 @@ struct ContentView: View {
             if phase == .active { Task { await kiemTraPhienBan(); await kiemTraQua(); await SeasonalEvent.load(); await NoiDung.taiLai(batBuoc: false) } }
         }
         .onChange(of: isLoggedIn) { v in
-            if v { Task { await kiemTraQua() } }
+            // Chờ màn đăng nhập đóng hẳn: bật màn mới lúc màn cũ đang đóng thì iOS bỏ qua — khách mới quét card, vừa đăng ký
+            // xong sẽ không thấy lì xì.
+            if v { Task { try? await Task.sleep(nanoseconds: 800_000_000); await kiemTraQua() } }
         }
+        #if DEV_LOGIN
+        .onReceive(NotificationCenter.default.publisher(for: .xemTruocLiXi)) { _ in
+            liXiXemThu = true
+            liXi = LiXiTetInfo(dangTet: true, daNhan: false, voucher: Self.liXiMau, tuMo: true, soBao: 1)
+        }
+        #endif
+        // Lì xì Tết: vào app là mở luôn (chủ quán 27/12/2026).
+        .fullScreenCover(isPresented: Binding(get: { liXi != nil }, set: { if !$0 { liXi = nil } })) {
+            LiXiTetMoView(soBao: max(1, liXi?.soBao ?? 1), moBao: moBaoLiXi) { dongLiXi() }
+        }
+        .alert(chu("Chưa mở được lì xì"), isPresented: Binding(get: { loiLiXi != nil }, set: { if !$0 { loiLiXi = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(loiLiXi ?? "") }
         // Màn chúc mừng quà đầu tháng — ở cấp toàn app (06/11/2026): trước đây chỉ MenuView kiểm, khách hay mở
         // thẳng tab Đơn hàng bấm "Đặt lại" (app còn sống nền) nên không bao giờ thấy màn "Nhận ngay" → lỡ quà.
         .fullScreenCover(item: $chucMung) { q in
@@ -112,17 +127,54 @@ struct ContentView: View {
     @State private var chucMung: QuaChucMung?
     @State private var quaConLai: [QuaChucMung] = []
     @State private var sinhNhat: VoucherCuaToi?
+    @State private var liXi: LiXiTetInfo?
+    @State private var liXiXemThu = false
+    @State private var loiLiXi: String?
+
+    /// Dữ liệu mẫu cho nút xem thử (bản dev) — bản thật lấy hết từ máy chủ.
+    private static let liXiMau = LiXiTetVoucher(nhan: "Voucher", soTien: "20.000đ", dieuKien: "Cho đơn từ 50.000đ", hanDung: "Dùng đến hết 28/02")
+
+    /// Khách chạm phong bì ở màn tự mở. nil = lỗi → màn tự đóng, báo lý do.
+    private func moBaoLiXi(_ i: Int) async -> LiXiTetResult? {
+        if liXiXemThu {
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            return LiXiTetResult(soXu: 0, loiChuc: "An khang thịnh vượng", viTri: 0, cacBao: [20_000], voucher: Self.liXiMau)
+        }
+        let res = await APIClient.shared.nhanLiXiTet(viTri: i)
+        if res.isSuccess, let d = res.data {
+            NotificationCenter.default.post(name: .liXiTetDaNhan, object: nil)
+            return d
+        }
+        let ly = res.message ?? ""
+        Task { try? await Task.sleep(nanoseconds: 600_000_000); loiLiXi = ly } // đợi màn lì xì đóng hẳn
+        return nil
+    }
+
+    private func dongLiXi() {
+        liXi = nil
+        liXiXemThu = false
+        // Tới màn kế tiếp nếu có (sinh nhật, quà đầu tháng).
+        Task { try? await Task.sleep(nanoseconds: 500_000_000); await kiemTraQua() }
+    }
 
     /// Gọi lúc mở app, mỗi lần quay lại từ nền và khi vừa đăng nhập. Đang hiện màn quà thì thôi.
     private func kiemTraQua() async {
-        guard isLoggedIn, chucMung == nil, batBuocCapNhat == nil else { return }
+        guard isLoggedIn, chucMung == nil, liXi == nil, batBuocCapNhat == nil else { return }
+        // Lì xì Tết trước hết (27/12/2026) — chờ màn chào dịp lễ đóng, đóng xong hàm này được gọi lại.
+        if sinhNhat == nil, seasonalSplash == nil, let lx = await LiXiTetTuMo.kiemTra(),
+           chucMung == nil, liXi == nil, sinhNhat == nil, seasonalSplash == nil, batBuocCapNhat == nil {
+            LiXiTetTuMo.danhDauDaHoi()
+            liXi = lx
+            return
+        }
+        guard liXi == nil else { return }
         // Màn chúc mừng sinh nhật (11/11/2026) — nhường màn quà đầu tháng nếu đang có.
-        if sinhNhat == nil, seasonalSplash == nil, let v = await ChucMungSinhNhat.kiemTra(), chucMung == nil, seasonalSplash == nil {
+        if sinhNhat == nil, seasonalSplash == nil, let v = await ChucMungSinhNhat.kiemTra(), chucMung == nil, liXi == nil, seasonalSplash == nil {
             sinhNhat = v
             return
         }
         guard let vi = await APIClient.shared.getVi() else { return }
-        guard chucMung == nil else { return }
+        guard chucMung == nil, liXi == nil else { return }
         quaConLai = ChucMungHang.quaCho(vi)
         if !quaConLai.isEmpty { chucMung = quaConLai.removeFirst() }
     }

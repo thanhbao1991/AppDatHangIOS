@@ -80,7 +80,10 @@ struct DevMenuButton: View {
                 moTab(.sanThuong)
                 x.moQua = true
             }
-            Button(chu("🧪 Xem thử lì xì Tết")) {
+            Button(chu("🧪 Xem thử lì xì Tết (voucher, tự mở)")) {
+                NotificationCenter.default.post(name: .xemTruocLiXi, object: nil)
+            }
+            Button(chu("🧪 Xem thử lì xì chọn phong bì (đang ẩn)")) {
                 moTab(.sanThuong)
                 x.liXi = true
             }

@@ -772,7 +772,7 @@ actor APIClient {
 
     /// Lì xì Tết (19/12/2026) — dangTet=false thì tab Ưu đãi ẩn hẳn thẻ lì xì.
     func getLiXiTet() async -> LiXiTetInfo? {
-        let env: ApiEnvelope<LiXiTetInfo> = await decode("/dat-hang/li-xi-tet")
+        let env: ApiEnvelope<LiXiTetInfo> = await decode("/dat-hang/li-xi-tet?coVoucher=true")
         return env.isSuccess ? env.data : nil
     }
 

@@ -3,6 +3,10 @@ import SwiftUI
 extension Notification.Name {
     /// Phát sau khi điểm danh/mở hộp quà xong để MainTabView cập nhật chấm đỏ trên tab Ưu đãi.
     static let uuDaiDaThayDoi = Notification.Name("uuDaiDaThayDoi")
+    /// Phát khi khách mở phong bì ở màn lì xì tự mở lúc vào app.
+    static let liXiTetDaNhan = Notification.Name("liXiTetDaNhan")
+    /// Dev: xem thử màn lì xì tự mở (dữ liệu mẫu, không gọi máy chủ).
+    static let xemTruocLiXi = Notification.Name("xemTruocLiXi")
 }
 
 /// Port từ UuDaiScreen.tsx — vòng quay may mắn. Ngày sinh (khai báo + nhận quà sinh nhật) đã chuyển
@@ -100,8 +104,12 @@ struct UuDaiView: View {
         }
         #endif
         .task { await load() }
+        // Vừa nhận lì xì ở màn tự mở lúc vào app (ContentView) → thẻ ở đây chuyển sang đã nhận.
+        .onReceive(NotificationCenter.default.publisher(for: .liXiTetDaNhan)) { _ in
+            Task { liXi = await APIClient.shared.getLiXiTet() ?? liXi }
+        }
         .fullScreenCover(isPresented: $dangMoLiXi) {
-            LiXiTetMoView(soBao: max(2, liXi?.soBao ?? 4), xemLai: liXiXemLai, moBao: moBaoLiXi) { dangMoLiXi = false }
+            LiXiTetMoView(soBao: max(1, liXi?.soBao ?? 4), xemLai: liXiXemLai, moBao: moBaoLiXi) { dangMoLiXi = false }
         }
         .onDisappear { luuBoNhoTam() } // giữ cả lượt quay/điểm danh vừa làm
         .navigationDestination(isPresented: $showTheLe) { TheLeXuView() }
@@ -404,7 +412,7 @@ struct UuDaiView: View {
     /// Đã nhận → mở lại màn phong bì ở trạng thái lật hết (xem lại cho minh bạch).
     private var liXiDaMo: LiXiTetResult? {
         guard let liXi, liXi.daNhan, let ds = liXi.cacBao else { return nil }
-        return LiXiTetResult(soXu: liXi.soXu ?? 0, loiChuc: chu("Chúc mừng năm mới"), viTri: liXi.viTri, cacBao: ds)
+        return LiXiTetResult(soXu: liXi.soXu ?? 0, loiChuc: chu("Chúc mừng năm mới"), viTri: liXi.viTri, cacBao: ds, voucher: liXi.voucher)
     }
 
     private func moLiXi() {
@@ -425,7 +433,7 @@ struct UuDaiView: View {
         }
         let res = await APIClient.shared.nhanLiXiTet(viTri: i)
         if res.isSuccess, let d = res.data {
-            liXi = LiXiTetInfo(dangTet: true, daNhan: true, soXu: d.soXu, soBao: liXi?.soBao, viTri: d.viTri, cacBao: d.cacBao)
+            liXi = LiXiTetInfo(dangTet: true, daNhan: true, voucher: d.voucher, soXu: d.soXu, soBao: liXi?.soBao, viTri: d.viTri, cacBao: d.cacBao)
             soDuXu = await APIClient.shared.getVi()?.soDu ?? soDuXu
             return d
         }

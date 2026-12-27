@@ -1,5 +1,9 @@
 import SwiftUI
 
+// 27/12/2026 (chủ quán): lì xì ra VOUCHER, 1 phong bì, vào app là tự mở màn này (ContentView.kiemTraQua). Máy chủ gửi
+// `voucher` + `soBao` = 1. Kiểu chọn 1 trong N phong bì ra Xu GIỮ NGUYÊN bên dưới, chỉ đang ẩn: máy chủ không gửi `voucher`
+// (tắt voucher LIXITET) là hiện lại, không cần nộp store.
+//
 // Lì xì Tết (chủ quán 19/12/2026): mỗi tài khoản 1 lượt trong dịp Tết (ngày voucher TETAL ở backend). Khách TỰ CHỌN
 // 1 trong N phong bì (mặc định 4: 5k/10k/15k/20k — giá trị + tỉ lệ cài ở app quản lý). Mở xong, các phong bì còn lại
 // tự lật để khách thấy trong đó có gì (minh bạch). Backend quyết định có hiện hay không (dangTet) và giá trị.
@@ -7,9 +11,20 @@ import SwiftUI
 // Giao diện v2 (chủ quán "giao diện cần cải tiến — tuỳ bạn", 19/12): ảnh phong bì `LiXiBao` + nền `LiXiNen` vẽ bằng
 // Gemini (ô tròn giữa phong bì để trống, chữ "Lộc" do app vẽ); phong bì LẬT 3D như lật bài; pháo hoa vàng khi trúng.
 
+/// Chữ trên phong bì khi lì xì ra voucher — máy chủ ráp sẵn ("Voucher", "20.000đ", "Cho đơn từ 50.000đ", "Dùng đến hết 28/02").
+struct LiXiTetVoucher: Decodable, Equatable {
+    let nhan: String
+    let soTien: String
+    var dieuKien: String? = nil
+    var hanDung: String? = nil
+}
+
 struct LiXiTetInfo: Decodable {
     let dangTet: Bool
     let daNhan: Bool
+    var voucher: LiXiTetVoucher? = nil
+    /// Máy chủ bảo vào app là mở luôn màn nhận lì xì (chưa nhận).
+    var tuMo: Bool? = nil
     var soXu: Double? = nil
     var soBao: Int? = nil
     var viTri: Int? = nil
@@ -21,9 +36,37 @@ struct LiXiTetResult: Decodable {
     let loiChuc: String
     var viTri: Int? = nil
     var cacBao: [Double]? = nil
+    var voucher: LiXiTetVoucher? = nil
 }
 
-struct NhanLiXiTetRequest: Encodable { let viTri: Int }
+/// coVoucher = app này hiện được lì xì ra voucher (bản ≤ 1.0.25 không gửi → máy chủ không trả voucher).
+struct NhanLiXiTetRequest: Encodable {
+    let viTri: Int
+    var coVoucher = true
+}
+
+/// Màn lì xì tự mở khi vào app: mỗi ngày hỏi lại 1 lần cho tới khi khách mở phong bì (đóng dấu X thì hôm sau / mở lại app mới
+/// hỏi tiếp, không bật lại liên tục mỗi lần quay lại từ nền). Chỉ nhớ trong RAM, riêng từng tài khoản.
+@MainActor
+enum LiXiTetTuMo {
+    private static var daHoi: String?
+    private static var khoa: String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
+        let c = cal.dateComponents([.year, .month, .day], from: Date())
+        return "\(Prefs.khachHangId ?? "anon")-\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    static func danhDauDaHoi() { daHoi = khoa }
+
+    /// Lì xì cần tự mở bây giờ, nil = không (ngoài Tết, đã nhận, đã hỏi hôm nay, lỗi mạng).
+    static func kiemTra() async -> LiXiTetInfo? {
+        guard daHoi != khoa, let info = await APIClient.shared.getLiXiTet(), Self.canMo(info) else { return nil }
+        return info
+    }
+
+    nonisolated static func canMo(_ info: LiXiTetInfo) -> Bool { info.dangTet && !info.daNhan && info.tuMo == true }
+}
 
 private enum MauTet {
     static let do1 = Color(red: 0.86, green: 0.12, blue: 0.12)
@@ -141,6 +184,7 @@ struct MatTruocBao: View {
 private struct MatSauBao: View {
     let giaTri: Double
     let noiBat: Bool
+    var voucher: LiXiTetVoucher? = nil
 
     var body: some View {
         Image("LiXiBao").resizable().aspectRatio(tiLeBao, contentMode: .fit)
@@ -148,10 +192,17 @@ private struct MatSauBao: View {
             .overlay(GeometryReader { g in
                 let w = g.size.width
                 VStack(spacing: w * 0.02) {
-                    Text(soGon(giaTri))
-                        .font(.system(size: w * 0.22, weight: .heavy, design: .rounded))
-                        .minimumScaleFactor(0.5).lineLimit(1)
-                    Text("Xu").font(.system(size: w * 0.12, weight: .bold))
+                    if let voucher {
+                        Text(voucher.nhan).font(.system(size: w * 0.11, weight: .bold))
+                        Text(voucher.soTien)
+                            .font(.system(size: w * 0.19, weight: .heavy, design: .rounded))
+                            .minimumScaleFactor(0.5).lineLimit(1).padding(.horizontal, w * 0.03)
+                    } else {
+                        Text(soGon(giaTri))
+                            .font(.system(size: w * 0.22, weight: .heavy, design: .rounded))
+                            .minimumScaleFactor(0.5).lineLimit(1)
+                        Text("Xu").font(.system(size: w * 0.12, weight: .bold))
+                    }
                 }
                 .foregroundColor(MauTet.do2)
                 .frame(width: w * 0.8, height: g.size.height * 0.34)
@@ -171,6 +222,7 @@ private struct LatBao: View, Animatable {
     var goc: Double
     let giaTri: Double?
     let noiBat: Bool
+    var voucher: LiXiTetVoucher? = nil
     var animatableData: Double {
         get { goc }
         set { goc = newValue }
@@ -181,7 +233,7 @@ private struct LatBao: View, Animatable {
             if goc < 90 || giaTri == nil {
                 MatTruocBao()
             } else {
-                MatSauBao(giaTri: giaTri ?? 0, noiBat: noiBat)
+                MatSauBao(giaTri: giaTri ?? 0, noiBat: noiBat, voucher: voucher)
                     .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
             }
         }
@@ -240,7 +292,7 @@ struct LiXiTetMoView: View {
     @State private var phaoHoa: Date?
     @State private var tamPhaoHoa: CGPoint = .zero
 
-    private var soCot: Int { soBao <= 4 ? 2 : (soBao <= 6 ? 3 : 4) }
+    private var soCot: Int { soBao == 1 ? 1 : soBao <= 4 ? 2 : (soBao <= 6 ? 3 : 4) }
     private var soHang: Int { (soBao + soCot - 1) / soCot }
 
     var body: some View {
@@ -260,7 +312,18 @@ struct LiXiTetMoView: View {
                         ForEach(0..<soBao, id: \.self) { i in baoO(i, rong: rong) }
                     }
                     VStack(spacing: 4) {
-                        if xong, let kq = ketQua {
+                        if xong, let kq = ketQua, let v = kq.voucher {
+                            Text("\(v.nhan) \(v.soTien)")
+                                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                                .foregroundStyle(MauTet.vangNhu)
+                                .minimumScaleFactor(0.6).lineLimit(1)
+                            if let dk = v.dieuKien {
+                                Text(dk).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                            }
+                            if let han = v.hanDung {
+                                Text(han).font(.system(size: 15, weight: .semibold)).foregroundColor(.white.opacity(0.9))
+                            }
+                        } else if xong, let kq = ketQua {
                             Text("+\(formatXu(kq.soXu))")
                                 .font(.system(size: 32, weight: .heavy, design: .rounded))
                                 .foregroundStyle(MauTet.vangNhu)
@@ -326,7 +389,7 @@ struct LiXiTetMoView: View {
             let t = tl.date.timeIntervalSinceReferenceDate
             // Chưa chọn: lắc nhẹ lệch pha từng phong bì; đang chờ server: phong bì được chọn rung mạnh.
             let goc = dangCho ? sin(t * 24) * 5 : (chon == nil ? sin(t * 2.6 + Double(i) * 1.3) * 2.5 : 0)
-            LatBao(goc: daLat.contains(i) ? 180 : 0, giaTri: giaTri(i), noiBat: laChon)
+            LatBao(goc: daLat.contains(i) ? 180 : 0, giaTri: giaTri(i), noiBat: laChon, voucher: ketQua?.voucher)
                 .rotationEffect(.degrees(goc), anchor: .bottom)
         }
         .frame(width: rong, height: rong / tiLeBao)
@@ -352,13 +415,14 @@ struct LiXiTetMoView: View {
             let viTri = kq.viTri ?? i
             // Backend cũ không trả cacBao → chỉ lật phong bì đã chọn.
             ketQua = LiXiTetResult(soXu: kq.soXu, loiChuc: kq.loiChuc, viTri: viTri,
-                                   cacBao: kq.cacBao ?? (0..<soBao).map { $0 == viTri ? kq.soXu : 0 })
+                                   cacBao: kq.cacBao ?? (0..<soBao).map { $0 == viTri ? kq.soXu : 0 },
+                                   voucher: kq.voucher)
             withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) { _ = daLat.insert(viTri) }
             try? await Task.sleep(nanoseconds: 350_000_000)
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             phaoHoa = Date()
             try? await Task.sleep(nanoseconds: 1_100_000_000)
-            if kq.cacBao != nil {
+            if kq.cacBao != nil, soBao > 1 {
                 for j in 0..<soBao where j != viTri {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { _ = daLat.insert(j) }
