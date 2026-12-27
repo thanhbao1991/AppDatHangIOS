@@ -130,9 +130,11 @@ struct RCTrangThaiDto: Decodable {
     let giaiChu: [String]
     let theLe: [String]
     let choiLai: String?
+    /// Tên game (ds.json "ten").
+    let ten: String?
 
     enum CodingKeys: String, CodingKey {
-        case giaiChu, theLe, choiLai
+        case giaiChu, theLe, choiLai, ten
         case bat, thongBao, boLy, tocDo, vung, luotToiDa, luotDaChoi, diemHomNay, diemTuan, hangTuan, khongXepHang, kyLuc
         case soNguoiChoi, bang, giai, conGiay, giaiCuaBan, tuanTruoc
     }
@@ -161,6 +163,7 @@ struct RCTrangThaiDto: Decodable {
         giaiChu = (try? c.decode([String].self, forKey: .giaiChu)) ?? []
         theLe = (try? c.decode([String].self, forKey: .theLe)) ?? []
         choiLai = try? c.decodeIfPresent(String.self, forKey: .choiLai)
+        ten = (try? c.decodeIfPresent(String.self, forKey: .ten)).flatMap { $0.isEmpty ? nil : $0 }
     }
 }
 
@@ -1826,8 +1829,10 @@ struct RotChuanView: View {
                     }
                     .padding(.top, 4)
                 }
-                Text(chu("Rót Chuẩn"))
+                // Tên do máy chủ gửi (ds.json "ten") — đổi tên không cần ra bản app (chủ quán 27/12: "Barista Đenn").
+                Text(kho.tt?.ten ?? "Barista Đenn")
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.6)
                     .foregroundColor(.white)
                 nutChoi
                 if let l = loiBatDau {
