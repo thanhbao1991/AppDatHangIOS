@@ -560,7 +560,7 @@ struct GioHangView: View {
         let (sp, nhom, top, giaRieng) = await (spTask, nhomTask, topTask, giaRiengTask)
         sanPhams = sp
         nhoms = nhom
-        toppings = top
+        toppings = top.filter { !$0.ngungBan }
         if let giaRieng {
             giaRiengMap = giaRieng
             cart.capNhatGia(sanPhams: sp, toppings: top, giaRieng: giaRieng)
