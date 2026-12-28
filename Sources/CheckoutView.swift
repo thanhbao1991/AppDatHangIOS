@@ -99,8 +99,12 @@ struct CheckoutView: View {
             rows.append(("🛵", "Phí ship", phiShip <= 0 ? "Miễn phí" : formatTien(phiShip)))
         }
         if soTienDungXu > 0 { rows.append(("🪙", "Dùng Xu", "-" + formatTien(soTienDungXu))) }
-        let httt = conLaiPhaiTra <= 0 ? "Đã trả bằng Xu" : (hinhThucThanhToan == .codTraKhiNhanHang ? "Khi nhận hàng" : "Chuyển khoản QR")
-        rows.append(("💳", "Thanh toán", httt))
+        if traDu && soTienDungXu <= 0 {
+            if !muaHo { rows.append(("🎟️", "Giảm voucher", "-" + formatTien(voucherGiam))) }
+        } else {
+            let httt: String = traDu ? "Đã trả bằng Xu" : (hinhThucThanhToan == .codTraKhiNhanHang ? "Khi nhận hàng" : "Chuyển khoản QR")
+            rows.append(("💳", "Thanh toán", httt))
+        }
         rows.append(("💰", "Cần trả", formatTien(conLaiPhaiTra)))
         return rows
     }
@@ -151,16 +155,16 @@ struct CheckoutView: View {
     /// 100% đơn.
     private var soTienDungXu: Double { cart.dungXu ? min(soDu, tongCanTra) : 0 }
     private var conLaiPhaiTra: Double { tongCanTra - soTienDungXu }
-    /// Xu trả đủ 100% đơn — ẩn hẳn card Hình thức thanh toán (không còn gì phải chọn COD/QR nữa) và
+    /// Xu và/hoặc voucher trả đủ 100% đơn (29/12/2026: trước chỉ xét Xu → voucher trả hết vẫn mở màn quét mã 0đ) — ẩn hẳn card Hình thức thanh toán (không còn gì phải chọn COD/QR nữa) và
     /// điều hướng sau khi đặt giống COD (không có QR để quét vì không còn tiền phải chuyển khoản).
-    private var xuTraDu: Bool { cart.dungXu && tongCanTra > 0 && soTienDungXu >= tongCanTra }
+    private var traDu: Bool { tongTienHang > 0 && conLaiPhaiTra <= 0 }
 
     var body: some View {
         VStack(spacing: 0) {
             header
             List {
                 cardRow(topExtra: 6) { diaChiSection }
-                if !xuTraDu {
+                if !traDu {
                     cardRow { cardBox { thanhToanCardContent } }
                 }
                 cardRow { cardBox { donHangCardContent } }
@@ -755,9 +759,9 @@ struct CheckoutView: View {
         let ghiChuKhach = cart.ghiChuDon.trimmingCharacters(in: .whitespaces)
         // Mua hộ mà 5% đã lớn hơn voucher thì không gửi voucher — để dành, khỏi bị server cảnh báo.
         let voucherId = muaHo && !dungVoucher ? nil : cart.selectedVoucher?.id
-        // Chốt TRƯỚC khi gửi đơn: xuTraDu tính sống từ giỏ + ví, đơn xong giỏ bị dọn là thành false → khách trả đủ bằng Xu vẫn
+        // Chốt TRƯỚC khi gửi đơn: traDu tính sống từ giỏ + ví, đơn xong giỏ bị dọn là thành false → khách trả đủ bằng Xu vẫn
         // bị đưa sang màn "Quét mã QR để thanh toán" nguyên số tiền đơn (10–22/12/2026: 8 đơn của 1 khách). Android đã đúng.
-        let canQuetMa = !xuTraDu && hinhThucThanhToan == .chuyenKhoanQR
+        let canQuetMa = !traDu && hinhThucThanhToan == .chuyenKhoanQR
         let result = await APIClient.shared.datMon(
             items: items, diaChiText: nhanTaiQuan ? "" : diaChi.trimmingCharacters(in: .whitespaces), ghiChu: ghiChuKhach,
             soDienThoaiText: nil, deliveryLat: nhanTaiQuan ? nil : coord?.latitude, deliveryLong: nhanTaiQuan ? nil : coord?.longitude, ghimDoKhachChinh: !nhanTaiQuan && ghimDoKhach,
