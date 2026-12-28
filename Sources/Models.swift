@@ -705,6 +705,8 @@ struct HangVoucherThuong: Decodable {
 }
 
 struct KhachHangVi: Decodable {
+    /// Tên phải hiện trên header: biệt danh, không có thì tên quán lưu (28/12/2026). Nil = backend cũ chưa gửi.
+    var tenKhachHang: String? = nil
     let soDu: Double
     /// Tách soDu cho 2 ô "Xu tặng | Xu nạp" ở thẻ Ví Xu (09/12/2026) — server kẹp sẵn, luôn cộng đúng soDu.
     /// Nil = backend cũ chưa có → không vẽ 2 ô.

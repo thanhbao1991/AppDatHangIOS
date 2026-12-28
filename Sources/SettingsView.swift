@@ -45,6 +45,8 @@ struct SettingsView: View {
 
     @State private var tenHienThi: String = Prefs.tenKhachHang ?? ""
     @State private var dangLuuTen = false
+    /// Tăng mỗi lần lưu tên — load() bắt đầu trước lúc lưu mà về sau thì không đè tên cũ lên.
+    @State private var lanLuuTen = 0
     @State private var showEditTen = false
 
     @State private var avatarUrl: String? = Prefs.avatarUrl
@@ -740,6 +742,7 @@ struct SettingsView: View {
 
     private func load() async {
         loadingNgaySinh = ngaySinhInfo == nil
+        let lanTen = lanLuuTen
         async let diaChiTask = APIClient.shared.getDiaChiListOpt()
         async let viTask = APIClient.shared.getVi()
         async let ngaySinhTask = APIClient.shared.getSinhNhat()
@@ -755,6 +758,7 @@ struct SettingsView: View {
         }
         if let viTai {
             vi = viTai
+            if lanTen == lanLuuTen, !dangLuuTen { nhanTen(viTai) }
             if NapXuChoTien.daVe(viTai.soDu) { NapXuChoTien.xong() }
         }
         // Địa chỉ lỗi (nil) → giữ danh sách cũ; thử lại 1 lần trước khi bỏ cuộc.
@@ -828,11 +832,26 @@ struct SettingsView: View {
         defer { dangLuuTen = false }
         let res = await APIClient.shared.capNhatTenHienThi(ten.isEmpty ? nil : ten)
         if res.success {
-            Prefs.tenKhachHang = ten.isEmpty ? nil : ten
-            tenHienThi = ten
+            lanLuuTen += 1
+            if ten.isEmpty {
+                // Xoá biệt danh = quay về tên quán lưu, chỉ máy chủ biết tên đó (28/12/2026: trước đây xoá luôn tên trong máy →
+                // header hiện "Khách"). Mạng lỗi thì tạm giữ tên cũ, lần load() sau tự lấy đúng.
+                tenHienThi = Prefs.tenKhachHang ?? ""
+                if let moi = await APIClient.shared.getVi() { nhanTen(moi) }
+            } else {
+                Prefs.tenKhachHang = ten
+                tenHienThi = ten
+            }
         } else {
             alertMessage = (chu("Lỗi"), res.message ?? "")
         }
+    }
+
+    /// Lấy tên máy chủ gửi kèm ví. Đang mở hộp sửa tên thì không đụng ô khách đang gõ.
+    private func nhanTen(_ v: KhachHangVi) {
+        guard let ten = v.tenKhachHang, !ten.isEmpty else { return }
+        Prefs.tenKhachHang = ten
+        if !showEditTen { tenHienThi = ten }
     }
 
     private func themDiaChi(_ diaChi: String) async {
