@@ -39,7 +39,6 @@ struct UuDaiView: View {
     #endif
 
     @State private var soDuXu: Double?
-    @State private var nhanNapXu: String?
     @State private var showTheLe = false
     @State private var nhanMoiBan: String? = BoNhoTam.vi?.nhanMoiBan
     @State private var showMoiBan = false
@@ -437,7 +436,6 @@ struct UuDaiView: View {
         luuBoNhoTam()
         if let vi = await viKq {
             soDuXu = vi.soDu
-            nhanNapXu = vi.nhanNapXu
             nhanMoiBan = vi.nhanMoiBan
         }
     }

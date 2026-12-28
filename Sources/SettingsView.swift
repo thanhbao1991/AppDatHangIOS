@@ -326,7 +326,7 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             // 09/12/2026 (chủ quán): tách Xu tặng | Xu nạp thành 2 ô ngay dưới số dư. Backend cũ (nil) thì không vẽ.
             if let tang = vi.soDuXuTang, let nap = vi.soDuXuNap {
-                viXuHaiO(tang: tang, nap: nap, nhanNap: vi.nhanNapXu)
+                viXuHaiO(tang: tang, nap: nap, nutNap: vi.nutNapXu)
                     .padding(.top, 12)
                     .navigationDestination(isPresented: $showNapXu) { NapXuView(onXong: { showNapXu = false }) }
                     .onChange(of: showNapXu) { dangMo in
@@ -405,20 +405,19 @@ struct SettingsView: View {
 
     /// 2 ô "Xu tặng | Xu nạp" ở thẻ Ví Xu (chủ quán 09/12/2026: "trình bày giống xu quầy và xu app") — dùng lại cotXu của
     /// thẻ Rương Xu. Dòng phụ lấy từ backend (viXuTangPhu/viXuNapPhu); cả hai rỗng thì bỏ hẳn dòng đó cho gọn.
-    /// 28/12/2026 chủ quán: Nạp Xu nằm trong ô Xu nạp — chạm đâu trên ô cũng mở màn Nạp Xu; nhanNap = nhãn khuyến mãi từ
-    /// backend ("x2 Xu tặng" / "Có quà") nằm NGAY TRONG nút, dưới chữ Nạp (chủ quán "gom làm 1 thôi"), nil thì nút 1 dòng.
-    private func viXuHaiO(tang: Double, nap: Double, nhanNap: String?) -> some View {
+    /// 28/12/2026 chủ quán: Nạp Xu nằm trong ô Xu nạp — chạm đâu trên ô cũng mở màn Nạp Xu. Nút MỘT dòng, chữ
+    /// từ backend: "Nạp 🎁 x2" (chưa nạp lần nào) / "Nạp 🎁" (chủ quán "gom làm 1 thôi").
+    private func viXuHaiO(tang: Double, nap: Double, nutNap: String?) -> some View {
         let phuTang = NoiDung.text("viXuTangPhu"), phuNap = NoiDung.text("viXuNapPhu")
         let coDongPhu = !phuTang.isEmpty || !phuNap.isEmpty
-        let nhan: String? = (nhanNap ?? "").isEmpty ? nil : nhanNap
-        // Chiều cao nút = chiều cao hàng số của CẢ 2 ô (số thẳng hàng nhau); có nhãn khuyến mãi thì nút 2 dòng.
-        let caoNut: CGFloat = nhan == nil ? 28 : 38
+        let nut: String = (nutNap ?? "").isEmpty ? chu("Nạp") : (nutNap ?? "")
+        let caoNut: CGFloat = 28 // = chiều cao hàng số của CẢ 2 ô, để số thẳng hàng nhau
         return HStack(alignment: .top, spacing: 10) {
             cotXu(icon: "gift", nhan: NoiDung.text("viXuTang"), xu: tang, x2: false,
                   phu: phuTang.isEmpty ? nil : phuTang, dongPhu: coDongPhu, caoHangSo: caoNut)
             Button { showNapXu = true } label: {
                 cotXu(icon: "creditcard", nhan: NoiDung.text("viXuNap"), xu: nap, x2: false,
-                      phu: phuNap.isEmpty ? nil : phuNap, dongPhu: coDongPhu, caoHangSo: caoNut, nut: chu("Nạp"), nutPhu: nhan)
+                      phu: phuNap.isEmpty ? nil : phuNap, dongPhu: coDongPhu, caoHangSo: caoNut, nut: nut)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -428,9 +427,9 @@ struct SettingsView: View {
 
     /// dongPhu = false: không vẽ dòng phụ (ô thấp hơn). 09/12/2026: thẻ Rương Xu đã bỏ dòng phụ.
     /// donVi: mặc định rỗng — 22/12/2026 chủ quán: 4 ô app/quầy/Xu tặng/Xu nạp chỉ hiện số (tiêu đề thẻ đã nói đơn vị).
-    /// nut: có thì vẽ nút cam "＋ Nạp" bên phải số, nutPhu = dòng nhỏ trong nút. caoHangSo: 2 ô cạnh nhau truyền cùng số để hàng số thẳng nhau dù chỉ 1 ô có nút.
+    /// nut: có thì vẽ nút cam bên phải số. caoHangSo: 2 ô cạnh nhau truyền cùng số để hàng số thẳng nhau dù chỉ 1 ô có nút.
     private func cotXu(icon: String, nhan: String, xu: Double, x2: Bool, phu: String?, dongPhu: Bool = true, donVi: String = "",
-                       caoHangSo: CGFloat = 0, nut: String? = nil, nutPhu: String? = nil) -> some View {
+                       caoHangSo: CGFloat = 0, nut: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
@@ -456,21 +455,14 @@ struct SettingsView: View {
                     .lineLimit(1).minimumScaleFactor(nut == nil ? 0.6 : 0.4)
                 if let nut {
                     Spacer(minLength: 6)
-                    VStack(spacing: 0) {
-                        HStack(spacing: 3) {
-                            Image(systemName: "plus.circle.fill").font(.system(size: 11, weight: .bold))
-                            Text(nut).font(.system(size: 13, weight: .bold))
-                        }
-                        if let nutPhu {
-                            Text(nutPhu).font(.system(size: 10, weight: .heavy)).foregroundColor(Theme.xuTangNen)
-                        }
-                    }
-                    .lineLimit(1)
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 10)
-                    .frame(height: caoHangSo)
-                    .background(Capsule().fill(BannerCamNoiBat.nenNut))
-                    .fixedSize()
+                    Text(nut)
+                        .font(.system(size: 13, weight: .bold))
+                        .lineLimit(1)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 11)
+                        .frame(height: caoHangSo)
+                        .background(Capsule().fill(BannerCamNoiBat.nenNut))
+                        .fixedSize()
                 }
             }
             .frame(minHeight: caoHangSo)

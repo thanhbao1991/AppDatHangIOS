@@ -712,8 +712,8 @@ struct KhachHangVi: Decodable {
     var hangThangTruoc: String = ""
     /// Được freeship theo chi tiêu (backend 2026-10-28, tính cả đơn ngoài app). Nil = backend cũ chưa có cờ.
     var mienShip: Bool? = nil
-    /// Nhãn khuyến mãi trên nút "Nạp Xu" ("Lần đầu tặng x2" / "Có Xu tặng") — server quyết định câu chữ, nil thì không vẽ.
-    var nhanNapXu: String? = nil
+    /// Chữ trong nút Nạp ở ô Xu nạp ("Nạp 🎁 x2" / "Nạp 🎁", 28/12/2026) — server quyết định, nil thì ghi "Nạp".
+    var nutNapXu: String? = nil
     /// Nhãn trên dòng "Mời bạn bè" (03/12/2026): chưa mời ai "+20.000 Xu", đã mời "Có quà" — nil thì dùng NoiDung moiBanTheNhan.
     var nhanMoiBan: String? = nil
     /// Ngày 1 tháng sau có freeship không (chi tiêu tháng này đủ ngưỡng) — chỉ màn "Xem trước ngày 1" dùng.
