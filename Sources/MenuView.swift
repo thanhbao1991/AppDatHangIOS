@@ -231,7 +231,7 @@ struct MenuView: View {
                     // Tiêu đề nhóm KHÔNG ghim (đã bỏ ghim từ 2026-09-25: nền nhạt để lộ món phía dưới khi chồng lên).
                     VStack(alignment: .leading, spacing: 0) {
                         // Title ngay trên menu — GIỮ emoji (chủ quán 19/11: chỉ tiêu đề nhóm đổi sang ảnh món).
-                        Text(chu("⭐ Menu 2026"))
+                        Text(chu("⭐ Menu 2027"))
                             .accessibilityIdentifier("tieu-de-menu")  // UITests/BamNhomMenuUITests đo đỉnh cột món từ đây
                             .font(.system(size: 15, weight: .bold))
                             .padding(.horizontal, 16)
