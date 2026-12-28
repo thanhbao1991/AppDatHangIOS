@@ -210,6 +210,8 @@ struct BannerCamNoiBat: View {
 
     private static let cam = Color(red: 0.96, green: 0.45, blue: 0.08)
     private static let chuKy = 2.4
+    /// Nền gradient cam của nút — dùng chung với nút "＋ Nạp" trong ô Xu nạp (SettingsView.cotXu).
+    static let nenNut = LinearGradient(colors: [cam, Color(red: 0.93, green: 0.25, blue: 0.12)], startPoint: .leading, endPoint: .trailing)
 
     var body: some View {
         if hieuUng {
@@ -270,8 +272,7 @@ struct BannerCamNoiBat: View {
                     }
                     .foregroundColor(.white)
                     .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(Capsule().fill(LinearGradient(colors: [Self.cam, Color(red: 0.93, green: 0.25, blue: 0.12)],
-                                                               startPoint: .leading, endPoint: .trailing)))
+                    .background(Capsule().fill(Self.nenNut))
                     .scaleEffect(dap)
                 }
             }

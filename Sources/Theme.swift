@@ -352,21 +352,21 @@ struct SoDuCard: View {
     /// Nhãn vàng "🎁 …" trên nút — đập nhẹ (phóng 1 → 1,08) để mắt khách dừng lại ở nút Nạp Xu.
     struct NhanKhuyenMaiNut: View {
         let text: String
-        @State private var phong = false
 
         var body: some View {
-            Text("🎁 \(text)")
-                .font(.system(size: 10, weight: .heavy))
-                .foregroundColor(Theme.xuTangChu)
-                .lineLimit(1)
-                .padding(.horizontal, 7).padding(.vertical, 2)
-                .background(Capsule().fill(Theme.xuTangNen))
-                .overlay(Capsule().stroke(Theme.xuTangVien, lineWidth: 1))
-                .overlay(Capsule().stroke(Color.white, lineWidth: 1.5))
-                .scaleEffect(phong ? 1.08 : 1)
-                .onAppear {
-                    withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) { phong = true }
-                }
+            // Đập theo thời gian (TimelineView) thay withAnimation lặp mãi — cái đó kéo theo cả vị trí, nhãn trôi khi thẻ dời chỗ.
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+                let p = (sin(tl.date.timeIntervalSinceReferenceDate * 2 * .pi / 1.4) + 1) / 2
+                Text("🎁 \(text)")
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundColor(Theme.xuTangChu)
+                    .lineLimit(1)
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Capsule().fill(Theme.xuTangNen))
+                    .overlay(Capsule().stroke(Theme.xuTangVien, lineWidth: 1))
+                    .scaleEffect(1 + 0.08 * p)
+            }
+            .fixedSize()
         }
     }
 

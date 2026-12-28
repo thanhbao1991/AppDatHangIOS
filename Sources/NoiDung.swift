@@ -47,7 +47,6 @@ enum NoiDung {
         "napLanDauTieuDe": "Nạp lần đầu: x2 Xu tặng",
         "napLanDauMoTa": "",
         "voucherKhongApDung": "Voucher không áp dụng nước lon, ăn vặt.",
-        "napXuBannerPhu": "",
         "goiYVoucherSize":"Nâng {size} miễn phí",
         "goiYVoucherSizeGiam": "Nâng {size} có voucher",
         "goiYVoucherSizePhu": "Đổi sang {size}",
@@ -78,15 +77,10 @@ enum NoiDung {
         "moiBanTongXu": "Đã nhận {xu}đ từ Mời bạn",
         "moiBanChoDonDau": "Chưa hoàn thành đơn đầu tiên",
         "moiBanNgayMoi": "Mời ngày {ngay}",
-        "moiBanTheTieuDe": "Mời bạn bè",
         "moiBanTheVoucher": "Voucher mời bạn bè", // thẻ ở tab Ưu đãi
         "moiBanTheNhan": "Có quà",
         "moiBanTheTaiKhoan": "",
-        "bxhTheTieuDe": "Bảng xếp hạng",
         "uuDaiThuTu": "uuDai,troChoi,voucher", // thứ tự ngăn tab Ưu đãi (UuDaiVoucherView)
-        "bxhTheNhan": "50.000đ",
-        "bxhThePhu": "",
-        "bxhTheNut": "Xem",
         "danhGiaGoogleTieuDe": "Đánh giá quán trên Google Maps",
         "danhGiaGoogleLink": "https://g.page/r/CaTX1nBWM1YiEBM/review", // rỗng = ẩn dòng tới khi tải chữ từ backend (backend quyết định bật/tắt)
         "moiBanDaXongDonDau": "Đã hoàn thành đơn đầu tiên",

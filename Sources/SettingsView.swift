@@ -52,7 +52,6 @@ struct SettingsView: View {
 
     @State private var showLichSuXu = false
     @State private var showNapXu = false
-    @State private var showMoiBan = false
     @State private var showCongNoHienTai = false
     @State private var congNoTraNgay = false
 
@@ -192,7 +191,6 @@ struct SettingsView: View {
                     ruongXuCard(vi)
                     #endif
                     xuCard(vi)
-                    uuDaiCard(vi)
                 }
 
                 thongTinCaNhanCard
@@ -297,34 +295,6 @@ struct SettingsView: View {
         return URL(string: s)
     }
 
-    /// Mời bạn (02/12/2026): dòng cam nổi bật cùng kiểu "Nạp Xu", nằm trong thẻ Ví Xu (03/12) → màn MoiBanView.
-    private func moiBanCard(_ vi: KhachHangVi) -> some View {
-        Button { showMoiBan = true } label: {
-            // 03/12: cùng kiểu dòng "Nạp Xu  Có quà" — "Mời bạn bè  Có quà", nút "Mời".
-            BannerCamNoiBat(icon: "person.2.fill", tieuDe: NoiDung.text("moiBanTheTieuDe"),
-                            nhan: vi.nhanMoiBan ?? (NoiDung.text("moiBanTheNhan").isEmpty ? nil : NoiDung.text("moiBanTheNhan")),
-                            phu: NoiDung.text("moiBanTheTaiKhoan").isEmpty ? nil : NoiDung.text("moiBanTheTaiKhoan"),
-                            nut: chu("Mời"), iconNut: "person.badge.plus")
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .navigationDestination(isPresented: $showMoiBan) { MoiBanView() }
-    }
-
-    /// Thẻ cam "Bảng xếp hạng": nhãn LUÔN là bxhTheNhan ("+50.000 Xu" = giải Top 1, backend dựng) — 03/12 chủ quán:
-    /// "luôn để 50k để phấn đấu", bỏ "Top N" (vị trí vẫn hiện ở nhãn Top trên thẻ Rương Xu).
-    private func bangXepHangBanner(_ vi: KhachHangVi) -> some View {
-        let nhanMacDinh = NoiDung.text("bxhTheNhan")
-        return Button { moBangXepHang = true } label: {
-            BannerCamNoiBat(icon: "trophy.fill", tieuDe: NoiDung.text("bxhTheTieuDe"),
-                            nhan: nhanMacDinh.isEmpty ? nil : nhanMacDinh,
-                            phu: NoiDung.text("bxhThePhu").isEmpty ? nil : NoiDung.text("bxhThePhu"),
-                            nut: NoiDung.text("bxhTheNut"), iconNut: "chart.bar.fill")
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
     private func moDanhGia() {
         requestReview()
     }
@@ -332,7 +302,8 @@ struct SettingsView: View {
     /// Xu và Công nợ: 2 card riêng cùng kiểu SoDuCard với card Xu tab Ưu đãi (2026-10-26, trước gộp chung
     /// 1 card chia 2 cột). Công nợ chỉ hiện khi đang nợ.
     /// Ví Xu (09/11/2026, đổi vị trí theo chủ quán): hàng trên = số dư + "Xem chi tiết ›" (mở Lịch sử Xu) cùng kiểu thẻ
-    /// Công nợ; hàng dưới = dòng "Nạp Xu" (nhãn khuyến mãi bên phải).
+    /// Công nợ; dưới là 2 ô Xu tặng | Xu nạp. 28/12/2026 chủ quán: nút Nạp nằm ngay trong ô Xu nạp, bỏ hẳn thẻ "Ưu đãi"
+    /// (Mời bạn bè còn ở tab Ưu đãi, Bảng xếp hạng mở từ nhãn Top trên thẻ tích luỹ).
     private func xuCard(_ vi: KhachHangVi) -> some View {
         VStack(spacing: 0) {
             Button { showLichSuXu = true } label: {
@@ -355,38 +326,16 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             // 09/12/2026 (chủ quán): tách Xu tặng | Xu nạp thành 2 ô ngay dưới số dư. Backend cũ (nil) thì không vẽ.
             if let tang = vi.soDuXuTang, let nap = vi.soDuXuNap {
-                viXuHaiO(tang: tang, nap: nap)
+                viXuHaiO(tang: tang, nap: nap, nhanNap: vi.nhanNapXu)
                     .padding(.top, 12)
+                    .navigationDestination(isPresented: $showNapXu) { NapXuView(onXong: { showNapXu = false }) }
+                    .onChange(of: showNapXu) { dangMo in
+                        if !dangMo { Task { await load() } }
+                    }
             }
         }
         .tkThe(dem: 14)
         .navigationDestination(isPresented: $showLichSuXu) { LichSuViView() }
-    }
-
-    /// 22/12/2026 chủ quán: Nạp Xu / Mời bạn bè / Bảng xếp hạng tách khỏi thẻ Ví Xu thành thẻ riêng "Ưu đãi".
-    private func uuDaiCard(_ vi: KhachHangVi) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            TKTieuDe(icon: "gift.fill", mau: .orange, tieuDe: chu("Ưu đãi"))
-                .padding(.bottom, 12)
-            // Chủ quán 11/11/2026: Nạp Xu dùng chung thẻ cam nổi bật với thẻ "Bạn có N voucher dùng được" ở Giỏ hàng.
-            Button { showNapXu = true } label: {
-                BannerCamNoiBat(icon: "gift.fill", tieuDe: "Nạp Xu", nhan: vi.nhanNapXu,
-                                phu: NoiDung.text("napXuBannerPhu").isEmpty ? nil : NoiDung.text("napXuBannerPhu"), nut: "Nạp", iconNut: "plus.circle.fill")
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            // 03/12/2026 (chủ quán "cho đồng bộ"): "Mời bạn bè  Có quà" nằm ngay dưới "Nạp Xu  Có quà", cùng thẻ Ví Xu.
-            moiBanCard(vi)
-                .padding(.top, 10)
-            // 03/12/2026 (chủ quán): "Bảng xếp hạng" nổi bật như Nạp / Mời — mở cùng sheet với nhãn Top trên Rương Xu.
-            bangXepHangBanner(vi)
-                .padding(.top, 10)
-        }
-        .tkThe(dem: 14)
-        .navigationDestination(isPresented: $showNapXu) { NapXuView(onXong: { showNapXu = false }) }
-        .onChange(of: showNapXu) { dangMo in
-            if !dangMo { Task { await load() } }
-        }
     }
 
     /// 13/11/2026: thêm nút "Thanh toán công nợ" (trước đó khách không có chỗ nào để trả nợ) — mở màn
@@ -454,23 +403,39 @@ struct SettingsView: View {
         cotXu(icon: "storefront", nhan: NoiDung.text("theHangQuay"), xu: xu, x2: false, phu: nil, dongPhu: false)
     }
 
+    /// Chiều cao viên "＋ Nạp" = chiều cao hàng số của cả 2 ô ví.
+    private static let caoNutNap: CGFloat = 28
+
     /// 2 ô "Xu tặng | Xu nạp" ở thẻ Ví Xu (chủ quán 09/12/2026: "trình bày giống xu quầy và xu app") — dùng lại cotXu của
     /// thẻ Rương Xu. Dòng phụ lấy từ backend (viXuTangPhu/viXuNapPhu); cả hai rỗng thì bỏ hẳn dòng đó cho gọn.
-    private func viXuHaiO(tang: Double, nap: Double) -> some View {
+    /// 28/12/2026 chủ quán: Nạp Xu nằm trong ô Xu nạp — chạm đâu trên ô cũng mở màn Nạp Xu; nhanNap = nhãn khuyến mãi từ
+    /// backend ("x2 Xu tặng" / "Có quà"), nil thì không vẽ.
+    private func viXuHaiO(tang: Double, nap: Double, nhanNap: String?) -> some View {
         let phuTang = NoiDung.text("viXuTangPhu"), phuNap = NoiDung.text("viXuNapPhu")
         let coDongPhu = !phuTang.isEmpty || !phuNap.isEmpty
         return HStack(alignment: .top, spacing: 10) {
             cotXu(icon: "gift", nhan: NoiDung.text("viXuTang"), xu: tang, x2: false,
-                  phu: phuTang.isEmpty ? nil : phuTang, dongPhu: coDongPhu)
-            cotXu(icon: "creditcard", nhan: NoiDung.text("viXuNap"), xu: nap, x2: false,
-                  phu: phuNap.isEmpty ? nil : phuNap, dongPhu: coDongPhu)
+                  phu: phuTang.isEmpty ? nil : phuTang, dongPhu: coDongPhu, caoHangSo: Self.caoNutNap)
+            Button { showNapXu = true } label: {
+                cotXu(icon: "creditcard", nhan: NoiDung.text("viXuNap"), xu: nap, x2: false,
+                      phu: phuNap.isEmpty ? nil : phuNap, dongPhu: coDongPhu, caoHangSo: Self.caoNutNap, nut: chu("Nạp"))
+                    .overlay(alignment: .topTrailing) {
+                        if let nhanNap, !nhanNap.isEmpty {
+                            SoDuCard.NhanKhuyenMaiNut(text: nhanNap).offset(x: -8, y: -9)
+                        }
+                    }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
     /// dongPhu = false: không vẽ dòng phụ (ô thấp hơn). 09/12/2026: thẻ Rương Xu đã bỏ dòng phụ.
     /// donVi: mặc định rỗng — 22/12/2026 chủ quán: 4 ô app/quầy/Xu tặng/Xu nạp chỉ hiện số (tiêu đề thẻ đã nói đơn vị).
-    private func cotXu(icon: String, nhan: String, xu: Double, x2: Bool, phu: String?, dongPhu: Bool = true, donVi: String = "") -> some View {
+    /// nut: có thì vẽ viên cam "＋ Nạp" bên phải số. caoHangSo: 2 ô cạnh nhau truyền cùng số để hàng số thẳng nhau dù chỉ 1 ô có nút.
+    private func cotXu(icon: String, nhan: String, xu: Double, x2: Bool, phu: String?, dongPhu: Bool = true, donVi: String = "",
+                       caoHangSo: CGFloat = 0, nut: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
@@ -489,9 +454,24 @@ struct SettingsView: View {
                         .background(Capsule().fill(Self.vangXu))
                 }
             }
-            Text(SoDuCard.so(xu) + donVi)
-                .font(.system(size: 20, weight: .heavy)).monospacedDigit().foregroundColor(Theme.textMuted)
-                .lineLimit(1).minimumScaleFactor(0.6)
+            HStack(spacing: 6) {
+                Text(SoDuCard.so(xu) + donVi)
+                    .font(.system(size: 20, weight: .heavy)).monospacedDigit().foregroundColor(Theme.textMuted)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                if let nut {
+                    Spacer(minLength: 0)
+                    HStack(spacing: 3) {
+                        Image(systemName: "plus.circle.fill").font(.system(size: 11, weight: .bold))
+                        Text(nut).font(.system(size: 13, weight: .bold))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 10)
+                    .frame(height: caoHangSo)
+                    .background(Capsule().fill(BannerCamNoiBat.nenNut))
+                    .fixedSize()
+                }
+            }
+            .frame(minHeight: caoHangSo)
             if dongPhu {
                 Text(phu ?? " ")
                     .font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundColor(Theme.xuTangChu)
