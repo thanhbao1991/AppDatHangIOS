@@ -381,6 +381,28 @@ final class CartStore: ObservableObject {
         selectedVoucher.map(soTienGiam) ?? 0
     }
 
+    /// Phần tiền voucher sẽ MẤT nếu dùng cho giỏ hiện tại (voucher 39k, món 25k → 14k). 0 = trừ hết hoặc server không bảo hỏi.
+    func tienDuVoucher(_ v: Voucher) -> Double {
+        guard v.canhBaoDu != nil else { return 0 }
+        let giam: Double = soTienGiam(v)
+        return giam > 0 ? max(0, v.soTienGiam - giam) : 0
+    }
+
+    /// Phần dư khách đã đồng ý bỏ lúc chọn voucher — giỏ bớt món làm mất NHIỀU hơn thì lúc đặt hàng hỏi lại.
+    private var duDaDongY: Double = 0
+
+    /// Chọn/bỏ voucher từ giao diện — gọi SAU khi đã hỏi khách về phần dư (nếu có).
+    func chonVoucher(_ v: Voucher?) {
+        selectedVoucher = v
+        duDaDongY = v.map(tienDuVoucher) ?? 0
+    }
+
+    /// Voucher đang chọn cần hỏi lại trước khi đặt hàng — nil = không cần.
+    var voucherCanHoiDu: Voucher? {
+        guard let v = selectedVoucher, tienDuVoucher(v) > duDaDongY else { return nil }
+        return v
+    }
+
     private func validateSelectedVoucher() {
         guard let selectedVoucher, !voucherDuDieuKien(selectedVoucher) else { return }
         self.selectedVoucher = nil

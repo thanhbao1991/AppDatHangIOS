@@ -80,6 +80,29 @@ final class CartStoreVoucherTests: XCTestCase {
         XCTAssertEqual(cart.vouchersChonNhanh[1].nhanGiamGia, "-10%")
     }
 
+    // MARK: - Voucher trừ tiền không trừ hết (chủ quán 28/12/2026)
+
+    @MainActor
+    func test_voucherKhongTruHet_hoiKhach_botMonThiHoiLai() {
+        var v = voucher("tich-diem", tien: 39_000)
+        v.canhBaoDu = VoucherCanhBaoDu(tieuDe: "Voucher dư {tien} sẽ mất", noiDung: "", nutDeDanh: "Để dành", nutVanDung: "Vẫn dùng")
+        let cart = CartStore()
+        themMon(cart, gia: 25_000, sanPhamId: "mon-a")
+        XCTAssertEqual(cart.tienDuVoucher(v), 14_000)
+        XCTAssertEqual(cart.tienDuVoucher(voucher("khong-hoi", tien: 39_000)), 0)   // server không gửi câu hỏi = không hỏi
+
+        // Khách bấm "Vẫn dùng" → lúc đặt hàng không hỏi lại cùng số tiền.
+        cart.chonVoucher(v)
+        XCTAssertNil(cart.voucherCanHoiDu)
+
+        // Đủ tiền lúc chọn thì không hỏi; sau đó bớt món thành dư → hỏi trước khi đặt.
+        themMon(cart, gia: 20_000, sanPhamId: "mon-b")
+        XCTAssertEqual(cart.tienDuVoucher(v), 0)
+        cart.chonVoucher(v)
+        if let monB = cart.items.last { cart.removeItem(monB.id) }
+        XCTAssertEqual(cart.voucherCanHoiDu?.id, v.id)
+    }
+
     // MARK: - Không mời voucher đã hết
 
     /// Đặt đơn dùng voucher xong, CHƯA tắt app, đặt tiếp: giỏ phải hỏi lại server chứ không mời lại voucher vừa dùng.

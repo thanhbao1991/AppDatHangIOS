@@ -17,6 +17,7 @@ private struct VoucherNhanhRow: View {
     let moi: [Voucher]
     let moTatCa: () -> Void
     @State private var huongDan: (ten: String, lyDo: String)?
+    @State private var hoiDu: Voucher?
 
     private static let chuCam = VeVoucherMau.chu
     private static let camChon = Color(red: 0.76, green: 0.25, blue: 0.05)
@@ -57,6 +58,7 @@ private struct VoucherNhanhRow: View {
                 Text(huongDan?.lyDo ?? "")
             }
         }
+        .popupHost { host in host.hoiVoucherDu($hoiDu, tienDu: cart.tienDuVoucher) { cart.chonVoucher($0) } }
     }
 
     /// Bỏ chữ "Voucher" đầu tên ("Voucher Tích Điểm Tháng") — thừa ở hàng này, ô ngắn lại thì thấy được nhiều ô hơn.
@@ -70,8 +72,10 @@ private struct VoucherNhanhRow: View {
         return Button {
             if laMoi {
                 huongDan = (v.ten, cart.lyDoChuaDuDieuKien(v) ?? "Voucher này chưa áp dụng được cho giỏ hàng hiện tại.")
+            } else if !daChon && cart.tienDuVoucher(v) > 0 {
+                hoiDu = v
             } else {
-                cart.selectedVoucher = daChon ? nil : v
+                cart.chonVoucher(daChon ? nil : v)
             }
         } label: {
             HStack(spacing: 6) {
@@ -358,7 +362,8 @@ struct GioHangView: View {
                 vouchers: cart.vouchers, voucherChuaDung: cart.voucherChuaDung, thuTuNhom: cart.thuTuNhomVoucher, thuTuId: cart.thuTuIdVoucher, duDieuKien: cart.voucherDuDieuKien,
                 giaTriGiam: { cart.soTienGiam($0) },
                 lyDo: { cart.lyDoChuaDuDieuKien($0) },
-                selected: $cart.selectedVoucher,
+                tienDu: { cart.tienDuVoucher($0) },
+                selected: Binding(get: { cart.selectedVoucher }, set: { cart.chonVoucher($0) }),
                 onClose: { showVoucherSheet = false },
                 onRetry: { await cart.reloadVouchers() },
                 voucherDaDung: cart.voucherDaDung

@@ -23,6 +23,8 @@ struct CheckoutView: View {
     /// hàng (UpsizeMonMoi cần biết dòng hàng cụ thể). Phải xem xong mới điều hướng đi tiếp, tránh
     /// khách không biết vì sao không được giảm giá.
     @State private var voucherWarning: String?
+    /// Giỏ bớt món sau khi chọn voucher làm phần dư mất nhiều hơn lúc khách đồng ý → hỏi lại trước khi đặt.
+    @State private var hoiDu: Voucher?
     @State private var showXacNhan = false
     @State private var pendingNavigationAfterOrder: (() -> Void)?
     @State private var savedDiaChi: [DiaChiKhachHang] = []
@@ -180,6 +182,16 @@ struct CheckoutView: View {
                     Text(voucherWarning ?? "")
                 }
                 .sheet(isPresented: $showXacNhan) { xacNhanSheet }
+        }
+        .popupHost { host in
+            host.hoiVoucherDu($hoiDu, tienDu: cart.tienDuVoucher, deDanh: { v in
+                guard v.canhBaoDu?.hanCuoi == true else { cart.chonVoucher(nil); return }
+                if !path.isEmpty { path.removeLast() }
+            }, vanDung: { v in
+                cart.chonVoucher(v)
+                // Chờ hộp hỏi đóng xong mới mở bảng xác nhận (2 cửa sổ chồng nhau lúc đang đóng thì bảng sau không lên).
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showXacNhan = true }
+            })
         }
         .task { await phaKem.chay() }
         // Khách rời app (tìm địa chỉ, chuyển khoản…) rồi quay lại đặt tiếp: kiểm lại voucher đang chọn còn dùng được không.
@@ -618,7 +630,7 @@ struct CheckoutView: View {
                 Spacer()
                 // 17/11/2026: chủ quán GIỮ bảng "Xác nhận đặt hàng" — khách xem lại trước khi đặt.
                 Button {
-                    showXacNhan = true
+                    if dungVoucher, let v = cart.voucherCanHoiDu { hoiDu = v } else { showXacNhan = true }
                 } label: {
                     if loading { ProgressView().tint(.white) } else { Text(nutDatText).fontWeight(.bold) }
                 }

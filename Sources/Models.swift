@@ -181,6 +181,8 @@ struct Voucher: Codable, Identifiable, Equatable {
     // trên (đều nhìn giỏ hàng hiện tại), cờ này CheckoutView tự biết ngay từ cart.laDatLai, không cần
     // tải thêm dữ liệu gì. Xem VoucherKhaDungDto.ChiApDungKhiDatLai.
     var chiApDungKhiDatLai: Bool = false
+    /// Câu hỏi khi giỏ nhỏ hơn giá trị voucher (phần dư mất) — nil = không hỏi. Xem CartStore.tienDuVoucher.
+    var canhBaoDu: VoucherCanhBaoDu?
 
     /// Số tiền giảm thực tế cho đơn hiện tại — PhanTram tính trên tổng tiền hàng (làm tròn LÊN hàng
     /// nghìn đồng rồi chặn trần giamToiDa), SoTien (kể cả UpsizeMonMoi/ToppingMienPhi) thì cố định
@@ -231,6 +233,16 @@ struct VoucherChon: Codable {
     var chuaDung: [VoucherCuaToi] = []
     /// Voucher đã dùng hẳn (server từ 22/11/2026; bản server cũ không có).
     var daDung: [VoucherCuaToi]?
+}
+
+/// "Voucher dư 14.000đ sẽ mất — Bạn có muốn để dành không?" (chủ quán 28/12/2026). Câu chữ do backend gửi (VoucherCanhBaoDu.cs),
+/// {tien} = phần dư, app tự thay. hanCuoi = hôm nay hết hạn: nút đầu là "Thêm món" (về giỏ, giữ voucher) thay vì "Để dành".
+struct VoucherCanhBaoDu: Codable, Equatable {
+    let tieuDe: String
+    let noiDung: String
+    let nutDeDanh: String
+    let nutVanDung: String
+    var hanCuoi: Bool?
 }
 
 /// 1 bậc của voucher giảm theo giá trị đơn ("Voucher Tết", chủ quán 28/12/2026): đơn từ donTu thì giảm giam.

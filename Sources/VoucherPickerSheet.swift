@@ -20,8 +20,11 @@ struct VoucherPickerSheet: View {
     let giaTriGiam: (Voucher) -> Double
     /// Vì sao chưa dùng được + cách dùng (CartStore.lyDoChuaDuDieuKien) — hiện khi bấm voucher chưa đủ điều kiện.
     var lyDo: (Voucher) -> String? = { _ in nil }
+    /// Phần tiền voucher sẽ mất với giỏ hiện tại (CartStore.tienDuVoucher) — > 0 thì hỏi khách trước khi áp.
+    var tienDu: (Voucher) -> Double = { _ in 0 }
     @Binding var selected: Voucher?
     @State private var huongDan: (ten: String, lyDo: String)?
+    @State private var hoiDu: Voucher?
     var onClose: () -> Void
     /// Tải lại danh sách voucher — dùng cho nút "Thử tải lại" khi `vouchers` rỗng. Thêm 2026-09-28
     /// (feedback: sheet trắng tinh khi request /voucher/kha-dung rớt mạng giữa chừng, APIClient nuốt
@@ -89,6 +92,15 @@ struct VoucherPickerSheet: View {
         return dau.uppercased() + bo.dropFirst()
     }
 
+    /// Đóng sheet TRƯỚC, chỉ ghi `selected` SAU khi sheet đã đóng xong (~0.35s, khớp thời gian dismiss mặc định của sheet) —
+    /// nếu ghi ngay rồi đóng cùng lúc, số tiền ở màn dưới đổi trong lúc sheet còn che nên hiệu ứng đếm giảm (contentTransition
+    /// numericText ở GioHangView/CheckoutView) chạy xong mà khách không thấy được (feedback 2026-09-27: "chọn voucher chưa
+    /// thấy hiệu ứng, tại xảy ra nhanh quá").
+    private func dongVaChon(_ v: Voucher?) {
+        onClose()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { selected = v }
+    }
+
     /// 1 dòng voucher của `vouchers` (dùng được ngay hoặc thiếu tiền đơn).
     @ViewBuilder
     private func dongVoucher(_ v: Voucher) -> some View {
@@ -100,17 +112,8 @@ struct VoucherPickerSheet: View {
                     huongDan = (v.ten, lyDo(v) ?? "Voucher này chưa áp dụng được cho giỏ hàng hiện tại.")
                     return
                 }
-                // Đóng sheet TRƯỚC, chỉ ghi `selected` SAU khi sheet đã đóng xong (~0.35s,
-                // khớp thời gian dismiss mặc định của sheet) — nếu ghi ngay rồi đóng cùng
-                // lúc, số tiền ở màn dưới đổi trong lúc sheet còn che nên hiệu ứng đếm giảm
-                // (contentTransition numericText ở GioHangView/CheckoutView) chạy xong mà
-                // khách không thấy được (feedback 2026-09-27: "chọn voucher chưa thấy hiệu
-                // ứng, tại xảy ra nhanh quá").
                 let newValue: Voucher? = (selected?.id == v.id) ? nil : v
-                onClose()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    selected = newValue
-                }
+                if newValue != nil && tienDu(v) > 0 { hoiDu = v } else { dongVaChon(newValue) }
             } label: {
                 // Hiện Y HỆT card ở tab Voucher (nhanGiam/nhanGiamToiDa) — không hiện số
                 // tiền quy đổi riêng cho đơn hiện tại, tránh cùng 1 voucher trông như 2
@@ -199,6 +202,24 @@ struct VoucherPickerSheet: View {
             } message: {
                 Text(huongDan?.lyDo ?? "")
             }
+        }
+        .popupHost { host in host.hoiVoucherDu($hoiDu, tienDu: tienDu) { dongVaChon($0) } }
+    }
+}
+
+extension View {
+    /// Hỏi khách khi voucher trừ tiền không trừ hết (chủ quán 28/12/2026) — chữ do backend gửi kèm voucher (VoucherCanhBaoDu).
+    /// Dùng chung: hàng voucher ở Giỏ hàng, bảng "Chọn voucher", nút Đặt hàng ở Thanh toán.
+    func hoiVoucherDu(_ hoi: Binding<Voucher?>, tienDu: (Voucher) -> Double, deDanh: @escaping (Voucher) -> Void = { _ in },
+                      vanDung: @escaping (Voucher) -> Void) -> some View {
+        let tien: String = hoi.wrappedValue.map { formatTien(tienDu($0)) } ?? ""
+        let tieuDe: String = (hoi.wrappedValue?.canhBaoDu?.tieuDe ?? "").replacingOccurrences(of: "{tien}", with: tien)
+        let hien = Binding<Bool>(get: { hoi.wrappedValue != nil }, set: { if !$0 { hoi.wrappedValue = nil } })
+        return alert(tieuDe, isPresented: hien, presenting: hoi.wrappedValue) { v in
+            Button(v.canhBaoDu?.nutDeDanh ?? "", role: .cancel) { deDanh(v) }
+            Button(v.canhBaoDu?.nutVanDung ?? "") { vanDung(v) }
+        } message: { v in
+            Text((v.canhBaoDu?.noiDung ?? "").replacingOccurrences(of: "{tien}", with: tien))
         }
     }
 }
