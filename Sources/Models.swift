@@ -334,6 +334,19 @@ struct DatMonItem: Encodable {
     var giamPhaKem: Double? = nil
 }
 
+/// GET /dat-hang/uu-dai-sap-toi — tab "Event" ở dải đề xuất (28/12/2026): tên tab, thứ tự, chữ đều do server gửi.
+struct UuDaiSapToi: Decodable, Equatable {
+    struct Dong: Decodable, Equatable {
+        let ngay: String   // "06/02" — nhãn góc trên trái hình
+        let nhan: String   // "-15%" / "Đến 30K" — nhãn góc dưới phải hình
+        let ten: String
+        let moTa: String   // chạm thẻ mới hiện
+        let hinhAnh: String?
+    }
+    let tieuDe: String
+    let uuDai: [Dong]
+}
+
 /// GET /dat-hang/menu/pha-kem — xem PhaKemStore.
 struct PhaKemMon: Decodable {
     let sanPhamId: String; let giamGia: Double; let conGiay: Int

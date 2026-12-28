@@ -31,8 +31,12 @@ struct MenuView: View {
     @State private var banChayIds: [String] = []
     /// "Pha kèm" (19/11/2026): món đang có đơn khác pha → giảm 3K trong 99 giây, xem PhaKemStore. Đọc để vẽ lại khi đổi.
     @ObservedObject private var phaKem = PhaKemStore.shared
-    /// Tab dải đề xuất: 0 = Best Sellers (mặc định, chủ quán chốt), 1 = Sale off (chỉ hiện khi có món đang pha).
+    /// Tab dải đề xuất: 0 = Best Sellers (mặc định, chủ quán chốt), 1 = Flash Sale, 2 = Event (ưu đãi sắp tới, ẩn khi server không gửi gì).
     @State private var tabDeXuat = 0
+    /// Ưu đãi sắp diễn ra cho tab Event (chủ quán 28/12/2026) — server gửi sẵn tên tab + từng dòng.
+    @State private var uuDaiSapToi: UuDaiSapToi?
+    /// Thẻ Event khách vừa chạm — hiện mức giảm + ngày bắt đầu.
+    @State private var suKienXem: UuDaiSapToi.Dong?
     /// Lần tải thực đơn thành công gần nhất — tab Thực đơn giờ GIỮ SỐNG (MainTabView, 19/11/2026) nên không còn tự tải
     /// lại mỗi lần quay lại tab; quay lại tab / mở lại app sau >5 phút thì tải lại NGẦM (xem taiLaiNeuCu).
     @State private var lanTaiCuoi: Date?
@@ -635,17 +639,25 @@ extension MenuView {
     private var noiBatCarousel: some View {
         let sale = monSale
         // Tab Flash sale LUÔN hiện kể cả chưa có món (chủ quán 19/11) — trống thì hiện câu giải thích. Mặc định Best Sellers.
-        let tab = noiBatSanPhams.isEmpty ? 1 : tabDeXuat
+        let suKien: [UuDaiSapToi.Dong] = uuDaiSapToi?.uuDai ?? []
+        let tab: Int = tabDeXuat == 2 && !suKien.isEmpty ? 2 : (noiBatSanPhams.isEmpty || tabDeXuat == 1 ? 1 : 0)
         let ds = tab == 1 ? sale : noiBatSanPhams
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 18) {
-                if !noiBatSanPhams.isEmpty {
-                    tabDeXuatTieuDe("🔥 Best Sellers", chon: tab == 0) { tabDeXuat = 0 }
+            // Cuộn ngang được: 3 tab vừa khít iPhone 375pt, máy hẹp hơn (bật phóng to màn hình) thì vuốt để thấy tab cuối.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 18) {
+                    if !noiBatSanPhams.isEmpty {
+                        tabDeXuatTieuDe("🔥 Best Sellers", chon: tab == 0) { tabDeXuat = 0 }
+                    }
+                    tabDeXuatTieuDe("⚡ Flash Sale", chon: tab == 1, dem: sale.isEmpty ? nil : sale.count) { tabDeXuat = 1 }
+                    if !suKien.isEmpty {
+                        tabDeXuatTieuDe(uuDaiSapToi?.tieuDe ?? "", chon: tab == 2) { tabDeXuat = 2 }
+                    }
                 }
-                tabDeXuatTieuDe("⚡ Flash Sale", chon: tab == 1, dem: sale.isEmpty ? nil : sale.count) { tabDeXuat = 1 }
+                .padding(.horizontal, 16)
             }
-            .padding(.horizontal, 16)
-            if ds.isEmpty {
+            .fixedSize(horizontal: false, vertical: true)
+            if tab != 2 && ds.isEmpty {
                 Text(NoiDung.text("flashSaleTrong"))
                     .font(.system(size: 13)).foregroundColor(Theme.textFaint)
                     .multilineTextAlignment(.center)
@@ -661,8 +673,12 @@ extension MenuView {
                     / floor(Self.noiBatCarouselVisibleCount)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Self.noiBatCarouselSpacing) {
-                        ForEach(ds) { item in
-                            deXuatCard(item, cardWidth: cardWidth)
+                        if tab == 2 {
+                            ForEach(suKien.indices, id: \.self) { i in suKienCard(suKien[i], cardWidth: cardWidth) }
+                        } else {
+                            ForEach(ds) { item in
+                                deXuatCard(item, cardWidth: cardWidth)
+                            }
                         }
                     }
                     .padding(.horizontal, Self.noiBatCarouselPadding)
@@ -676,6 +692,40 @@ extension MenuView {
         }
         .padding(.vertical, 10)
         .background(Theme.bg) // 09/11/2026: cùng nền xám toàn app
+        .alert(suKienXem?.ten ?? "", isPresented: Binding(get: { suKienXem != nil }, set: { if !$0 { suKienXem = nil } })) {
+            Button(chu("OK"), role: .cancel) {}
+        } message: {
+            Text(suKienXem?.moTa ?? "")
+        }
+    }
+
+    /// Thẻ của tab Event — cùng khuôn deXuatCard (chủ quán 28/12/2026): hình dịp lễ / bao lì xì, tên bên dưới. Hình + chữ do server gửi.
+    private func suKienCard(_ d: UuDaiSapToi.Dong, cardWidth: CGFloat) -> some View {
+        Button { suKienXem = d } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                AnhMonView(hinhAnh: d.hinhAnh, hinhAnhCat: nil, width: cardWidth, height: 90)
+                    .overlay(alignment: .topLeading) {
+                        Text(d.ngay)
+                            .font(.system(size: 11, weight: .bold).monospacedDigit()).foregroundColor(.white)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Capsule().fill(Color.black.opacity(0.75)))
+                            .padding(5)
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        Text(d.nhan)
+                            .font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                            .lineLimit(1).fixedSize()
+                            .padding(.horizontal, 4).padding(.vertical, 1)
+                            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Theme.danger))
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text(d.ten)
+                    .font(.system(size: 13, weight: .semibold)).foregroundColor(.primary)
+                    .lineLimit(1)
+            }
+            .frame(width: cardWidth, alignment: .leading)
+        }
+        .buttonStyle(.plain)
     }
 
     /// Tiêu đề tab của dải đề xuất — tab đang chọn chữ đậm + gạch chân màu theme, tab kia chữ xám.
@@ -822,6 +872,7 @@ extension MenuView {
         async let giaRiengTask = APIClient.shared.getGiaRieng()
         // Tải ngầm câu ghi chú tự gõ (GoiYGhiChu) để mở món là có sẵn — không chờ, lỗi thì màn chọn món tự tải lại.
         Task { _ = await APIClient.shared.getGhiChuGoiY() }
+        Task { if let moi = await APIClient.shared.getUuDaiSapToi() { uuDaiSapToi = moi } }
         // 09/11/2026: KHÔNG chờ /vi (API chậm nhất, chỉ để lấy Yêu thích + hạng) cùng thực đơn — áp vi ở cuối hàm.
         let (spResult, nhom, top, banChay, giaRieng) = await (spTask, nhomTask, topTask, banChayTask, giaRiengTask)
         if let giaRieng { giaRiengMap = giaRieng }

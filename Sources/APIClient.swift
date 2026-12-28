@@ -441,6 +441,12 @@ actor APIClient {
         await cachedDecode("/dat-hang/dip-le/hien-thi")
     }
 
+    /// Vài ưu đãi sắp diễn ra (tab "Event" ở dải đề xuất). nil = lỗi mạng → giữ danh sách đang hiện.
+    func getUuDaiSapToi() async -> UuDaiSapToi? {
+        let env: ApiEnvelope<UuDaiSapToi> = await cachedDecode("/dat-hang/uu-dai-sap-toi")
+        return env.isSuccess ? env.data : nil
+    }
+
     #if DEV_LOGIN
     /// Nút xem trước dịp lễ (bản dev): lấy voucher của đúng 1 dịp bất kể ngày.
     func getDipLe(xemTruoc ma: String) async -> ApiEnvelope<DipLe?> {
