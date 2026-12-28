@@ -10,7 +10,7 @@ enum NoiDung {
         "napXuGhiChu": "1 Xu = 1đ, chỉ dùng trên app.",
         "napXuHeroTieuDe": "Nạp càng nhiều, tặng càng lớn",
         "napXuHeroPhu": "Tặng đến +{xu} Xu",
-        "napXuLanDauNhan": "Xu tặng đã x2",
+        "napXuLanDauNhan": "Nạp lần đầu x2 Xu tặng",
         "moiBanSaoChep": "Sao chép",
         "moiBanDaSaoChep": "Đã chép",
         "napXuNhanTong": "Nhận {xu} Xu",
