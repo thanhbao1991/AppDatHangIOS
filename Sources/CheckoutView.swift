@@ -615,7 +615,7 @@ struct CheckoutView: View {
     /// Lý do nút Đặt hàng bị khoá — hiện ngay dưới nút để khách biết phải làm gì.
     private var lyDoKhongDatDuoc: String? {
         if dangDongCua, let gioMoBan {
-            return "🕑 Quán đã đóng cửa. Giờ mở bán: \(gioMoBan.gioMoCua)h–\(gioMoBan.gioDongCua)h."
+            return gioMoBan.cauDongCua
         }
         if !nhanTaiQuan && diaChi.trimmingCharacters(in: .whitespaces).isEmpty {
             return "Vui lòng nhập hoặc chọn địa chỉ giao hàng để đặt hàng."

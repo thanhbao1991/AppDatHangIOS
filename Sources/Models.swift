@@ -6,8 +6,10 @@ import SwiftUI
 
 /// Giờ mở/đóng cửa quán — xem GamificationConfig.GioMoCua/GioDongCua bên Backend.
 struct GioMoBanDto: Decodable {
-    let gioMoCua: Int
-    let gioDongCua: Int
+    // Phút trong ngày + câu báo do máy chủ gửi (30/12/2026: quán bán 6h30–21h30).
+    let tuPhut: Int
+    let denPhut: Int
+    let cauDongCua: String
     // Hotline quán — nút "Liên hệ nhân viên để huỷ đơn" (OrderDetailView) dùng gọi điện, staff chỉnh
     // qua AppQuanLyIOS (GamificationConfig), 2026-09-28.
     let hotlineQuan: String
@@ -19,8 +21,9 @@ struct GioMoBanDto: Decodable {
         let cal = Calendar(identifier: .gregorian)
         var vn = cal
         vn.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
-        let gio = vn.component(.hour, from: Date())
-        return gio >= gioMoCua && gio < gioDongCua
+        let luc = vn.dateComponents([.hour, .minute], from: Date())
+        let phut = (luc.hour ?? 0) * 60 + (luc.minute ?? 0)
+        return phut >= tuPhut && phut < denPhut
     }
 }
 
