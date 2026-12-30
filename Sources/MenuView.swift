@@ -938,6 +938,8 @@ struct ProductPickerSheet: View {
     let showTraNote: Bool
     /// Dòng đang sửa (size/topping/số lượng/ghi chú cũ) — nil nghĩa là đang thêm món mới.
     var existing: CartItem? = nil
+    /// Thêm món MỚI nhưng chọn sẵn size/topping/ghi chú như lần gọi trước (nút "Đặt lại" ở Bộ sưu tập, SuuTapView).
+    var chonSan: CartItem? = nil
     /// Giá riêng của khách đang đăng nhập (key sanPhamBienTheId) — feedback 2026-09-29, xem
     /// MenuView.giaHienThi. Mặc định rỗng cho nơi gọi cũ chưa kịp cập nhật (an toàn, rơi về giá
     /// catalog như trước).
@@ -1220,7 +1222,7 @@ struct ProductPickerSheet: View {
             .background(.bar)
         }
         .onAppear {
-            if let existing {
+            if let existing = existing ?? chonSan {
                 // Ưu tiên khớp đúng id, rồi tới tên biến thể — "Đặt lại" (OrderDetailView.datLai)
                 // copy sanPhamBienTheId từ đơn CŨ, id đó có thể không còn tồn tại nếu biến thể đã bị
                 // sửa/tạo lại trên Desktop (SequentialGuid mới) dù sản phẩm/size vẫn còn bán, nên

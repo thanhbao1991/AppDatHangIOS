@@ -80,7 +80,7 @@ enum NoiDung {
         "moiBanTheVoucher": "Voucher mời bạn bè", // thẻ ở tab Ưu đãi
         "moiBanTheNhan": "Có quà",
         "moiBanTheTaiKhoan": "",
-        "uuDaiThuTu": "uuDai,troChoi,voucher", // thứ tự ngăn tab Ưu đãi (UuDaiVoucherView)
+        "uuDaiThuTu": "uuDai,troChoi,suuTap,voucher", // thứ tự ngăn tab Ưu đãi (UuDaiVoucherView); không có suuTap = ẩn ngăn đó
         "danhGiaGoogleTieuDe": "Đánh giá quán trên Google Maps",
         "danhGiaGoogleLink": "https://g.page/r/CaTX1nBWM1YiEBM/review", // rỗng = ẩn dòng tới khi tải chữ từ backend (backend quyết định bật/tắt)
         "moiBanDaXongDonDau": "Đã hoàn thành đơn đầu tiên",

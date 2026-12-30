@@ -762,6 +762,11 @@ actor APIClient {
         await decode("/dat-hang/diem-danh", method: "POST")
     }
 
+    /// Bộ sưu tập món của khách (31/12/2026, SuuTapView.swift).
+    func getSuuTap() async -> ApiEnvelope<SuuTap> {
+        await decode("/dat-hang/suu-tap")
+    }
+
     /// Trò chơi Rót Chuẩn (27/12/2026, RotChuanView.swift): bộ ly chung hôm nay, lượt, bảng tuần.
     func getRotChuan() async -> ApiEnvelope<RCTrangThaiDto> {
         await decode("/dat-hang/tro-choi/rot-chuan")

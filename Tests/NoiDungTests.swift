@@ -26,5 +26,7 @@ final class NoiDungTests: XCTestCase {
         XCTAssertEqual(N.theoThuTu("uuDai,troChoi,voucher"), [.uuDai, .troChoi, .voucher])
         XCTAssertEqual(N.theoThuTu("troChoi, la,troChoi"), [.troChoi, .uuDai, .voucher])
         XCTAssertEqual(N.theoThuTu(""), [.uuDai, .voucher, .troChoi])
+        // Sưu tập (31/12/2026): chỉ hiện khi máy chủ gửi mã.
+        XCTAssertEqual(N.theoThuTu("uuDai,troChoi,suuTap,voucher"), [.uuDai, .troChoi, .suuTap, .voucher])
     }
 }

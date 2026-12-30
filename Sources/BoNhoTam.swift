@@ -21,6 +21,7 @@ enum BoNhoTam {
         var thongBao: [ThongBao]?
         var bangXepHang: BangXepHang?
         var ghiChuGoiY: GhiChuGoiY?
+        var suuTap: SuuTap?
 
         /// Gọi ở đầu mọi lần đọc/ghi: khách đổi → xoá sạch, nhận chủ mới.
         mutating func dungChu() {
@@ -81,6 +82,10 @@ enum BoNhoTam {
     static var ghiChuGoiY: GhiChuGoiY? {
         get { doc(\.ghiChuGoiY) }
         set { ghi(\.ghiChuGoiY, newValue) }
+    }
+    static var suuTap: SuuTap? {
+        get { doc(\.suuTap) }
+        set { ghi(\.suuTap, newValue) }
     }
 
     static func xoa() {
