@@ -150,25 +150,25 @@ actor APIClient {
         if status == 401 {
             // Request chưa đăng nhập (vd dev login máy chưa được phép): giữ nguyên lý do backend trả về.
             if !authorized, let data, let env = try? JSONDecoder().decode(ApiEnvelope<T>.self, from: data) { return env }
-            return ApiEnvelope(isSuccess: false, message: "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.", data: nil, warnings: nil)
+            return ApiEnvelope(isSuccess: false, message: chu("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."), data: nil, warnings: nil)
         }
         if let data, let env = try? JSONDecoder().decode(ApiEnvelope<T>.self, from: data) {
             onRawData?(data)
             return env
         }
         if status >= 500 {
-            return ApiEnvelope(isSuccess: false, message: "Server đang gặp sự cố, vui lòng thử lại sau ít phút.", data: nil, warnings: nil)
+            return ApiEnvelope(isSuccess: false, message: chu("Server đang gặp sự cố, vui lòng thử lại sau ít phút."), data: nil, warnings: nil)
         }
         if status == 429 {
-            return ApiEnvelope(isSuccess: false, message: "Bạn thao tác hơi nhanh, vui lòng chờ một chút rồi thử lại.", data: nil, warnings: nil)
+            return ApiEnvelope(isSuccess: false, message: chu("Bạn thao tác hơi nhanh, vui lòng chờ một chút rồi thử lại."), data: nil, warnings: nil)
         }
         if status == 403 {
-            return ApiEnvelope(isSuccess: false, message: "Bạn không có quyền thực hiện thao tác này.", data: nil, warnings: nil)
+            return ApiEnvelope(isSuccess: false, message: chu("Bạn không có quyền thực hiện thao tác này."), data: nil, warnings: nil)
         }
         if status == -1 {
-            return ApiEnvelope(isSuccess: false, message: "Không kết nối được server.", data: nil, warnings: nil)
+            return ApiEnvelope(isSuccess: false, message: chu("Không kết nối được server."), data: nil, warnings: nil)
         }
-        return ApiEnvelope(isSuccess: false, message: "Không đọc được phản hồi từ server.", data: nil, warnings: nil)
+        return ApiEnvelope(isSuccess: false, message: chu("Không đọc được phản hồi từ server."), data: nil, warnings: nil)
     }
 
     // ===== Đăng nhập khách =====
@@ -314,11 +314,11 @@ actor APIClient {
         req.httpBody = body
 
         let (data, _) = await send(req)
-        guard let data else { return (nil, "Không có phản hồi từ server.") }
+        guard let data else { return (nil, chu("Không có phản hồi từ server.")) }
         guard let env = try? JSONDecoder().decode(ApiEnvelope<String>.self, from: data) else {
-            return (nil, "Không đọc được phản hồi từ server.")
+            return (nil, chu("Không đọc được phản hồi từ server."))
         }
-        return (env.data, env.isSuccess ? nil : (env.message ?? "Cập nhật ảnh thất bại."))
+        return (env.data, env.isSuccess ? nil : (env.message ?? chu("Cập nhật ảnh thất bại.")))
     }
 
     // ===== Catalog (cache 5 phút RAM + cache đĩa không hạn) =====

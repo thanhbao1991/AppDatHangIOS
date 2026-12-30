@@ -71,7 +71,7 @@ private struct VoucherNhanhRow: View {
         let daChon = cart.selectedVoucher?.id == v.id
         return Button {
             if laMoi {
-                huongDan = (v.ten, cart.lyDoChuaDuDieuKien(v) ?? "Voucher này chưa áp dụng được cho giỏ hàng hiện tại.")
+                huongDan = (v.ten, cart.lyDoChuaDuDieuKien(v) ?? chu("Voucher này chưa áp dụng được cho giỏ hàng hiện tại."))
             } else if !daChon && cart.tienDuVoucher(v) > 0 {
                 hoiDu = v
             } else {
@@ -314,7 +314,7 @@ struct GioHangView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TitleBar(title: "Giỏ hàng", icon: "cart", centerTitle: true, trailing: notificationBell)
+            TitleBar(title: chu("Giỏ hàng"), icon: "cart", centerTitle: true, trailing: notificationBell)
 
             if cart.items.isEmpty {
                 Text(chu("Giỏ hàng trống.")).foregroundColor(Theme.textFaint)

@@ -69,7 +69,7 @@ struct ForceUpdateView: View {
                 Text(chu("Cần cập nhật ứng dụng"))
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(.white)
-                Text(policy.thongBao ?? "Đã có phiên bản mới của Đenn Coffee. Vui lòng cập nhật để tiếp tục đặt món.")
+                Text(policy.thongBao ?? chu("Đã có phiên bản mới của Đenn Coffee. Vui lòng cập nhật để tiếp tục đặt món."))
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(.white.opacity(0.9))
                     .multilineTextAlignment(.center)

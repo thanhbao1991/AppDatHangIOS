@@ -34,9 +34,9 @@ func formatThongBaoTime(_ raw: String) -> String {
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
     if cal.isDateInToday(date) {
-        return "Hôm nay, \(ngayTaoGioFormatter.string(from: date))"
+        return chu("Hôm nay, \(ngayTaoGioFormatter.string(from: date))")
     } else if cal.isDateInYesterday(date) {
-        return "Hôm qua, \(ngayTaoGioFormatter.string(from: date))"
+        return chu("Hôm qua, \(ngayTaoGioFormatter.string(from: date))")
     }
     return ngayTaoNgayThangFormatter.string(from: date)
 }
@@ -74,7 +74,7 @@ struct ThongBaoView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TitleBar(title: "Thông báo", trailing: AnyView(
+            TitleBar(title: chu("Thông báo"), trailing: AnyView(
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").foregroundColor(.white)
                 }

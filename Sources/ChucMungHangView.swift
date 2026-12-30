@@ -27,7 +27,7 @@ struct QuaChucMung: Identifiable, Equatable {
         case .topKhach: return "topKhach"
         }
     }
-    var nutBam: String { daCong ? "Tuyệt vời" : "Nhận ngay" }
+    var nutBam: String { daCong ? chu("Tuyệt vời") : chu("Nhận ngay") }
 }
 
 enum ChucMungHang {
@@ -127,8 +127,8 @@ enum ChucMungHang {
 
     /// "10/2026" → "tháng 10"
     static func tenThang(_ thangDat: String) -> String {
-        guard let m = thangDat.split(separator: "/").first, let so = Int(m) else { return "tháng trước" }
-        return "tháng \(so)"
+        guard let m = thangDat.split(separator: "/").first, let so = Int(m) else { return chu("tháng trước") }
+        return chu("tháng \(so)")
     }
 }
 

@@ -52,7 +52,7 @@ struct UuDaiVoucherView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TitleBar(title: "Ưu đãi", icon: "gift", centerTitle: true, trailing: notificationBell)
+            TitleBar(title: chu("Ưu đãi"), icon: "gift", centerTitle: true, trailing: notificationBell)
 
             Picker("", selection: $ngan) {
                 ForEach(Ngan.hienThi) { Text($0.nhan).tag($0) }

@@ -6,10 +6,16 @@ import SwiftUI
 struct LichSuViView: View {
     /// 3 tab lọc theo mẫu "Shopee Xu" — LỊCH SỬ (tất cả), ĐÃ NHẬN (cộng), ĐÃ DÙNG (trừ). Lọc thuần
     /// client-side trên `items` đã tải sẵn, không gọi lại API.
-    private enum LocTab: String, CaseIterable {
-        case tatCa = "Tất cả"
-        case daNhan = "Đã nhận"
-        case daDung = "Đã dùng"
+    private enum LocTab: CaseIterable {
+        case tatCa, daNhan, daDung
+
+        var nhan: String {
+            switch self {
+            case .tatCa: return chu("Tất cả")
+            case .daNhan: return chu("Đã nhận")
+            case .daDung: return chu("Đã dùng")
+            }
+        }
     }
 
     @State private var items: [ViGiaoDich] = []
@@ -27,7 +33,7 @@ struct LichSuViView: View {
     // Thiết kế lại 09/11/2026 theo bộ khung TK: thanh lọc viên thuốc + mỗi giao dịch một thẻ.
     var body: some View {
         VStack(spacing: 0) {
-            TKThanhLoc(cacMuc: LocTab.allCases, nhan: { $0.rawValue }, chon: $tab)
+            TKThanhLoc(cacMuc: LocTab.allCases, nhan: { $0.nhan }, chon: $tab)
                 .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 4)
             Group {
                 if loading {
@@ -35,7 +41,7 @@ struct LichSuViView: View {
                 } else {
                     List {
                             if filteredItems.isEmpty {
-                                TKTrong(icon: "tray", chu: "Chưa có giao dịch nào.").tkDongList()
+                                TKTrong(icon: "tray", chu: chu("Chưa có giao dịch nào.")).tkDongList()
                             }
                             ForEach(filteredItems) { item in
                                 HStack(spacing: 12) {

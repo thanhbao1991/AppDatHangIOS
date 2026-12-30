@@ -11,7 +11,7 @@ struct TaiKhoanBaoMatView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TitleBar(title: "Bảo mật & Tài khoản", trailing: AnyView(
+            TitleBar(title: chu("Bảo mật & Tài khoản"), trailing: AnyView(
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").foregroundColor(.white)
                 }
@@ -20,11 +20,11 @@ struct TaiKhoanBaoMatView: View {
                 VStack(spacing: TK.khoangCach) {
                     VStack(spacing: 0) {
                         NavigationLink { DoiMatKhauView() } label: {
-                            TKDong(icon: "key.fill", mau: .orange, tieuDe: "Đổi mật khẩu")
+                            TKDong(icon: "key.fill", mau: .orange, tieuDe: chu("Đổi mật khẩu"))
                         }
                         TKKe()
                         NavigationLink { ThietBiDangNhapView() } label: {
-                            TKDong(icon: "iphone", mau: .blue, tieuDe: "Thiết bị đăng nhập")
+                            TKDong(icon: "iphone", mau: .blue, tieuDe: chu("Thiết bị đăng nhập"))
                         }
                     }
                     .buttonStyle(.plain)
@@ -32,15 +32,15 @@ struct TaiKhoanBaoMatView: View {
 
                     VStack(spacing: 0) {
                         NavigationLink { TheLeXuView() } label: {
-                            TKDong(icon: "doc.text.fill", mau: .orange, tieuDe: "Thể lệ Xu")
+                            TKDong(icon: "doc.text.fill", mau: .orange, tieuDe: chu("Thể lệ Xu"))
                         }
                         TKKe()
                         NavigationLink { ChinhSachBaoMatView() } label: {
-                            TKDong(icon: "hand.raised.fill", mau: .green, tieuDe: "Chính sách bảo mật")
+                            TKDong(icon: "hand.raised.fill", mau: .green, tieuDe: chu("Chính sách bảo mật"))
                         }
                         TKKe()
                         NavigationLink { HoTroKhachHangView() } label: {
-                            TKDong(icon: "questionmark.bubble.fill", mau: .blue, tieuDe: "Hỗ trợ khách hàng")
+                            TKDong(icon: "questionmark.bubble.fill", mau: .blue, tieuDe: chu("Hỗ trợ khách hàng"))
                         }
                     }
                     .buttonStyle(.plain)

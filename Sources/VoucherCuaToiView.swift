@@ -62,7 +62,7 @@ struct VoucherCuaToiView: View {
             // Giống sheet: chưa đủ điều kiện với giỏ thì ghi cách dùng trong thẻ, bấm xem lý do.
             let ok = cart.voucherDuDieuKien(v)
             let lyDo = cart.lyDoChuaDuDieuKien(v)
-            return AnyView(Button { if !ok { huongDan = (v.ten, lyDo ?? "Voucher này chưa áp dụng được cho giỏ hàng hiện tại.") } } label: {
+            return AnyView(Button { if !ok { huongDan = (v.ten, lyDo ?? chu("Voucher này chưa áp dụng được cho giỏ hàng hiện tại.")) } } label: {
                 VoucherTicketCard(
                     ten: v.tenNgan ?? v.ten, moTa: v.moTaNgan ?? v.moTa, ma: v.ma,
                     nhanGiam: v.nhanGiamGia, nhanGiamToiDa: v.nhanGiamToiDa,
@@ -74,7 +74,7 @@ struct VoucherCuaToiView: View {
             }
             .buttonStyle(.plain))
         case .chuaDung(let v):
-            let lyDo = v.lyDoChuaKhaDung ?? "Chưa đủ điều kiện dùng."
+            let lyDo = v.lyDoChuaKhaDung ?? chu("Chưa đủ điều kiện dùng.")
             return AnyView(Button { huongDan = (v.ten, lyDo) } label: {
                 VoucherTicketCard(
                     ten: v.tenNgan ?? v.ten, moTa: v.moTaNgan ?? v.moTa, ma: v.ma,

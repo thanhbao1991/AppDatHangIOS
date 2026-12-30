@@ -10,7 +10,7 @@ enum HeaderBarMetrics {
 
 struct SearchBar: View {
     @Binding var text: String
-    var placeholder: String = "Tìm..."
+    var placeholder: String = chu("Tìm...")
     /// Nút phụ đặt bên phải cùng, sau ô tìm kiếm (vd nút "Xem giỏ hàng" thu gọn).
     var trailing: AnyView?
     /// Tô nền gradient brandPrimary tràn lên status bar — khớp DaySearchBar(tinted:) bên AppQuanLyIOS.
@@ -94,7 +94,7 @@ struct TitleBar: View {
 
 struct SearchFieldRow: View {
     @Binding var text: String
-    var placeholder: String = "Tìm..."
+    var placeholder: String = chu("Tìm...")
     @FocusState private var isFocused: Bool
 
     var body: some View {

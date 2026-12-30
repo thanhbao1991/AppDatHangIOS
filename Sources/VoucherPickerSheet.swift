@@ -85,7 +85,7 @@ struct VoucherPickerSheet: View {
 
     /// Phần "cách dùng" của lyDoChuaDuDieuKien (đoạn sau "\n\n", bỏ tiền tố "Cách dùng: ") để hiện thẳng dưới thẻ.
     static func cachDungNgan(_ lyDo: String?) -> String {
-        guard let lyDo, !lyDo.isEmpty else { return "Chưa đủ điều kiện cho giỏ hàng hiện tại" }
+        guard let lyDo, !lyDo.isEmpty else { return chu("Chưa đủ điều kiện cho giỏ hàng hiện tại") }
         let doan = lyDo.components(separatedBy: "\n\n").last ?? lyDo
         let bo = doan.hasPrefix("Cách dùng: ") ? String(doan.dropFirst("Cách dùng: ".count)) : doan
         guard let dau = bo.first else { return lyDo }
@@ -109,7 +109,7 @@ struct VoucherPickerSheet: View {
             Button {
                 // 09/11/2026: voucher chưa đủ điều kiện KHÔNG mờ/khoá nữa — bấm vào hiện lý do + cách dùng.
                 guard ok else {
-                    huongDan = (v.ten, lyDo(v) ?? "Voucher này chưa áp dụng được cho giỏ hàng hiện tại.")
+                    huongDan = (v.ten, lyDo(v) ?? chu("Voucher này chưa áp dụng được cho giỏ hàng hiện tại."))
                     return
                 }
                 let newValue: Voucher? = (selected?.id == v.id) ? nil : v
@@ -142,7 +142,7 @@ struct VoucherPickerSheet: View {
     /// Voucher chưa dùng được (chưa tới ngày / chưa đủ hạng-điều kiện) — bấm chỉ hiện lý do. Dòng lý do = lyDoChuaKhaDung
     /// server soạn sẵn (gồm cả nhắc nhập ngày sinh cho voucher sinh nhật).
     private func dongVoucherChuaDung(_ v: VoucherCuaToi) -> some View {
-        let lyDo = v.lyDoChuaKhaDung ?? "Chưa đủ điều kiện dùng."
+        let lyDo = v.lyDoChuaKhaDung ?? chu("Chưa đủ điều kiện dùng.")
         return cardRow {
             Button {
                 huongDan = (v.ten, lyDo)

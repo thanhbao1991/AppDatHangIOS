@@ -132,7 +132,7 @@ struct SettingsView: View {
                     Text(alertMessage?.message ?? "")
                 }
                 .confirmationDialog(
-                    "Xoá địa chỉ \"\(diaChiChoXoa?.diaChi ?? "")\"?",
+                    chu("Xoá địa chỉ \"\(diaChiChoXoa?.diaChi ?? "")\"?"),
                     isPresented: Binding(get: { diaChiChoXoa != nil }, set: { if !$0 { diaChiChoXoa = nil } }),
                     titleVisibility: .visible
                 ) {
@@ -231,13 +231,13 @@ struct SettingsView: View {
                 // 22/12/2026 chủ quán: bỏ nút "Sửa tên" — chỉ còn icon bút ngay sau tên (nối vào chữ nên tên 2 dòng vẫn
                 // đứng liền sau chữ cuối). Bấm tên hay bút đều mở sửa tên.
                 Button { showEditTen = true } label: {
-                    (Text(Prefs.tenKhachHang ?? "Khách").font(.system(size: 16, weight: .bold))
+                    (Text(Prefs.tenKhachHang ?? chu("Khách")).font(.system(size: 16, weight: .bold))
                      + Text("  ") + Text(Image(systemName: "pencil")).font(.system(size: 13, weight: .semibold)))
                         .foregroundColor(.white)
                         .lineLimit(2).multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(chuaDatTen ? "Đặt tên" : "Sửa tên")
+                .accessibilityLabel(chuaDatTen ? chu("Đặt tên") : chu("Sửa tên"))
                 HStack(spacing: 4) {
                     Image(systemName: "mappin.and.ellipse").font(.system(size: 11))
                     Text(diaChiMacDinhText).font(.system(size: 12)).lineLimit(1)
@@ -264,7 +264,7 @@ struct SettingsView: View {
     // "Địa chỉ giao hàng" bên dưới đang hiện gì (từ 2026-09-24 cả 2 nơi đều hiện đầy đủ, không lọc
     // riêng nữa) — tránh lặp lại mâu thuẫn 2 chỗ hiện khác nhau như trước (phát hiện 2026-09-23).
     private var diaChiMacDinhText: String {
-        (diaChiHienThi.first(where: { $0.isDefault }) ?? diaChiHienThi.first)?.diaChi ?? "Chưa có địa chỉ mặc định"
+        (diaChiHienThi.first(where: { $0.isDefault }) ?? diaChiHienThi.first)?.diaChi ?? chu("Chưa có địa chỉ mặc định")
     }
 
     /// Mời khách đánh giá — popup đánh giá chuẩn của iOS (StoreKit requestReview), KHÔNG kèm bất kỳ
@@ -275,7 +275,7 @@ struct SettingsView: View {
     private var danhGiaCard: some View {
         VStack(spacing: 0) {
             Button { moDanhGia() } label: {
-                TKDong(icon: "star.fill", mau: .yellow, tieuDe: "Đánh giá Đenn trên App Store")
+                TKDong(icon: "star.fill", mau: .yellow, tieuDe: chu("Đánh giá Đenn trên App Store"))
             }
             .buttonStyle(.plain)
             // 13/12/2026: mở trang đánh giá Google Maps của quán — link + chữ từ backend (NoiDungApp
@@ -362,8 +362,8 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             // Chủ quán 13/11/2026: cùng kiểu thẻ cam "Nạp Xu" ở thẻ Ví Xu, nút "Thanh toán".
             Button { congNoTraNgay = true; showCongNoHienTai = true } label: {
-                BannerCamNoiBat(icon: "qrcode", tieuDe: "Thanh toán công nợ",
-                                phu: nil, nut: "Quét mã QR", iconNut: "qrcode", hieuUng: false)
+                BannerCamNoiBat(icon: "qrcode", tieuDe: chu("Thanh toán công nợ"),
+                                phu: nil, nut: chu("Quét mã QR"), iconNut: "qrcode", hieuUng: false)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -542,7 +542,7 @@ struct SettingsView: View {
     /// trong suốt, không viền/nền trắng) nên trông lạc nhịp so với 3 card Xu/Điểm/Công nợ phía trên.
     private var thongTinCaNhanCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TKTieuDe(icon: "mappin.and.ellipse", mau: .blue, tieuDe: "Địa chỉ giao hàng") {
+            TKTieuDe(icon: "mappin.and.ellipse", mau: .blue, tieuDe: chu("Địa chỉ giao hàng")) {
                 Button {
                     diaChiEditingId = nil
                     diaChiFormText = ""
@@ -632,7 +632,7 @@ struct SettingsView: View {
     /// chưa tới lượt nhận quà năm nay) không cần làm khó khách phải nhờ nhân viên.
     private var ngaySinhCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TKTieuDe(icon: "gift.fill", mau: .pink, tieuDe: "Ngày sinh")
+            TKTieuDe(icon: "gift.fill", mau: .pink, tieuDe: chu("Ngày sinh"))
 
             if loadingNgaySinh {
                 ProgressView()
@@ -656,7 +656,7 @@ struct SettingsView: View {
                     }
                     Spacer()
                     Button { showDobPicker = true } label: {
-                        Text(ngaySinhInfo?.ngaySinh == nil ? "Nhập ngay" : "Sửa")
+                        Text(ngaySinhInfo?.ngaySinh == nil ? chu("Nhập ngay") : chu("Sửa"))
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.primary)
                             .padding(.horizontal, 12).padding(.vertical, 5)
                             .background(Capsule().fill(Theme.primaryTint))
@@ -725,7 +725,7 @@ struct SettingsView: View {
             ngaySinhInfo = await APIClient.shared.getSinhNhat()
             showDobPicker = false
         } else {
-            dobError = result.message ?? "Lưu ngày sinh thất bại, thử lại."
+            dobError = result.message ?? chu("Lưu ngày sinh thất bại, thử lại.")
         }
     }
 

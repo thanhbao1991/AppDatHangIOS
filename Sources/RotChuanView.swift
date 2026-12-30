@@ -336,7 +336,7 @@ final class RCKho: ObservableObject {
 
     static func laLoiMang(_ msg: String?) -> Bool {
         let m = msg ?? ""
-        return m == "Không kết nối được server." || m.hasPrefix("Server đang gặp sự cố")
+        return m == chu("Không kết nối được server.") || m == chu("Server đang gặp sự cố, vui lòng thử lại sau ít phút.")
     }
 
     @MainActor
@@ -1835,7 +1835,7 @@ struct RotChuanView: View {
                     .padding(.top, 4)
                 }
                 // Tên do máy chủ gửi (ds.json "ten") — đổi tên không cần ra bản app (chủ quán 27/12: "Barista Đenn").
-                Text(kho.tt?.ten ?? "Barista Đenn")
+                Text(kho.tt?.ten ?? chu("Barista Đenn"))
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .foregroundColor(.white)

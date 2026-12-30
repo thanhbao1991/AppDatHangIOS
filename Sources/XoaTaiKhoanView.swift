@@ -25,14 +25,14 @@ struct XoaTaiKhoanView: View {
         ScrollView {
             VStack(spacing: TK.khoangCach) {
                 VStack(alignment: .leading, spacing: 10) {
-                    TKTieuDe(icon: "exclamationmark.triangle.fill", mau: Theme.danger, tieuDe: "Trước khi xoá")
+                    TKTieuDe(icon: "exclamationmark.triangle.fill", mau: Theme.danger, tieuDe: chu("Trước khi xoá"))
                     Text(NoiDung.xoaTaiKhoanMoTa)
                         .font(.system(size: 13)).foregroundColor(Theme.textMuted)
                 }
                 .tkThe()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    TKTieuDe(icon: "lock.fill", mau: .orange, tieuDe: "Xác nhận")
+                    TKTieuDe(icon: "lock.fill", mau: .orange, tieuDe: chu("Xác nhận"))
                     SecureField(chu("Mật khẩu hiện tại"), text: $matKhau)
                         .disabled(step == .nhapOtp)
                         .tkONhap()
@@ -91,7 +91,7 @@ struct XoaTaiKhoanView: View {
         if result.success {
             step = .nhapOtp
         } else {
-            errorMessage = result.message ?? "Không gửi được mã xác nhận."
+            errorMessage = result.message ?? chu("Không gửi được mã xác nhận.")
         }
     }
 

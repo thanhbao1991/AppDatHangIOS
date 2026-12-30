@@ -56,7 +56,7 @@ struct UuDaiView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showHeader { TitleBar(title: "Ưu đãi", icon: "gift", centerTitle: true, trailing: notificationBell) }
+            if showHeader { TitleBar(title: chu("Ưu đãi"), icon: "gift", centerTitle: true, trailing: notificationBell) }
 
             Group {
                 if loading {
@@ -84,9 +84,9 @@ struct UuDaiView: View {
             guard let n, let dd = diemDanh else { return }
             DispatchQueue.main.async { dev.hieuUngDiemDanh = nil }
             if n >= 7 {
-                hienKetQuaDiemDanh(ngay: 7, "Nhận ngay +\(formatXu(dd.thuongNgay7)) và voucher giảm 10% từ Đenn nhé!")
+                hienKetQuaDiemDanh(ngay: 7, chu("Nhận ngay +\(formatXu(dd.thuongNgay7)) và voucher giảm 10% từ Đenn nhé!"))
             } else {
-                hienKetQuaDiemDanh(ngay: n, "+\(formatXu(dd.thuongThuong)) đã vào ví.")
+                hienKetQuaDiemDanh(ngay: n, chu("+\(formatXu(dd.thuongThuong)) đã vào ví."))
             }
         }
         .onReceive(dev.$moQua) { bat in
@@ -230,7 +230,7 @@ struct UuDaiView: View {
                 }
             }
 
-            Text(isToday ? "Hôm nay" : (isDay7 ? "Ngày 7" : "N.\(day)"))
+            Text(isToday ? chu("Hôm nay") : (isDay7 ? chu("Ngày 7") : "N.\(day)"))
                 .font(.system(size: 10, weight: isToday ? .bold : .regular))
                 .foregroundColor(isToday ? Theme.primary : Theme.textFaint)
         }

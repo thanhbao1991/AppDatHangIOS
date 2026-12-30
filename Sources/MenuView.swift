@@ -196,7 +196,7 @@ struct MenuView: View {
             // Thanh tìm kiếm gradient tràn lên status bar — khớp DaySearchBar(tinted: true) của
             // tab Hoá đơn bên AppQuanLyIOS, thay .searchable() hệ thống (khác style, thụt xuống
             // dưới navigationTitle).
-            SearchBar(text: $query, placeholder: "Tìm món...", trailing: notificationBell)
+            SearchBar(text: $query, placeholder: chu("Tìm món..."), trailing: notificationBell)
 
             // Banner dịp lễ đang hiệu lực (Tết/Valentine/Giáng sinh/2-9/30-4-1-5) — ẩn lúc đang tìm
             // kiếm giống dải đề xuất bên dưới (xem SeasonalEvent.active).
@@ -897,7 +897,7 @@ extension MenuView {
             // Tải ngầm ảnh mọi món vào đĩa (chỉ ảnh chưa có) — cuộn tới đâu cũng có sẵn, không chờ mạng.
             ImageCache.shared.taiNgam(sanPhams.compactMap { URL(string: $0.hinhAnhCat ?? $0.hinhAnh ?? "") })
         } else if sanPhams.isEmpty {
-            error = spResult.message ?? "Không tải được thực đơn, vui lòng thử lại."
+            error = spResult.message ?? chu("Không tải được thực đơn, vui lòng thử lại.")
         }
         // Mục đầu tiên khi mở app ưu tiên "Yêu thích" nếu có món — không nhớ nhóm khách chọn lần
         // trước nữa. Yêu thích rỗng thì không có mặt trong sections (xem sections), dòng if ngay dưới
@@ -1184,7 +1184,7 @@ struct ProductPickerSheet: View {
                     }
                 }
                 .padding(16)
-                .navigationTitle(existing == nil ? "Thêm món" : "Sửa món")
+                .navigationTitle(existing == nil ? chu("Thêm món") : chu("Sửa món"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button(chu("Huỷ"), action: onDone) }
@@ -1204,7 +1204,7 @@ struct ProductPickerSheet: View {
                     // Trước ghép chuỗi vô điều kiện "· \(...)" — bienThe nil (khung hình đầu tiên
                     // trước khi .onAppear kịp set) thì hiện dấu "·" trơ trọi không có gì theo sau,
                     // nháy 1 khung hình xấu lúc mở sheet. Chỉ ghép " · giá" khi thật sự có giá để hiện.
-                    Text(existing == nil ? "Thêm giỏ" : "Cập nhật")
+                    Text(existing == nil ? chu("Thêm giỏ") : chu("Cập nhật"))
                         + Text(bienThe != nil ? " · \(formatTien(thanhTienDraft))" : "")
                 }
             }
@@ -1404,7 +1404,7 @@ struct ProductPickerSheet: View {
         dobError = nil
         let t = Calendar.current.dateComponents([.year], from: dobPicked, to: Date()).year ?? 0
         guard t >= 18 else {
-            dobError = "Bạn chưa đủ 18 tuổi, không thể mua sản phẩm này."
+            dobError = chu("Bạn chưa đủ 18 tuổi, không thể mua sản phẩm này.")
             return
         }
         savingDob = true
@@ -1416,7 +1416,7 @@ struct ProductPickerSheet: View {
         if result.success {
             ngaySinhInfo = await APIClient.shared.getSinhNhat()
         } else {
-            dobError = result.message ?? "Lưu ngày sinh thất bại, thử lại."
+            dobError = result.message ?? chu("Lưu ngày sinh thất bại, thử lại.")
         }
     }
 

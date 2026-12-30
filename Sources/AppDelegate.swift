@@ -87,11 +87,11 @@ enum QuyenThongBao {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 guard let top = manHinhTrenCung(), !(top is UIAlertController) else { return }
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: khoaLanHoi)
-                let a = UIAlertController(title: "Bật thông báo?",
-                                          message: "Để biết khi nào đơn đang được giao và khi nhận Xu thưởng.",
+                let a = UIAlertController(title: chu("Bật thông báo?"),
+                                          message: chu("Để biết khi nào đơn đang được giao và khi nhận Xu thưởng."),
                                           preferredStyle: .alert)
-                a.addAction(UIAlertAction(title: "Để sau", style: .cancel))
-                a.addAction(UIAlertAction(title: "Bật thông báo", style: .default) { _ in
+                a.addAction(UIAlertAction(title: chu("Để sau"), style: .cancel))
+                a.addAction(UIAlertAction(title: chu("Bật thông báo"), style: .default) { _ in
                     UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
                         guard ok else { return }
                         DispatchQueue.main.async { UIApplication.shared.registerForRemoteNotifications() }

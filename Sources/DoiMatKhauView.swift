@@ -13,7 +13,7 @@ struct DoiMatKhauView: View {
         ScrollView {
             VStack(spacing: TK.khoangCach) {
                 VStack(alignment: .leading, spacing: 12) {
-                    TKTieuDe(icon: "key.fill", mau: .orange, tieuDe: "Mật khẩu")
+                    TKTieuDe(icon: "key.fill", mau: .orange, tieuDe: chu("Mật khẩu"))
                     SecureField(chu("Mật khẩu hiện tại"), text: $matKhauCu).tkONhap()
                     SecureField(chu("Mật khẩu mới (tối thiểu 6 ký tự)"), text: $matKhauMoi).tkONhap()
                     SecureField(chu("Nhập lại mật khẩu mới"), text: $matKhauXacNhan).tkONhap()
@@ -45,11 +45,11 @@ struct DoiMatKhauView: View {
 
     private func doiMatKhau() async {
         guard matKhauMoi.count >= 6 else {
-            message = (true, "Mật khẩu mới phải có ít nhất 6 ký tự.")
+            message = (true, chu("Mật khẩu mới phải có ít nhất 6 ký tự."))
             return
         }
         guard matKhauMoi == matKhauXacNhan else {
-            message = (true, "Mật khẩu nhập lại không khớp.")
+            message = (true, chu("Mật khẩu nhập lại không khớp."))
             return
         }
         dangDoiMatKhau = true
@@ -57,9 +57,9 @@ struct DoiMatKhauView: View {
         let result = await APIClient.shared.doiMatKhau(matKhauCu: matKhauCu, matKhauMoi: matKhauMoi)
         if result.success {
             matKhauCu = ""; matKhauMoi = ""; matKhauXacNhan = ""
-            message = (false, result.message ?? "Đã đổi mật khẩu.")
+            message = (false, result.message ?? chu("Đã đổi mật khẩu."))
         } else {
-            message = (true, result.message ?? "Đổi mật khẩu thất bại.")
+            message = (true, result.message ?? chu("Đổi mật khẩu thất bại."))
         }
     }
 }

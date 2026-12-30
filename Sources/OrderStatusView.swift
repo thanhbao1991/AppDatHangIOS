@@ -33,7 +33,7 @@ struct OrderStatusView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TitleBar(title: "Đơn hàng", icon: "shippingbox", centerTitle: true, trailing: notificationBell)
+            TitleBar(title: chu("Đơn hàng"), icon: "shippingbox", centerTitle: true, trailing: notificationBell)
 
             Group {
                 if loading {

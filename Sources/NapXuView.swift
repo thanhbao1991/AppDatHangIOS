@@ -211,7 +211,7 @@ struct NapXuView: View {
         errorMessage = nil
         let env = await APIClient.shared.getNapXuInfo()
         guard env.isSuccess, let data = env.data else {
-            errorMessage = env.message ?? "Không tải được các gói nạp."
+            errorMessage = env.message ?? chu("Không tải được các gói nạp.")
             return
         }
         info = data
@@ -382,7 +382,7 @@ struct NapXuQrView: View {
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
                 DispatchQueue.main.async {
-                    saveMessage = "Chưa có quyền lưu ảnh — vào Cài đặt > Đenn Coffee > Ảnh để cấp quyền."
+                    saveMessage = chu("Chưa có quyền lưu ảnh — vào Cài đặt > Đenn Coffee > Ảnh để cấp quyền.")
                 }
                 return
             }
@@ -390,7 +390,7 @@ struct NapXuQrView: View {
                 PHAssetChangeRequest.creationRequestForAsset(from: qrImage)
             }) { success, _ in
                 DispatchQueue.main.async {
-                    saveMessage = success ? "Đã lưu mã QR vào Ảnh." : "Lưu ảnh thất bại, vui lòng thử lại."
+                    saveMessage = success ? chu("Đã lưu mã QR vào Ảnh.") : chu("Lưu ảnh thất bại, vui lòng thử lại.")
                 }
             }
         }

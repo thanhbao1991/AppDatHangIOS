@@ -27,7 +27,7 @@ struct ThietBiDangNhapView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .popupHost { host in
-            host.confirmationDialog(revokingSession?.thietBi ?? "Thiết bị không rõ", isPresented: Binding(get: { revokingSession != nil }, set: { if !$0 { revokingSession = nil } }), titleVisibility: .visible) {
+            host.confirmationDialog(revokingSession?.thietBi ?? chu("Thiết bị không rõ"), isPresented: Binding(get: { revokingSession != nil }, set: { if !$0 { revokingSession = nil } }), titleVisibility: .visible) {
                 Button(chu("Đăng xuất"), role: .destructive) {
                     if let s = revokingSession { Task { await revoke(s) } }
                 }
@@ -44,7 +44,7 @@ struct ThietBiDangNhapView: View {
             TKIcon(ten: item.nenTang == "Desktop" ? "desktopcomputer" : "iphone", mau: mau, co: 40)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(item.thietBi ?? "Thiết bị không rõ").font(.system(size: 15, weight: .bold)).lineLimit(1)
+                    Text(item.thietBi ?? chu("Thiết bị không rõ")).font(.system(size: 15, weight: .bold)).lineLimit(1)
                     if item.laThietBiHienTai {
                         Text(chu("Thiết bị này")).font(.system(size: 10, weight: .bold)).foregroundColor(.white)
                             .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.success).clipShape(Capsule())

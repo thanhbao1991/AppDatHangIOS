@@ -69,7 +69,7 @@ struct ThanhToanView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
-        .navigationTitle(laTraNo ? "Thanh toán công nợ" : "Thanh toán")
+        .navigationTitle(laTraNo ? chu("Thanh toán công nợ") : chu("Thanh toán"))
         .navigationBarTitleDisplayMode(.inline)
         // Bỏ nút back hệ thống (feedback 2026-09-28) — back sẽ pop về CheckoutView (giỏ đã clear(),
         // hiện trống, trải nghiệm tệ). Chỉ còn đúng 1 lối ra: nút "Xong, xem đơn hàng" gọi onDone()
@@ -160,7 +160,7 @@ struct ThanhToanView: View {
         // stack (CheckoutView nếu vừa đặt hàng xong, cart đã clear() nên hiện trống — trải nghiệm tệ).
         // Bấm "Xong" gọi onDone() thật để về tab Đơn hàng (xem MainTabView: onDone luôn set
         // selectedTab=.donHang + path=[], KHÔNG bao giờ tới trang chi tiết đơn hàng).
-        Button(laTraNo ? "Xong" : "Xong, xem đơn hàng") { onDone() }
+        Button(laTraNo ? chu("Xong") : chu("Xong, xem đơn hàng")) { onDone() }
             .buttonStyle(.bordered)
             .tint(Theme.primary)
             .frame(maxWidth: 320)
@@ -178,7 +178,7 @@ struct ThanhToanView: View {
         errorMessage = nil
         let env = await APIClient.shared.getThanhToanInfo(hoaDonId: hoaDonId)
         guard env.isSuccess, let data = env.data else {
-            errorMessage = env.message ?? "Không tải được thông tin thanh toán."
+            errorMessage = env.message ?? chu("Không tải được thông tin thanh toán.")
             return
         }
         info = data
@@ -198,7 +198,7 @@ struct ThanhToanView: View {
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
                 DispatchQueue.main.async {
-                    saveMessage = "Chưa có quyền lưu ảnh — vào Cài đặt > Đenn Coffee > Ảnh để cấp quyền."
+                    saveMessage = chu("Chưa có quyền lưu ảnh — vào Cài đặt > Đenn Coffee > Ảnh để cấp quyền.")
                 }
                 return
             }
@@ -206,7 +206,7 @@ struct ThanhToanView: View {
                 PHAssetChangeRequest.creationRequestForAsset(from: qrImage)
             }) { success, _ in
                 DispatchQueue.main.async {
-                    saveMessage = success ? "Đã lưu mã QR vào Ảnh." : "Lưu ảnh thất bại, vui lòng thử lại."
+                    saveMessage = success ? chu("Đã lưu mã QR vào Ảnh.") : chu("Lưu ảnh thất bại, vui lòng thử lại.")
                 }
             }
         }

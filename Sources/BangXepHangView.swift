@@ -91,7 +91,7 @@ struct BangXepHangView: View {
                     ProgressView()
                 }
             }
-            .navigationTitle(bang?.tieuDe ?? "Bảng xếp hạng")
+            .navigationTitle(bang?.tieuDe ?? chu("Bảng xếp hạng"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(chu("Xong")) { dismiss() } } }
         }
@@ -219,7 +219,7 @@ struct BangXepHangView: View {
         HStack(spacing: 4) {
             Image(systemName: "gift.fill").font(.system(size: 11, weight: .bold))
             // 22/12/2026 chủ quán: Top nhận voucher thay Xu.
-            Text("Voucher \(formatSo(xu))đ")
+            Text(chu("Voucher \(formatSo(xu))đ"))
                 .font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit()
                 .lineLimit(1)
         }
@@ -311,7 +311,7 @@ struct BangXepHangView: View {
             // 21/11/2026: bỏ chữ "Tích luỹ", chỉ còn số.
             return formatXu(xu).replacingOccurrences(of: " Xu", with: "")
         }
-        return "\(soDon) đơn"
+        return chu("\(soDon) đơn")
     }
 }
 

@@ -54,18 +54,18 @@ struct OrderDetailView: View {
                 }
 
                 section {
-                    TKTieuDe(icon: "shippingbox.fill", mau: .blue, tieuDe: "Thông tin nhận hàng")
+                    TKTieuDe(icon: "shippingbox.fill", mau: .blue, tieuDe: chu("Thông tin nhận hàng"))
                     // Dùng chung DonHangKhach.laGiaoHangCoDiaChi/hinhThucNhanHangText (Models.swift) với
                     // OrderStatusView — 1 nguồn duy nhất, tránh lặp lại 2 bản logic dễ lệch nhau (bug
                     // thật phát hiện 2026-09-28).
                     if order.laGiaoHangCoDiaChi, let diaChi = order.diaChiText {
-                        iconRow("mappin.and.ellipse", "Nhận hàng tại", diaChi)
-                        if let sdt = order.soDienThoaiText { iconRow("phone.fill", "Số điện thoại", sdt) }
+                        iconRow("mappin.and.ellipse", chu("Nhận hàng tại"), diaChi)
+                        if let sdt = order.soDienThoaiText { iconRow("phone.fill", chu("Số điện thoại"), sdt) }
                     } else {
-                        iconRow("storefront.fill", "Hình thức", order.hinhThucNhanHangText)
+                        iconRow("storefront.fill", chu("Hình thức"), order.hinhThucNhanHangText)
                     }
                     if let ghiChuRieng, !ghiChuRieng.isEmpty {
-                        iconRow("note.text", "Ghi chú", ghiChuRieng)
+                        iconRow("note.text", chu("Ghi chú"), ghiChuRieng)
                     }
                 }
 
@@ -75,7 +75,7 @@ struct OrderDetailView: View {
                 // không có tiền tố GhiChu, có thể null nếu chưa thu đồng nào).
                 if let httt = hinhThucThanhToanHienThi {
                     section {
-                        TKTieuDe(icon: "creditcard.fill", mau: .green, tieuDe: "Hình thức thanh toán") {
+                        TKTieuDe(icon: "creditcard.fill", mau: .green, tieuDe: chu("Hình thức thanh toán")) {
                             if order.conLai <= 0 {
                                 Label(chu("Đã thanh toán"), systemImage: "checkmark.circle.fill")
                                     .font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.success)
@@ -104,7 +104,7 @@ struct OrderDetailView: View {
                 // "x{n}" chuyển hẳn lên góc trên cùng bên phải NGANG HÀNG với tên món thay vì đứng lẻ
                 // loi giữa khoảng trống bên phải như bản trước, khớp cách bố trí ở ảnh mẫu tham khảo hơn.
                 section {
-                    TKTieuDe(icon: "cup.and.saucer.fill", mau: .brown, tieuDe: "Danh sách sản phẩm") {
+                    TKTieuDe(icon: "cup.and.saucer.fill", mau: .brown, tieuDe: chu("Danh sách sản phẩm")) {
                         Text(chu("\(order.items.reduce(0) { $0 + $1.soLuong }) ly"))
                             .font(.system(size: 12, weight: .bold)).foregroundColor(Theme.primary)
                             .padding(.horizontal, 10).padding(.vertical, 4).background(Theme.primaryTint).clipShape(Capsule())
@@ -139,16 +139,16 @@ struct OrderDetailView: View {
                 }
 
                 section {
-                    TKTieuDe(icon: "doc.text.fill", mau: .orange, tieuDe: "Thông tin thanh toán")
-                    infoRow("Tổng tiền", order.tongTien)
+                    TKTieuDe(icon: "doc.text.fill", mau: .orange, tieuDe: chu("Thông tin thanh toán"))
+                    infoRow(chu("Tổng tiền"), order.tongTien)
                     // Giảm giá = 0 thì Tổng tiền và Thành tiền LUÔN bằng nhau — bớt hẳn dòng "Thành
                     // tiền" trùng lặp trong trường hợp đó (feedback 2026-09-28: "nếu tổng tiền và
                     // thành tiền bằng nhau thì nên bớt đi 1 dòng").
                     if order.giamGia > 0 {
-                        infoRow("Giảm giá", order.giamGia)
-                        infoRow("Thành tiền", order.thanhTien)
+                        infoRow(chu("Giảm giá"), order.giamGia)
+                        infoRow(chu("Thành tiền"), order.thanhTien)
                     }
-                    infoRow("Đã thu", order.daThu)
+                    infoRow(chu("Đã thu"), order.daThu)
                     Divider()
                     HStack {
                         Text(chu("CÒN LẠI")).font(.system(size: 12, weight: .bold)).foregroundColor(Theme.textMuted)
@@ -265,8 +265,8 @@ struct OrderDetailView: View {
             // bằng Xu hiện nhầm "Tiền mặt" (ảnh thật 25/10)
             let xu = order.daThuBangXu ?? 0
             if xu > 0 && xu >= order.daThu { return "Xu" }
-            if xu > 0 { return daCK ? "Xu + Chuyển khoản" : "Xu + Tiền mặt" }
-            return daCK ? "Chuyển khoản" : "Tiền mặt"
+            if xu > 0 { return daCK ? chu("Xu + Chuyển khoản") : chu("Xu + Tiền mặt") }
+            return daCK ? chu("Chuyển khoản") : chu("Tiền mặt")
         }
         return hinhThucThanhToanText
     }

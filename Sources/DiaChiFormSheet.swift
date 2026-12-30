@@ -30,7 +30,7 @@ struct DiaChiFormSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 10) {
                 // Đồng bộ bộ khung TK (09/11/2026): ô nhập nền xám bo góc.
-                TKTieuDe(icon: "mappin.and.ellipse", mau: .blue, tieuDe: "Địa chỉ giao hàng")
+                TKTieuDe(icon: "mappin.and.ellipse", mau: .blue, tieuDe: chu("Địa chỉ giao hàng"))
                 TextField(chu("Số nhà, tên đường…"), text: $text, axis: .vertical)
                     .tkONhap()
                     .focused($focused)
@@ -60,7 +60,7 @@ struct DiaChiFormSheet: View {
                 focused = true
                 tenDuongs = await APIClient.shared.getTenDuongList()
             }
-            .navigationTitle(isEditing ? "Sửa địa chỉ" : "Thêm địa chỉ")
+            .navigationTitle(isEditing ? chu("Sửa địa chỉ") : chu("Thêm địa chỉ"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(chu("Huỷ"), action: onCancel) }

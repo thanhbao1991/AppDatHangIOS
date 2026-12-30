@@ -260,7 +260,7 @@ enum SeasonalEvent {
         // chỉ hiện như lời hứa khi khách ĐỦ hạng; chưa đủ (kể cả khách chưa đăng nhập) thì ghi rõ điều
         // kiện, tránh khách tưởng ai cũng được giảm rồi đặt đơn mới biết không áp dụng.
         guard let hang = dipLe.hangToiThieu, !duHang(KhachHangSession.shared.hang, toiThieu: hang) else { return moTa }
-        return moTa.isEmpty ? "🏅 Ưu đãi dành cho hạng \(hang) trở lên" : "🏅 Hạng \(hang) trở lên: \(moTa)"
+        return moTa.isEmpty ? chu("🏅 Ưu đãi dành cho hạng \(hang) trở lên") : chu("🏅 Hạng \(hang) trở lên: \(moTa)")
     }
 
     private static let thuTuHang = ["Thành Viên", "Bạc", "Vàng", "Kim Cương"]

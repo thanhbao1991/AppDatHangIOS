@@ -23,7 +23,7 @@ struct LichSuCongNoView: View {
             } else {
                 List {
                     if conNo.isEmpty {
-                        TKTrong(icon: "checkmark.seal.fill", mau: Theme.success, chu: "Bạn không còn công nợ nào.").tkDongList()
+                        TKTrong(icon: "checkmark.seal.fill", mau: Theme.success, chu: chu("Bạn không còn công nợ nào.")).tkDongList()
                     } else {
                         ForEach(conNo) { item in hoaDonThe(item).tkDongList() }
                     }
@@ -69,13 +69,13 @@ struct LichSuCongNoView: View {
     private func hoaDonThe(_ item: CongNoLichSu) -> some View {
         // Đơn Ship có địa chỉ thì gộp luôn vào dòng đầu ("Giao hàng tại: ...") — đỡ dư dòng (feedback 2026-09-23).
         let diaChi = item.phanLoai == "Ship" ? item.diaChiText?.trimmingCharacters(in: .whitespaces) : nil
-        let dongDau = (diaChi?.isEmpty == false) ? "Giao hàng tại: \(diaChi!)" : phanLoaiLabel(item.phanLoai)
+        let dongDau = (diaChi?.isEmpty == false) ? chu("Giao hàng tại: \(diaChi!)") : phanLoaiLabel(item.phanLoai)
 
         return HStack(alignment: .top, spacing: 12) {
             TKIcon(ten: item.phanLoai == "Ship" ? "bicycle" : "bag.fill", mau: Theme.danger, co: 36)
             VStack(alignment: .leading, spacing: 4) {
                 Text(dongDau).font(.system(size: 13, weight: .bold)).foregroundColor(Theme.textMuted).lineLimit(2)
-                Text(item.tenMonSummary.isEmpty ? "Hoá đơn" : item.tenMonSummary)
+                Text(item.tenMonSummary.isEmpty ? chu("Hoá đơn") : item.tenMonSummary)
                     .font(.system(size: 14))
                     .lineLimit(6)
                 // Đã trả 1 phần thì thanhTien > conLai mới cần dòng "Tổng" để phân biệt (feedback 2026-09-22).
@@ -94,10 +94,10 @@ struct LichSuCongNoView: View {
 
     private func phanLoaiLabel(_ phanLoai: String) -> String {
         switch phanLoai {
-        case "Ship": return "Giao hàng"
-        case "Mv": return "Mang về"
-        case "Mh": return "Mua hộ"
-        default: return "Tại quán"
+        case "Ship": return chu("Giao hàng")
+        case "Mv": return chu("Mang về")
+        case "Mh": return chu("Mua hộ")
+        default: return chu("Tại quán")
         }
     }
 

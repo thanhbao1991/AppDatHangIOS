@@ -213,7 +213,7 @@ struct Voucher: Codable, Identifiable, Equatable {
     var nhanGiamToiDa: String? {
         if let bacGiam, !bacGiam.isEmpty { return chu("Tối đa, tuỳ đơn") }
         guard loaiGiam == "PhanTram", let giamToiDa, giamToiDa > 0 else { return nil }
-        return "Tối đa \(formatTien(giamToiDa))"
+        return chu("Tối đa \(formatTien(giamToiDa))")
     }
 
     /// Giá trị giảm THAM KHẢO (không phụ thuộc giỏ hàng hiện tại) — khớp công thức
@@ -312,14 +312,14 @@ struct VoucherCuaToi: Codable, Identifiable {
         let out = DateFormatter()
         out.dateFormat = "dd/MM"
         out.locale = Locale(identifier: "vi_VN")
-        return "Từ \(out.string(from: date))"
+        return chu("Từ \(out.string(from: date))")
     }
 
     /// "Dùng được tối đa 2 lần/tài khoản" hoặc "Đã dùng 1/2 lần" — chỉ có khi soLanToiDa != nil.
     var nhanSoLan: String? {
         guard let soLanToiDa else { return nil }
         let daDung = soLanDaDung ?? 0
-        return daDung > 0 ? "Đã dùng \(daDung)/\(soLanToiDa) lần" : "Dùng được tối đa \(soLanToiDa) lần/tài khoản"
+        return daDung > 0 ? chu("Đã dùng \(daDung)/\(soLanToiDa) lần") : chu("Dùng được tối đa \(soLanToiDa) lần/tài khoản")
     }
 
     /// Mức giảm cao nhất — voucher theo bậc lấy bậc trên cùng.
@@ -335,7 +335,7 @@ struct VoucherCuaToi: Codable, Identifiable {
     var nhanGiamToiDa: String? {
         if let bacGiam, !bacGiam.isEmpty { return chu("Tối đa, tuỳ đơn") }
         guard loaiGiam == "PhanTram", let giamToiDa, giamToiDa > 0 else { return nil }
-        return "Tối đa \(formatTien(giamToiDa))"
+        return chu("Tối đa \(formatTien(giamToiDa))")
     }
 }
 struct Topping: Decodable, Identifiable { let id: String; let ten: String; let gia: Double; let ngungBan: Bool }
@@ -491,12 +491,12 @@ enum TrangThaiDon: String, Decodable, Hashable, CaseIterable {
 
     var nhan: String {
         switch self {
-        case .choXacNhan: return "Chờ quán xác nhận"
-        case .daXacNhan: return "Đang chuẩn bị"
-        case .dangGiao: return "Đang giao"
-        case .daGiao: return "Đã giao"
-        case .hoanTat: return "Hoàn tất"
-        case .huy: return "Đã huỷ"
+        case .choXacNhan: return chu("Chờ quán xác nhận")
+        case .daXacNhan: return chu("Đang chuẩn bị")
+        case .dangGiao: return chu("Đang giao")
+        case .daGiao: return chu("Đã giao")
+        case .hoanTat: return chu("Hoàn tất")
+        case .huy: return chu("Đã huỷ")
         }
     }
 
@@ -506,12 +506,12 @@ enum TrangThaiDon: String, Decodable, Hashable, CaseIterable {
     /// `nhan` như cũ.
     var nhanNgan: String {
         switch self {
-        case .choXacNhan: return "Đặt hàng"
-        case .daXacNhan: return "Đã xác nhận"
-        case .dangGiao: return "Đang giao"
-        case .daGiao: return "Đã giao"
-        case .hoanTat: return "Hoàn tất"
-        case .huy: return "Đã huỷ"
+        case .choXacNhan: return chu("Đặt hàng")
+        case .daXacNhan: return chu("Đã xác nhận")
+        case .dangGiao: return chu("Đang giao")
+        case .daGiao: return chu("Đã giao")
+        case .hoanTat: return chu("Hoàn tất")
+        case .huy: return chu("Đã huỷ")
         }
     }
 
@@ -550,9 +550,9 @@ enum NhomDonHang: String, CaseIterable, Identifiable {
 
     var nhan: String {
         switch self {
-        case .dangXuLy: return "Đang xử lý"
-        case .dangGiao: return "Đang giao"
-        case .daGiao: return "Đã giao"
+        case .dangXuLy: return chu("Đang xử lý")
+        case .dangGiao: return chu("Đang giao")
+        case .daGiao: return chu("Đã giao")
         }
     }
 }
@@ -605,7 +605,7 @@ struct DonHangKhach: Decodable, Identifiable, Hashable {
     /// trạng thái hoanTat — các trạng thái khác (đang xử lý/đang giao) giữ nguyên nhãn gốc dù conLai>0
     /// (đằng nào cũng chưa thu, không cần cảnh báo riêng).
     var trangThaiNhan: String {
-        trangThai == .hoanTat && conLai > 0 ? "Ghi nợ" : trangThai.nhan
+        trangThai == .hoanTat && conLai > 0 ? chu("Ghi nợ") : trangThai.nhan
     }
     var trangThaiMau: Color {
         trangThai == .hoanTat && conLai > 0 ? Theme.danger : trangThai.mau
@@ -635,14 +635,14 @@ struct DonHangKhach: Decodable, Identifiable, Hashable {
     /// sửa đúng 1 chỗ, chỗ kia vẫn hiện sai).
     var hinhThucNhanHangText: String {
         if laGiaoHangCoDiaChi, let diaChi = diaChiText?.trimmingCharacters(in: .whitespaces) {
-            return "Giao hàng tại: \(diaChi)"
+            return chu("Giao hàng tại: \(diaChi)")
         }
         switch phanLoai {
-        case "Ship": return "Giao hàng"
-        case "Mv": return "Mang về"
+        case "Ship": return chu("Giao hàng")
+        case "Mv": return chu("Mang về")
         // tenBan đơn Mh là "Mh 3 ly" (Backend tự đặt) — rơi xuống default sẽ hiện "Bàn Mh 3 ly".
-        case "Mh": return "Mua hộ — nhận tại quán"
-        default: return tenBan.map { "Tại quán — Bàn \($0)" } ?? "Tại quán"
+        case "Mh": return chu("Mua hộ — nhận tại quán")
+        default: return tenBan.map { chu("Tại quán — Bàn \($0)") } ?? chu("Tại quán")
         }
     }
 
@@ -662,8 +662,8 @@ struct DonHangKhach: Decodable, Identifiable, Hashable {
         if laGiaoHangCoDiaChi { return diaChiText?.trimmingCharacters(in: .whitespaces) }
         switch phanLoai {
         case "Ship", "Mv": return nil
-        case "Mh": return "Mua hộ"
-        default: return tenBan.map { "Bàn \($0)" }
+        case "Mh": return chu("Mua hộ")
+        default: return tenBan.map { chu("Bàn \($0)") }
         }
     }
 }
@@ -715,7 +715,7 @@ struct HangVoucherThuong: Decodable {
     /// "(tối đa Xđ)" khi voucher % có trần giảm, nil khi không áp dụng.
     var nhanGiamToiDa: String? {
         guard loaiGiam == "PhanTram", let giamToiDa, giamToiDa > 0 else { return nil }
-        return "tối đa \(formatTien(giamToiDa))"
+        return chu("tối đa \(formatTien(giamToiDa))")
     }
 }
 

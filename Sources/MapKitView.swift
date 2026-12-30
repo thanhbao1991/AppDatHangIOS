@@ -22,12 +22,12 @@ struct DeliveryMapView: UIViewRepresentable {
 
         let shopAnn = MKPointAnnotation()
         shopAnn.coordinate = shopCoordinate
-        shopAnn.title = "Đenn Coffee"
+        shopAnn.title = chu("Đenn Coffee")
         map.addAnnotation(shopAnn)
 
         let deliveryAnn = DraggableAnnotation()
         deliveryAnn.coordinate = deliveryCoordinate
-        deliveryAnn.title = "Giao đến đây"
+        deliveryAnn.title = chu("Giao đến đây")
         map.addAnnotation(deliveryAnn)
 
         let points = routePoints.count > 1 ? routePoints : [shopCoordinate, deliveryCoordinate]

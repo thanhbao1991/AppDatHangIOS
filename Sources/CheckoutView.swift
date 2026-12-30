@@ -87,31 +87,31 @@ struct CheckoutView: View {
     private var tongCanTra: Double { tongTienHang - voucherGiam - muaHoGiam + phiShip }
 
     private var xacNhanRows: [(icon: String, label: String, value: String)] {
-        var rows: [(String, String, String)] = [("🧋", "Số lượng", "\(cart.totalCount) ly")]
+        var rows: [(String, String, String)] = [("🧋", chu("Số lượng"), "\(cart.totalCount) ly")]
         if muaHo {
-            rows.append(("🛍️", "Loại đơn", "Mua hộ — nhận tại quán"))
-            if muaHoGiam > 0 { rows.append(("🏷️", "Giảm Mua hộ 5%", "-" + formatTien(muaHoGiam))) }
-            if voucherGiam > 0 { rows.append(("🎟️", "Giảm voucher", "-" + formatTien(voucherGiam))) }
+            rows.append(("🛍️", chu("Loại đơn"), chu("Mua hộ — nhận tại quán")))
+            if muaHoGiam > 0 { rows.append(("🏷️", chu("Giảm Mua hộ 5%"), "-" + formatTien(muaHoGiam))) }
+            if voucherGiam > 0 { rows.append(("🎟️", chu("Giảm voucher"), "-" + formatTien(voucherGiam))) }
         } else if nhanTaiQuan {
-            rows.append(("🏪", "Nhận hàng", "Nhận tại quán"))
+            rows.append(("🏪", chu("Nhận hàng"), chu("Nhận tại quán")))
         } else {
-            rows.append(("📍", "Giao đến", diaChi.trimmingCharacters(in: .whitespaces)))
-            rows.append(("🛵", "Phí ship", phiShip <= 0 ? "Miễn phí" : formatTien(phiShip)))
+            rows.append(("📍", chu("Giao đến"), diaChi.trimmingCharacters(in: .whitespaces)))
+            rows.append(("🛵", chu("Phí ship"), phiShip <= 0 ? chu("Miễn phí") : formatTien(phiShip)))
         }
-        if soTienDungXu > 0 { rows.append(("🪙", "Dùng Xu", "-" + formatTien(soTienDungXu))) }
+        if soTienDungXu > 0 { rows.append(("🪙", chu("Dùng Xu"), "-" + formatTien(soTienDungXu))) }
         if traDu && soTienDungXu <= 0 {
-            if !muaHo { rows.append(("🎟️", "Giảm voucher", "-" + formatTien(voucherGiam))) }
+            if !muaHo { rows.append(("🎟️", chu("Giảm voucher"), "-" + formatTien(voucherGiam))) }
         } else {
-            let httt: String = traDu ? "Đã trả bằng Xu" : (hinhThucThanhToan == .codTraKhiNhanHang ? "Khi nhận hàng" : "Chuyển khoản QR")
-            rows.append(("💳", "Thanh toán", httt))
+            let httt: String = traDu ? chu("Đã trả bằng Xu") : (hinhThucThanhToan == .codTraKhiNhanHang ? chu("Khi nhận hàng") : chu("Chuyển khoản QR"))
+            rows.append(("💳", chu("Thanh toán"), httt))
         }
-        rows.append(("💰", "Cần trả", formatTien(conLaiPhaiTra)))
+        rows.append(("💰", chu("Cần trả"), formatTien(conLaiPhaiTra)))
         return rows
     }
 
     private var xacNhanSheet: some View {
         VStack(spacing: 0) {
-            Text(muaHo ? "Xác nhận Mua hộ" : "Xác nhận đặt hàng")
+            Text(muaHo ? chu("Xác nhận Mua hộ") : chu("Xác nhận đặt hàng"))
                 .font(.headline)
                 .padding(.top, 24)
                 .padding(.bottom, 16)
@@ -122,7 +122,7 @@ struct CheckoutView: View {
                         Text(r.label).foregroundStyle(.secondary)
                         Spacer(minLength: 12)
                         Text(r.value)
-                            .fontWeight(r.label == "Cần trả" ? .bold : .medium)
+                            .fontWeight(r.label == chu("Cần trả") ? .bold : .medium)
                             .multilineTextAlignment(.trailing)
                     }
                     .font(.subheadline)
@@ -225,7 +225,7 @@ struct CheckoutView: View {
 
     private var header: some View {
         ZStack {
-            Text(muaHo ? "Mua hộ" : "Thanh toán").font(.system(size: 17, weight: .bold)).foregroundColor(.primary)
+            Text(muaHo ? chu("Mua hộ") : chu("Thanh toán")).font(.system(size: 17, weight: .bold)).foregroundColor(.primary)
             HStack {
                 Button {
                     if !path.isEmpty { path.removeLast() }
@@ -431,7 +431,7 @@ struct CheckoutView: View {
                     if dangSua && chon { diaChiSuggestionsBox }
                 }
                 diaChiRow(icon: "square.and.pencil",
-                          text: chonKey == "custom" && !diaChi.isEmpty ? diaChi : (savedDiaChi.isEmpty ? "Nhập địa chỉ" : "Nhập địa chỉ khác"),
+                          text: chonKey == "custom" && !diaChi.isEmpty ? diaChi : (savedDiaChi.isEmpty ? chu("Nhập địa chỉ") : chu("Nhập địa chỉ khác")),
                           chon: chonKey == "custom",
                           editing: dangSua && chonKey == "custom", coTheSua: true,
                           batDauSua: { dangSua = true }) {
@@ -488,7 +488,7 @@ struct CheckoutView: View {
 
     private var donHangCardContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TKTieuDe(icon: "cup.and.saucer.fill", mau: .brown, tieuDe: "Chi tiết đơn hàng") {
+            TKTieuDe(icon: "cup.and.saucer.fill", mau: .brown, tieuDe: chu("Chi tiết đơn hàng")) {
                 Image(systemName: "lock.fill").font(.system(size: 11)).foregroundColor(Theme.textFaint)
                 Text(chu("\(cart.totalCount) ly"))
                     .font(.system(size: 12, weight: .bold)).foregroundColor(Theme.primary)
@@ -526,10 +526,10 @@ struct CheckoutView: View {
 
     private var thanhToanCardContent: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TKTieuDe(icon: "creditcard.fill", mau: .green, tieuDe: "Hình thức thanh toán").padding(.bottom, 4)
-            paymentOptionRow(.codTraKhiNhanHang, icon: "banknote", label: "Thanh toán khi nhận hàng")
+            TKTieuDe(icon: "creditcard.fill", mau: .green, tieuDe: chu("Hình thức thanh toán")).padding(.bottom, 4)
+            paymentOptionRow(.codTraKhiNhanHang, icon: "banknote", label: chu("Thanh toán khi nhận hàng"))
             Divider()
-            paymentOptionRow(.chuyenKhoanQR, icon: "qrcode", label: "Chuyển khoản qua mã QR")
+            paymentOptionRow(.chuyenKhoanQR, icon: "qrcode", label: chu("Chuyển khoản qua mã QR"))
         }
     }
 
@@ -555,17 +555,17 @@ struct CheckoutView: View {
 
     private var chiTietThanhToanCardContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TKTieuDe(icon: "doc.text.fill", mau: .orange, tieuDe: "Chi tiết thanh toán")
-            chiTietRow("Tổng tiền hàng", formatTien(tongTienHang))
+            TKTieuDe(icon: "doc.text.fill", mau: .orange, tieuDe: chu("Chi tiết thanh toán"))
+            chiTietRow(chu("Tổng tiền hàng"), formatTien(tongTienHang))
             if muaHoGiam > 0 {
-                chiTietRow("Giảm Mua hộ 5%", "-" + formatTien(muaHoGiam), color: Theme.danger)
+                chiTietRow(chu("Giảm Mua hộ 5%"), "-" + formatTien(muaHoGiam), color: Theme.danger)
             }
             if muaHo && voucherGiamChon > 0 && !dungVoucher {
                 Text(NoiDung.text("muaHoGiuVoucher"))
                     .font(.system(size: 11)).foregroundColor(Theme.textMuted)
             }
             if voucherGiam > 0 {
-                chiTietRow("Giảm giá voucher", "-" + formatTien(voucherGiam), color: Theme.danger)
+                chiTietRow(chu("Giảm giá voucher"), "-" + formatTien(voucherGiam), color: Theme.danger)
             }
             if !nhanTaiQuan {
                 HStack {
@@ -590,7 +590,7 @@ struct CheckoutView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if soTienDungXu > 0 {
-                chiTietRow("Dùng Xu", "-" + formatTien(soTienDungXu), color: Theme.danger)
+                chiTietRow(chu("Dùng Xu"), "-" + formatTien(soTienDungXu), color: Theme.danger)
             }
             // 17/11/2026: bỏ "Tổng thanh toán" — trùng "Tổng cộng" ở thanh dưới.
         }
@@ -610,7 +610,7 @@ struct CheckoutView: View {
     /// nil, vd mất mạng) thì KHÔNG khoá nhầm, để server (DatMonAsync) là nơi chặn thật cuối cùng.
     private var dangDongCua: Bool { gioMoBan?.dangMoCua == false }
 
-    private var nutDatText: String { muaHo ? "Mua hộ" : "Đặt hàng" }
+    private var nutDatText: String { muaHo ? chu("Mua hộ") : chu("Đặt hàng") }
 
     /// Lý do nút Đặt hàng bị khoá — hiện ngay dưới nút để khách biết phải làm gì.
     private var lyDoKhongDatDuoc: String? {
@@ -618,7 +618,7 @@ struct CheckoutView: View {
             return gioMoBan.cauDongCua
         }
         if !nhanTaiQuan && diaChi.trimmingCharacters(in: .whitespaces).isEmpty {
-            return "Vui lòng nhập hoặc chọn địa chỉ giao hàng để đặt hàng."
+            return chu("Vui lòng nhập hoặc chọn địa chỉ giao hàng để đặt hàng.")
         }
         return nil
     }
@@ -713,7 +713,7 @@ struct CheckoutView: View {
         if result.isSuccess {
             ship = result.data
         } else {
-            locError = result.message ?? "Không tính được phí ship lúc này, vui lòng thử lại."
+            locError = result.message ?? chu("Không tính được phí ship lúc này, vui lòng thử lại.")
         }
     }
 
@@ -746,7 +746,7 @@ struct CheckoutView: View {
     /// điều hướng về tab Đơn hàng qua onDone (xem MainTabView) — KHÔNG phải trang chi tiết đơn hàng.
     private func datHang() async {
         guard !cart.items.isEmpty, nhanTaiQuan || !diaChi.trimmingCharacters(in: .whitespaces).isEmpty else {
-            error = "Vui lòng nhập địa chỉ giao hàng."
+            error = chu("Vui lòng nhập địa chỉ giao hàng.")
             return
         }
         loading = true; error = ""
@@ -794,7 +794,7 @@ struct CheckoutView: View {
             await PhaKemStore.shared.taiLai(batBuoc: true)
             error = String(msg.dropFirst(PhaKemStore.tienToHetGio.count))
         } else {
-            error = result.message ?? "Đặt hàng thất bại."
+            error = result.message ?? chu("Đặt hàng thất bại.")
         }
     }
 }

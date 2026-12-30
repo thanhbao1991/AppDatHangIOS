@@ -86,11 +86,11 @@ struct MainTabView: View {
                             }
                     }
                 case .donHang where !isLoggedIn:
-                    guestGate("Đơn hàng", icon: "shippingbox", message: "Đăng nhập để xem và theo dõi đơn hàng của bạn.")
+                    guestGate(chu("Đơn hàng"), icon: "shippingbox", message: chu("Đăng nhập để xem và theo dõi đơn hàng của bạn."))
                 case .sanThuong where !isLoggedIn:
-                    guestGate("Ưu đãi", icon: "gift", message: "Đăng nhập để điểm danh, mở hộp quà, nhận ưu đãi và dùng voucher.")
+                    guestGate(chu("Ưu đãi"), icon: "gift", message: chu("Đăng nhập để điểm danh, mở hộp quà, nhận ưu đãi và dùng voucher."))
                 case .settings where !isLoggedIn:
-                    guestGate("Tài khoản", icon: "person.crop.circle", message: "Đăng nhập hoặc đăng ký để quản lý tài khoản và tích điểm.")
+                    guestGate(chu("Tài khoản"), icon: "person.crop.circle", message: chu("Đăng nhập hoặc đăng ký để quản lý tài khoản và tích điểm."))
                 case .donHang:
                     NavigationStack(path: $donHangPath) {
                         OrderStatusView(path: $donHangPath, selectedTab: $selectedTab, cartPath: $cartPath, notificationBell: AnyView(notificationBell))
@@ -300,11 +300,11 @@ struct MainTabView: View {
 
     private var tabBar: some View {
         HStack(spacing: 0) {
-            tabButton(.home, label: "Thực đơn", icon: "cup.and.saucer")
-            tabButton(.cart, label: "Giỏ hàng", icon: "cart", badgeText: cartBadgeText)
-            tabButton(.donHang, label: "Đơn hàng", icon: "list.bullet.rectangle")
-            tabButton(.sanThuong, label: "Ưu đãi", icon: "gift", showDot: uuDaiCanLam)
-            tabButton(.settings, label: "Tài khoản", icon: "person.crop.circle")
+            tabButton(.home, label: chu("Thực đơn"), icon: "cup.and.saucer")
+            tabButton(.cart, label: chu("Giỏ hàng"), icon: "cart", badgeText: cartBadgeText)
+            tabButton(.donHang, label: chu("Đơn hàng"), icon: "list.bullet.rectangle")
+            tabButton(.sanThuong, label: chu("Ưu đãi"), icon: "gift", showDot: uuDaiCanLam)
+            tabButton(.settings, label: chu("Tài khoản"), icon: "person.crop.circle")
         }
         .padding(.top, 6)
         .padding(.bottom, 6)

@@ -302,7 +302,7 @@ struct LoginView: View {
                     error = ""
                     step = .otpPassword
                 } else {
-                    error = "Hai số điện thoại không khớp, bạn kiểm tra lại nhé."
+                    error = chu("Hai số điện thoại không khớp, bạn kiểm tra lại nhé.")
                 }
             }
             Button(chu("Đổi SĐT khác")) { backToPhone() }.foregroundColor(Theme.primary).fontWeight(.semibold)
@@ -322,7 +322,7 @@ struct LoginView: View {
             primaryButton(chu("Tiếp tục"), disabled: loading || otpCode.trimmingCharacters(in: .whitespaces).isEmpty) {
                 Task { await continueOtpCode() }
             }
-            Button(resendConLai > 0 ? "Gửi lại mã sau \(resendConLai)s" : "Gửi lại mã") { Task { await resendOtp() } }
+            Button(resendConLai > 0 ? chu("Gửi lại mã sau \(resendConLai)s") : chu("Gửi lại mã")) { Task { await resendOtp() } }
                 .foregroundColor(resendConLai > 0 ? Theme.textFaint : Theme.primary)
                 .fontWeight(.semibold)
                 .disabled(loading || resendConLai > 0)
@@ -450,7 +450,7 @@ struct LoginView: View {
     private func sendOtp() async -> Bool {
         let result = await APIClient.shared.guiOtp(phone)
         if !result.isSuccess {
-            error = result.message ?? "Không gửi được mã xác thực."
+            error = result.message ?? chu("Không gửi được mã xác thực.")
             return false
         }
         if result.data?.boQuaMa == true, let ma = result.data?.otp, !ma.isEmpty {
@@ -461,20 +461,20 @@ struct LoginView: View {
     }
 
     private func continuePhone() async {
-        guard isPhoneValid else { error = "Số điện thoại không hợp lệ."; return }
+        guard isPhoneValid else { error = chu("Số điện thoại không hợp lệ."); return }
         loading = true; error = ""
         defer { loading = false }
         #if DEV_LOGIN
         // Bản ipa nội bộ của chủ quán: vào thẳng bằng SĐT, không OTP/mật khẩu (xem build-ios.yml, cờ DEV_LOGIN).
         if !devLuongThat {
             let dev = await APIClient.shared.devDangNhap(soDienThoai: phone)
-            if dev.isSuccess, dev.data != nil { isLoggedIn = true } else { error = dev.message ?? "Đăng nhập thất bại." }
+            if dev.isSuccess, dev.data != nil { isLoggedIn = true } else { error = dev.message ?? chu("Đăng nhập thất bại.") }
             return
         }
         #endif
         let result = await APIClient.shared.kiemTraSdt(phone)
         guard result.isSuccess else {
-            error = result.message ?? "Không kiểm tra được số điện thoại."
+            error = result.message ?? chu("Không kiểm tra được số điện thoại.")
             return
         }
         if result.data == true {
@@ -496,7 +496,7 @@ struct LoginView: View {
         if result.isSuccess, result.data != nil {
             isLoggedIn = true
         } else {
-            error = result.message ?? "Đăng nhập thất bại."
+            error = result.message ?? chu("Đăng nhập thất bại.")
         }
     }
 
@@ -512,13 +512,13 @@ struct LoginView: View {
             }
             step = .otpPassword
         } else {
-            error = result.message ?? "Mã xác thực không đúng hoặc đã hết hạn."
+            error = result.message ?? chu("Mã xác thực không đúng hoặc đã hết hạn.")
         }
     }
 
     private func submitOtpPassword() async {
-        guard newPassword.count >= 6 else { error = "Mật khẩu tối thiểu 6 ký tự."; return }
-        guard newPassword == confirmPassword else { error = "Mật khẩu nhập lại không khớp."; return }
+        guard newPassword.count >= 6 else { error = chu("Mật khẩu tối thiểu 6 ký tự."); return }
+        guard newPassword == confirmPassword else { error = chu("Mật khẩu nhập lại không khớp."); return }
         loading = true; error = ""
         defer { loading = false }
         if !daTaoTaiKhoan {
@@ -527,7 +527,7 @@ struct LoginView: View {
             let result = await APIClient.shared.xacNhanOtp(soDienThoai: phone, otp: code, matKhau: newPassword,
                                                            tenHienThi: laDangKy && !ten.isEmpty ? ten : nil)
             guard result.isSuccess, result.data != nil else {
-                error = result.message ?? "Xác nhận thất bại."
+                error = result.message ?? chu("Xác nhận thất bại.")
                 return
             }
             daTaoTaiKhoan = true
@@ -538,7 +538,7 @@ struct LoginView: View {
         if laDangKy, !so.isEmpty {
             let r = await APIClient.shared.nhapMoiBan(sdt: so)
             moiBanLoi = !r.isSuccess
-            ketQuaMoiBan = r.message ?? (r.isSuccess ? "Đã ghi nhận người mời." : "Chưa ghi nhận được người mời.")
+            ketQuaMoiBan = r.message ?? (r.isSuccess ? chu("Đã ghi nhận người mời.") : chu("Chưa ghi nhận được người mời."))
             return
         }
         isLoggedIn = true
@@ -560,7 +560,7 @@ struct LoginView: View {
         loading = true; error = ""
         defer { loading = false }
         if await sendOtp() {
-            error = "Đã gửi lại mã xác thực."
+            error = chu("Đã gửi lại mã xác thực.")
             resendConLai = otpResendCooldown
             OtpDangCho.luu(phone: phone, laDangKy: laDangKy)
         }
