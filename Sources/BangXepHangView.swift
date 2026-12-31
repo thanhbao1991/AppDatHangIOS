@@ -26,6 +26,8 @@ struct BangXepHangDong: Decodable, Identifiable {
     let xu: Double?
     let thuongXu: Double
     let laBan: Bool
+    /// 31/12/2026: hình tròn cạnh tên, do máy chủ gửi (nil = máy chủ cũ → hiện chữ cái như trước).
+    let avatarUrl: String?
     var id: String { "\(viTri)-\(ten)" }
 }
 
@@ -146,17 +148,31 @@ struct BangXepHangView: View {
         }
     }
 
+    /// Avatar tròn (31/12/2026, chủ quán "đưa avatar lên") — máy chủ chọn: ảnh mình đặt, ảnh người khác đã duyệt, hoặc con vật
+    /// (đổi ảnh là đường dẫn mới nên không dính ảnh cũ trong cache). Đang tải/không có thì hiện `thay` (chữ cái như trước).
+    private func avatar<Thay: View>(_ d: BangXepHangDong, duongKinh: CGFloat, @ViewBuilder thay: @escaping () -> Thay) -> some View {
+        // Ảnh khách tự tải là 3:4 → cạnh dài lớn hơn đường kính, giữ đủ nét sau khi cắt tròn.
+        CachedAsyncImage(url: d.avatarUrl.flatMap(URL.init(string:)), kichThuoc: duongKinh * 1.4) {
+            $0.resizable().aspectRatio(contentMode: .fill)
+                .frame(width: duongKinh, height: duongKinh).clipShape(Circle())
+        } placeholder: { thay() }
+            .frame(width: duongKinh, height: duongKinh)
+    }
+
     // MARK: - Bục top 3 (ảnh nền chủ quán chọn 22/12/2026)
 
     /// Vị trí trên ảnh "BucXepHang" (toạ độ ảnh gốc 2220 × 1459, đo trên ảnh): ô trái = hạng 2 (bạc), giữa = hạng 1 (vàng),
-    /// phải = hạng 3 (đồng). x tâm; yChu chữ cái trong huy chương (coChu cỡ chữ); yTen ô tên (rộng wTen); yDiem điểm;
-    /// (xTien, yTien) khung trắng của vé voucher trên bục.
-    private struct ViTriBuc { let x, yChu, coChu, yTen, wTen, yDiem, xTien, yTien: CGFloat; let mau: [Color] }
+    /// phải = hạng 3 (đồng). x tâm; coChu cỡ chữ cái trong huy chương; yTen ô tên (rộng wTen); yDiem điểm;
+    /// (xTien, yTien) khung trắng của vé voucher trên bục; (xAnh, yAnh, dAnh) mặt tròn trong huy chương — chỗ đặt avatar.
+    private struct ViTriBuc { let x, coChu, yTen, wTen, yDiem, xTien, yTien, xAnh, yAnh, dAnh: CGFloat; let mau: [Color] }
     private static let bucRong: CGFloat = 2220, bucCao: CGFloat = 1459
     private static let viTriBuc: [ViTriBuc] = [
-        ViTriBuc(x: 442, yChu: 389, coChu: 114, yTen: 639, wTen: 260, yDiem: 743, xTien: 440, yTien: 996, mau: SoTrenAnhVang.bac),
-        ViTriBuc(x: 1110, yChu: 289, coChu: 130, yTen: 556, wTen: 400, yDiem: 660, xTien: 1110, yTien: 912, mau: SoTrenAnhVang.vang),
-        ViTriBuc(x: 1785, yChu: 438, coChu: 112, yTen: 691, wTen: 500, yDiem: 795, xTien: 1791, yTien: 1045, mau: SoTrenAnhVang.dong),
+        ViTriBuc(x: 442, coChu: 114, yTen: 639, wTen: 260, yDiem: 743, xTien: 440, yTien: 996,
+                 xAnh: 440, yAnh: 394, dAnh: 240, mau: SoTrenAnhVang.bac),
+        ViTriBuc(x: 1110, coChu: 130, yTen: 556, wTen: 400, yDiem: 660, xTien: 1110, yTien: 912,
+                 xAnh: 1110, yAnh: 287, dAnh: 278, mau: SoTrenAnhVang.vang),
+        ViTriBuc(x: 1785, coChu: 112, yTen: 691, wTen: 500, yDiem: 795, xTien: 1791, yTien: 1045,
+                 xAnh: 1790, yAnh: 446, dAnh: 238, mau: SoTrenAnhVang.dong),
     ]
 
     private func buc(_ top: [BangXepHangDong]) -> some View {
@@ -183,15 +199,17 @@ struct BangXepHangView: View {
     @ViewBuilder
     private func chuTrenBuc(_ d: BangXepHangDong, _ v: ViTriBuc, k: CGFloat) -> some View {
         let mau = LinearGradient(colors: v.mau, startPoint: .top, endPoint: .bottom)
-        Group {
-            if d.laBan {
-                Image(systemName: "person.fill").font(.system(size: v.coChu * 0.85 * k, weight: .bold))
-            } else {
-                Text(Self.kyTuDaiDien(d.ten)).font(.system(size: v.coChu * k, weight: .heavy, design: .rounded))
+        avatar(d, duongKinh: v.dAnh * k) {
+            Group {
+                if d.laBan {
+                    Image(systemName: "person.fill").font(.system(size: v.coChu * 0.85 * k, weight: .bold))
+                } else {
+                    Text(Self.kyTuDaiDien(d.ten)).font(.system(size: v.coChu * k, weight: .heavy, design: .rounded))
+                }
             }
+            .foregroundStyle(mau)
         }
-        .foregroundStyle(mau)
-        .position(x: v.x * k, y: v.yChu * k)
+        .position(x: v.xAnh * k, y: v.yAnh * k)
         Text(d.ten)
             .font(.system(size: 62 * k, weight: .bold)).foregroundColor(Self.xanhDam)
             .lineLimit(1).minimumScaleFactor(0.5)
@@ -251,11 +269,11 @@ struct BangXepHangView: View {
                     .foregroundColor(Self.xanhDam)
             }
             .frame(width: 26)
-            Circle()
-                .fill(Self.mauPastel(d.ten))
+            avatar(d, duongKinh: 42) {
+                Circle().fill(Self.mauPastel(d.ten))
+                    .overlay(daiDien(d, co: 16, mau: Self.xanhDam.opacity(0.85)))
+            }
                 .overlay(Circle().stroke(.white, lineWidth: 2.5))
-                .overlay(daiDien(d, co: 16, mau: Self.xanhDam.opacity(0.85)))
-                .frame(width: 42, height: 42)
                 .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text(d.ten)
