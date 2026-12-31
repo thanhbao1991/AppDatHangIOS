@@ -108,6 +108,12 @@ final class ImageCache: @unchecked Sendable {
     }
 }
 
+/// Một lượt tải của CachedAsyncImage: đổi ảnh HOẶC đổi cỡ đều là lượt mới.
+private struct LuotTai: Equatable {
+    let url: URL?
+    let px: Int
+}
+
 /// Thay AsyncImage(url:) ở mọi nơi hiển thị ảnh món trong app — hiện ngay lập tức nếu URL đã từng
 /// tải (kể cả từ 1 view khác, hoặc từ phiên mở app trước nhờ cache đĩa), chỉ gọi mạng khi thật sự chưa có.
 /// `kichThuoc`: cạnh dài nhất lúc hiển thị (point) — có thì ảnh được thu nhỏ đúng cỡ (nhẹ RAM, vẽ nhanh khi cuộn).
@@ -141,9 +147,12 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
                 placeholder()
             }
         }
-        .task(id: url) {
+        // 01/01/2027 (chủ quán: mở Bảng xếp hạng lần 2 thì avatar mờ): cỡ đổi cũng phải lấy lại ảnh. Trước chỉ theo url nên ảnh
+        // tải lúc khung còn nhỏ (chưa dàn trang xong) bị phóng to mãi. Lượt đã huỷ thì bỏ — về trễ sẽ đè bản nhỏ lên bản nét.
+        .task(id: LuotTai(url: url, px: Self.px(kichThuoc))) {
             guard let url else { return }
-            if let img = await ImageCache.shared.load(url, px: Self.px(kichThuoc)), img !== uiImage { uiImage = img }
+            let img = await ImageCache.shared.load(url, px: Self.px(kichThuoc))
+            if let img, !Task.isCancelled, img !== uiImage { uiImage = img }
         }
     }
 }
