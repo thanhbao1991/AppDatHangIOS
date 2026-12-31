@@ -15,12 +15,25 @@ struct OtpDangCho: Codable {
     let phone: String
     let laDangKy: Bool
     let guiLuc: Date
+    /// Mã khách đã nhập ĐÚNG (31/12/2026): khách qua được ô mã rồi mà app bị tắt ở màn đặt mật khẩu (0328937832) → mở lại vào
+    /// thẳng màn đặt mật khẩu nếu mã còn hạn, không bắt nhập lần nữa. nil = chưa nhập đúng.
+    var maDung: String?
 
     private static let khoa = "otpDangCho"
     private static let hieuLuc: TimeInterval = 10 * 60
 
     static func luu(phone: String, laDangKy: Bool) {
-        let p = OtpDangCho(phone: phone, laDangKy: laDangKy, guiLuc: Date())
+        ghi(OtpDangCho(phone: phone, laDangKy: laDangKy, guiLuc: Date()))
+    }
+
+    /// Ghi thêm mã vừa nhập đúng vào bước đang dở (giữ nguyên giờ gửi). Màn đăng nhập đã đóng = không còn bước dở → bỏ qua.
+    static func nhoMaDung(_ ma: String) {
+        guard var p = conHieuLuc() else { return }
+        p.maDung = ma
+        ghi(p)
+    }
+
+    private static func ghi(_ p: OtpDangCho) {
         if let data = try? JSONEncoder().encode(p) { UserDefaults.standard.set(data, forKey: khoa) }
     }
 
@@ -438,13 +451,18 @@ struct LoginView: View {
         OtpDangCho.xoa()
     }
 
-    /// Mở lại màn đăng nhập (kể cả sau khi app bị tắt) mà còn bước nhập mã dở → vào thẳng ô nhập mã.
+    /// Mở lại màn đăng nhập (kể cả sau khi app bị tắt) mà còn bước nhập mã dở → vào thẳng ô nhập mã. Mã đã nhập đúng từ trước thì
+    /// tự hỏi lại server: còn hạn → sang màn đặt mật khẩu, hết hạn → ở lại ô mã kèm câu báo của server.
     private func khoiPhucOtp() {
         guard step == .phone, let p = OtpDangCho.conHieuLuc() else { return }
         phone = p.phone
         laDangKy = p.laDangKy
         resendConLai = max(0, otpResendCooldown - Int(Date().timeIntervalSince(p.guiLuc)))
         step = .otpCode
+        if let ma = p.maDung {
+            otpCode = ma
+            Task { await continueOtpCode() }
+        }
     }
 
     private func sendOtp() async -> Bool {
@@ -505,11 +523,16 @@ struct LoginView: View {
         defer { loading = false }
         let code = otpCode.trimmingCharacters(in: .whitespaces)
         let result = await APIClient.shared.kiemTraOtp(soDienThoai: phone, otp: code)
+        // Trong lúc chờ khách bấm "Đổi SĐT khác" → bỏ kết quả của số cũ.
+        guard step == .otpCode else { return }
         if result.isSuccess, result.data == true {
+            OtpDangCho.nhoMaDung(code)
             // Khách cũ đã có tên trong hệ thống → điền sẵn cho tự sửa (backend chỉ trả khi mã đúng).
             if laDangKy, tenGoi.isEmpty, let goiY = await APIClient.shared.tenGoiY(soDienThoai: phone, otp: code).data {
+                guard step == .otpCode else { return }
                 tenGoi = goiY
             }
+            guard step == .otpCode else { return }
             step = .otpPassword
         } else {
             error = result.message ?? chu("Mã xác thực không đúng hoặc đã hết hạn.")
@@ -561,6 +584,7 @@ struct LoginView: View {
         defer { loading = false }
         if await sendOtp() {
             error = chu("Đã gửi lại mã xác thực.")
+            if !boQuaMa { otpCode = "" } // mã cũ còn nằm trong ô thì khách phải tự xoá mới gõ được mã mới
             resendConLai = otpResendCooldown
             OtpDangCho.luu(phone: phone, laDangKy: laDangKy)
         }
