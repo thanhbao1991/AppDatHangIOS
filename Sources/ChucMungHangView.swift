@@ -80,7 +80,9 @@ enum ChucMungHang {
                 loai: q.loai == "top" ? .topKhach : .hang, icon: q.loai == "top" ? "👑" : "🎁",
                 anh: q.loai == "top" ? "ChucMungTopKhach" : "VeVoucherVang",   // vé voucher vàng thay rương (chủ quán 22/12/2026)
                 tieuDe: q.ten, mauHang: q.loai == "top" ? "Vàng" : (vi?.hangThangTruoc ?? "Thành Viên"),
-                soXu: q.soTien, ghiChu: dien(NoiDung.text("chucMungVoucherPhu"), ["han": ngayHetHan(q.hetHan)]),
+                soXu: q.soTien,
+                ghiChu: q.hanChu.map { dien(NoiDung.text("chucMungVoucherHan"), ["han": $0]) }
+                    ?? dien(NoiDung.text("chucMungVoucherPhu"), ["han": ngayHetHan(q.hetHan)]),
                 daCong: true, khoaDaXem: "voucher-\(q.id)", laVoucher: true))
         }
         let boQua = boQuaPhienNay.value
