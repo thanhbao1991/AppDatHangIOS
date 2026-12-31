@@ -1,14 +1,17 @@
 import SwiftUI
 
 // Bộ sưu tập món (chủ quán 31/12/2026: "làm tương tự Animal Gifts có bộ sưu tập") — ngăn "Sưu tập" tab Ưu đãi.
-// Món đã uống hiện ly màu, chưa uống hiện bóng tối đúng dáng ly. Thứ tự (uống nhiều → bán chạy), số đếm, chữ trên nút, dòng quà
-// đều do máy chủ gửi (GET /dat-hang/suu-tap); app chỉ ghép với thực đơn để có ảnh, size, giá. Quà: chủ quán quyết sau — máy chủ
-// gửi `qua` là dòng quà tự hiện, không cần ra bản app.
+// Chủ quán xem bản đầu (lưới 216 món, ô nào cũng khung trắng + nút đậm): "nhìn rối quá" → màn chính chỉ còn các ly đã uống + danh
+// sách nhóm có thanh tiến độ, bấm nhóm mới ra món. Đã uống = ly màu, chưa uống = bóng ly 1 màu nhạt. "Bỏ button đặt mua, nhấp là mua":
+// chạm vào ly là ra bảng chọn món. Thứ tự (uống nhiều → bán chạy), số đếm, dòng quà đều do máy chủ gửi (GET /dat-hang/suu-tap); app
+// chỉ ghép với thực đơn để có ảnh, size, giá.
 
 struct SuuTap: Decodable {
     struct Nhom: Decodable, Identifiable {
         let id: String
         let ten: String
+        let daUong: Int
+        let tong: Int
         let tienDo: String
         let du: Bool
         let qua: String?
@@ -17,10 +20,18 @@ struct SuuTap: Decodable {
         let id: String
         let nhomId: String
         let soLy: Int
-        let nhanSoLy: String?
         let nut: String
         let lanCuoi: LanCuoi?
         var daUong: Bool { soLy > 0 }
+    }
+    /// Khung voucher dưới tiến độ — chữ và số ô do máy chủ gửi.
+    struct KhungVoucher: Decodable {
+        let tieuDe: String
+        let moTa: String
+        let dat: Int
+        let can: Int
+        /// Đang có voucher chưa dùng → chạm vào khung là sang ngăn Voucher.
+        let daCo: Bool
     }
     struct LanCuoi: Decodable {
         let bienTheId: String
@@ -34,6 +45,8 @@ struct SuuTap: Decodable {
     let tong: Int
     let tienDo: String
     let qua: String?
+    /// nil = quà chưa mở cho khách này (hoặc máy chủ bản cũ) → không hiện khung.
+    let voucher: KhungVoucher?
     let nhom: [Nhom]
     let mon: [Mon]
 }
@@ -56,7 +69,19 @@ struct OSuuTap: Identifiable {
         return kq
     }
 
-    /// "Đặt lại": chọn sẵn size, topping, ghi chú của lần gọi gần nhất (giá lấy theo thực đơn hiện tại). nil = món chưa uống.
+    /// Ảnh ly đã tách nền của riêng món này; nil = món chưa tách nền hoặc đang dùng hình ly chung "mac-dinh".
+    var lyRieng: String? {
+        guard let cat = sp.hinhAnhCat, !cat.contains("/mac-dinh") else { return nil }
+        return cat
+    }
+
+    /// Dáng ly dùng cho mọi món chưa có ảnh ly riêng: lấy ly của món đầu danh sách có ảnh.
+    static func bongChung(_ ds: [OSuuTap]) -> String? {
+        for o in ds { if let c = o.lyRieng { return c } }
+        return nil
+    }
+
+    /// Món đã uống: chọn sẵn size, topping, ghi chú của lần gọi gần nhất (giá lấy theo thực đơn hiện tại). nil = món chưa uống.
     /// Topping đã ngừng bán thì bỏ.
     func chonSan(toppings: [Topping]) -> CartItem? {
         guard let c = mon.lanCuoi else { return nil }
@@ -71,6 +96,12 @@ struct OSuuTap: Identifiable {
 }
 
 struct SuuTapView: View {
+    /// Màn con mở đè lên màn chính.
+    enum ManCon: Equatable {
+        case daUong
+        case nhom(String)
+    }
+
     @EnvironmentObject private var cart: CartStore
 
     @State private var d: SuuTap? = BoNhoTam.suuTap
@@ -78,12 +109,20 @@ struct SuuTapView: View {
     @State private var nhoms: [NhomSanPham] = []
     @State private var toppings: [Topping] = []
     @State private var giaRiengMap: [String: Double] = [:]
-    @State private var nhomChon: String?
+    @State private var manCon: ManCon?
     @State private var dangTai = true
     @State private var loi: String?
     @State private var dangChon: OSuuTap?
 
-    private let cot = [GridItem(.adaptive(minimum: 100), spacing: 10, alignment: .top)]
+    /// Màn chính chỉ hiện chừng này ly đã uống, còn lại vào "Xem hết".
+    static let soLyManChinh = 8
+
+    private let moVoucher: () -> Void
+
+    init(manCon: ManCon? = nil, moVoucher: @escaping () -> Void = {}) {
+        _manCon = State(initialValue: manCon)
+        self.moVoucher = moVoucher
+    }
 
     var body: some View {
         Group {
@@ -100,65 +139,151 @@ struct SuuTapView: View {
     }
 
     private var noiDung: some View {
-        let o: [OSuuTap] = OSuuTap.ghep(d, thucDon: thucDon, nhomId: nhomChon)
-        return VStack(spacing: 10) {
-            dauTrang
-            hangNhom
-            ScrollView {
-                LazyVGrid(columns: cot, spacing: 10) {
-                    ForEach(o) { x in
-                        OMonSuuTap(o: x) { dangChon = x }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+        let tatCa: [OSuuTap] = OSuuTap.ghep(d, thucDon: thucDon, nhomId: nil)
+        let bong: String? = OSuuTap.bongChung(tatCa)
+        // Màn chính luôn nằm dưới → quay lại vẫn đúng chỗ đang cuộn.
+        return ZStack {
+            manChinh(tatCa, bong: bong)
+                .accessibilityHidden(manCon != nil)
+            if let m = manCon {
+                manChiTiet(m, tatCa: tatCa, bong: bong)
+                    .background(Theme.bg)
+                    .transition(.move(edge: .trailing))
             }
-            .refreshable { await tai() }
-            .id(nhomChon ?? "") // đổi nhóm thì về đầu lưới
         }
-        .padding(.top, 10)
+        .clipped()
     }
 
-    /// Số món đã uống / tổng — nhóm đang chọn thì đếm theo nhóm. Dòng quà chỉ hiện khi máy chủ gửi.
+    // MARK: Màn chính
+
+    private func manChinh(_ tatCa: [OSuuTap], bong: String?) -> some View {
+        let da: [OSuuTap] = tatCa.filter { $0.mon.daUong }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                dauTrang
+                if let v = d?.voucher {
+                    KhungVoucherSuuTap(v: v, bam: moVoucher)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                }
+                if !da.isEmpty {
+                    HStack {
+                        tieuDe(chu("Đã uống"))
+                        Spacer()
+                        if da.count > Self.soLyManChinh {
+                            Button(chu("Xem hết")) { mo(.daUong) }
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Theme.primary)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 18)
+                    .padding(.bottom, 10)
+                    luoi(Array(da.prefix(Self.soLyManChinh)), bong: bong, rongMin: 78)
+                }
+                tieuDe(chu("Khám phá thêm"))
+                    .padding(.horizontal, 16)
+                    .padding(.top, 22)
+                    .padding(.bottom, 10)
+                danhSachNhom
+            }
+            .padding(.top, 10)
+            .padding(.bottom, 20)
+        }
+        .refreshable { await tai() }
+    }
+
+    /// Số món đã uống / tổng + dòng máy chủ gửi (cách mở khoá, voucher).
     private var dauTrang: some View {
-        let n: SuuTap.Nhom? = d?.nhom.first(where: { $0.id == nhomChon })
-        let so: String = n?.tienDo ?? d?.tienDo ?? ""
-        let qua: String? = n == nil ? d?.qua : n?.qua
-        return VStack(spacing: 4) {
-            Text(so)
+        VStack(spacing: 4) {
+            Text(d?.tienDo ?? "")
                 .font(.system(size: 28, weight: .heavy, design: .rounded))
                 .foregroundColor(Theme.primary)
-            if let qua, !qua.isEmpty {
-                Text(qua).font(.system(size: 13)).foregroundColor(Theme.textMuted).multilineTextAlignment(.center)
-            }
+            dongQua(d?.qua)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16)
     }
 
-    private var hangNhom: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                nutNhom(chu("Tất cả"), chon: nhomChon == nil) { nhomChon = nil }
-                ForEach(d?.nhom ?? []) { n in
-                    // Uống đủ cả nhóm → huy hiệu thay số đếm.
-                    nutNhom(n.du ? "🏅 \(n.ten)" : "\(n.ten) \(n.tienDo)", chon: nhomChon == n.id) { nhomChon = n.id }
-                }
-            }
-            .padding(.horizontal, 16)
+    @ViewBuilder
+    private func dongQua(_ qua: String?) -> some View {
+        if let qua, !qua.isEmpty {
+            Text(qua).font(.system(size: 13)).foregroundColor(Theme.textMuted).multilineTextAlignment(.center)
         }
     }
 
-    private func nutNhom(_ ten: String, chon: Bool, _ bam: @escaping () -> Void) -> some View {
-        Button(action: bam) {
-            Text(ten)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(chon ? .white : .primary)
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(Capsule().fill(chon ? Theme.primary : Color(.systemBackground)))
-                .contentShape(Capsule())
+    private func tieuDe(_ s: String) -> some View {
+        Text(s).font(.system(size: 17, weight: .bold)).foregroundColor(Theme.primary)
+    }
+
+    private var danhSachNhom: some View {
+        let ds: [SuuTap.Nhom] = d?.nhom ?? []
+        return VStack(spacing: 0) {
+            ForEach(ds) { n in
+                DongNhomSuuTap(n: n) { mo(.nhom(n.id)) }
+                if n.id != ds.last?.id { Divider().padding(.leading, 14) }
+            }
         }
-        .buttonStyle(.plain)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.systemBackground)))
+        .padding(.horizontal, 16)
+    }
+
+    // MARK: Màn con — món của một nhóm, hoặc hết các món đã uống
+
+    private func manChiTiet(_ m: ManCon, tatCa: [OSuuTap], bong: String?) -> some View {
+        var ten: String = chu("Đã uống")
+        var dem: String = ""
+        var qua: String?
+        var ds: [OSuuTap] = []
+        switch m {
+        case .daUong:
+            ds = tatCa.filter { $0.mon.daUong }
+            dem = "\(ds.count)"
+        case .nhom(let id):
+            ds = tatCa.filter { $0.mon.nhomId == id }
+            if let n = d?.nhom.first(where: { $0.id == id }) {
+                ten = n.du ? "🏅 \(n.ten)" : n.ten
+                dem = n.tienDo
+                qua = n.qua
+            }
+        }
+        return VStack(spacing: 6) {
+            Button { mo(nil) } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
+                    Text(ten).font(.system(size: 20, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer()
+                    Text(dem).font(.system(size: 20, weight: .heavy, design: .rounded))
+                }
+                .foregroundColor(Theme.primary)
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            dongQua(qua)
+            ScrollView {
+                luoi(ds, bong: bong, rongMin: 100)
+                    .padding(.top, 4)
+                    .padding(.bottom, 20)
+            }
+            .refreshable { await tai() }
+        }
+        .padding(.top, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private func luoi(_ ds: [OSuuTap], bong: String?, rongMin: CGFloat) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: rongMin), spacing: 8, alignment: .top)], spacing: 18) {
+            ForEach(ds) { x in
+                OMonSuuTap(o: x, bongChung: bong, mauBong: Theme.primary.opacity(0.22)) { dangChon = x }
+            }
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private func mo(_ m: ManCon?) {
+        withAnimation(.easeOut(duration: 0.22)) { manCon = m }
     }
 
     private var chuaTaiDuoc: some View {
@@ -213,65 +338,125 @@ struct SuuTapView: View {
     }
 }
 
-/// Ô một món: ly màu trên nền theme (đã uống) hoặc bóng tối trên nền xám (chưa uống), tên, số ly, nút Đặt lại / Đặt mua.
-private struct OMonSuuTap: View {
-    let o: OSuuTap
+/// Khung voucher (chủ quán 31/12: "chưa có khung voucher để khách thấy động lực"): còn mấy món thì được quà + thanh chia ô.
+private struct KhungVoucherSuuTap: View {
+    let v: SuuTap.KhungVoucher
+    let bam: () -> Void
+
+    var body: some View {
+        if v.daCo {
+            Button(action: bam) { khung }.buttonStyle(.plain)
+        } else {
+            khung.accessibilityElement(children: .combine)
+        }
+    }
+
+    private var khung: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(v.tieuDe).font(.system(size: 18, weight: .bold))
+                    Text(v.moTa).font(.system(size: 14)).opacity(0.88)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text("🎁").font(.system(size: 30)).accessibilityHidden(true)
+                if v.daCo { Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)) }
+            }
+            HStack(spacing: 5) {
+                ForEach(0..<max(v.can, 1), id: \.self) { i in
+                    Capsule().fill(i < v.dat ? Self.vang : Color.white.opacity(0.22)).frame(height: 7)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .foregroundColor(.white)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.primaryGradient))
+        .contentShape(Rectangle())
+    }
+
+    private static let vang = Color(red: 0xFF / 255, green: 0xD2 / 255, blue: 0x5E / 255)
+}
+
+/// Một dòng nhóm: tên, thanh tiến độ, số đếm. Uống đủ cả nhóm → huy hiệu trước tên.
+private struct DongNhomSuuTap: View {
+    let n: SuuTap.Nhom
     let bam: () -> Void
 
     var body: some View {
         Button(action: bam) {
-            VStack(spacing: 6) {
-                hinh
-                    .overlay(alignment: .topTrailing) { nhanSoLy }
-                Text(o.sp.ten)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(o.mon.daUong ? .primary : Theme.textMuted)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2, reservesSpace: true)
-                Text(o.mon.nut)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(o.mon.daUong ? .white : Theme.primary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(o.mon.daUong ? Theme.primary : Theme.primaryTint))
+            HStack(spacing: 10) {
+                Text(n.du ? "🏅 \(n.ten)" : n.ten)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(width: 128, alignment: .leading)
+                ProgressView(value: Double(min(n.daUong, n.tong)), total: Double(max(n.tong, 1)))
+                    .tint(Theme.primary)
+                Text(n.tienDo)
+                    .font(.system(size: 13, weight: .medium).monospacedDigit())
+                    .foregroundColor(Theme.textMuted)
+                    .lineLimit(1)
+                    .frame(width: 42, alignment: .trailing)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.textFaint)
             }
-            .padding(8)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.systemBackground)))
+            .padding(.horizontal, 14)
+            .frame(height: 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
+}
 
-    private static let canh: CGFloat = 84
+/// Một ly, không khung, không nút, không số ly (chủ quán 31/12): chạm là ra bảng chọn món. Đã uống = ly màu; chưa uống = bóng ly một màu.
+private struct OMonSuuTap: View {
+    let o: OSuuTap
+    let bongChung: String?
+    let mauBong: Color
+    let bam: () -> Void
+
+    private static let canh: CGFloat = 80
+
+    var body: some View {
+        Button(action: bam) {
+            VStack(spacing: 2) {
+                hinh
+                    .frame(width: Self.canh, height: Self.canh)
+                    .padding(.bottom, 4)
+                Text(o.sp.ten)
+                    .font(.system(size: 13, weight: o.mon.daUong ? .semibold : .medium))
+                    .foregroundColor(o.mon.daUong ? .primary : Theme.textMuted)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(o.mon.nut)
+    }
 
     @ViewBuilder
     private var hinh: some View {
         if o.mon.daUong {
-            AnhMonView(hinhAnh: o.sp.hinhAnh, hinhAnhCat: o.sp.hinhAnhCat, width: Self.canh, height: Self.canh)
-        } else if let cat = o.sp.hinhAnhCat, let url = URL(string: cat) {
-            CachedAsyncImage(url: url, kichThuoc: Self.canh) { $0.resizable().aspectRatio(contentMode: .fit) } placeholder: { Color.clear }
-                .colorMultiply(Color(white: 0.2))
-                .padding(5)
-                .frame(width: Self.canh, height: Self.canh)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(white: 0.9)))
+            if let cat = o.sp.hinhAnhCat, let url = URL(string: cat) {
+                CachedAsyncImage(url: url, kichThuoc: Self.canh) { $0.resizable().aspectRatio(contentMode: .fit) } placeholder: { Color.clear }
+            } else {
+                AnhMonView(hinhAnh: o.sp.hinhAnh, hinhAnhCat: nil, width: Self.canh, height: Self.canh)
+            }
+        } else if let ly = o.lyRieng ?? bongChung, let url = URL(string: ly) {
+            CachedAsyncImage(url: url, kichThuoc: Self.canh) {
+                $0.renderingMode(.template).resizable().aspectRatio(contentMode: .fit)
+            } placeholder: { Color.clear }
+                .foregroundColor(mauBong)
         } else {
-            // Món chỉ có ảnh chụp cả nền (chưa tách ly): không ra bóng ly được → ảnh xám, tối.
-            AnhMonView(hinhAnh: o.sp.hinhAnh, hinhAnhCat: nil, width: Self.canh, height: Self.canh)
-                .saturation(0)
-                .brightness(-0.25)
-                .opacity(0.55)
-        }
-    }
-
-    @ViewBuilder
-    private var nhanSoLy: some View {
-        if let s = o.mon.nhanSoLy {
-            Text(s)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundColor(.white)
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(Capsule().fill(Color.black.opacity(0.55)))
-                .padding(4)
+            Image(systemName: "cup.and.saucer.fill").font(.system(size: 40)).foregroundColor(mauBong)
         }
     }
 }

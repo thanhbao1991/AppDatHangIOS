@@ -86,7 +86,7 @@ struct UuDaiVoucherView: View {
             case .uuDai: UuDaiView(notificationBell: notificationBell, showHeader: false)
             case .voucher: VoucherCuaToiView(notificationBell: notificationBell, showHeader: false)
             case .troChoi: RotChuanView()
-            case .suuTap: SuuTapView()
+            case .suuTap: SuuTapView(moVoucher: { ngan = .voucher })
             }
         }
         .background(Color(.systemBackground))
