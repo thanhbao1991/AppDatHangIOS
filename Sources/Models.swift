@@ -794,6 +794,8 @@ struct QuaVoucherThang: Decodable, Equatable {
     let ten: String
     let soTien: Double
     let hetHan: String
+    /// "Hạn sử dụng còn 30 ngày" — máy chủ tính (01/01/2027). nil = máy chủ cũ → ghép ngày từ hetHan.
+    var hanChu: String? = nil
 }
 
 struct TopShipperThang: Decodable {
