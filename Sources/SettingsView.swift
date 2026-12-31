@@ -904,11 +904,11 @@ enum XemTruocNgay1 {
         if let xu = v.thuongXuHangHienTai, xu > 0 {
             // Voucher phát ra làm tròn LÊN hàng nghìn (54.600 điểm → 55.000đ) — khớp HangKhachHang.VoucherTuDiem bên Backend.
             qua.append(["id": "xemTruoc-\(UUID().uuidString)", "loai": "thang", "ten": "Voucher Tích Điểm Tháng \(thang)",
-                        "soTien": (xu / 1000).rounded(.up) * 1000, "hetHan": hetHanVoucher()])
+                        "soTien": (xu / 1000).rounded(.up) * 1000, "hetHan": hetHanVoucher(), "hanChu": hanChuVoucher()])
         }
         for t in [v.topShipper, v.topKhach].compactMap({ $0 }) where t.thuongXu > 0 {
             qua.append(["id": "xemTruoc-\(UUID().uuidString)", "loai": "top", "ten": "Voucher Top \(t.viTri) Tháng \(thang)",
-                        "soTien": t.thuongXu, "hetHan": hetHanVoucher()])
+                        "soTien": t.thuongXu, "hetHan": hetHanVoucher(), "hanChu": hanChuVoucher()])
         }
         json["quaVoucherThang"] = qua
         guard let data = try? JSONSerialization.data(withJSONObject: json),
@@ -922,6 +922,11 @@ enum XemTruocNgay1 {
         let dauThangSau = cal.date(byAdding: .month, value: 1, to: cal.date(from: cal.dateComponents([.year, .month], from: Date()))!)!
         let han = cal.dateComponents([.year, .month, .day], from: cal.date(byAdding: DateComponents(month: 1, day: -1), to: dauThangSau)!)
         return String(format: "%04d-%02d-%02dT00:00:00", han.year!, han.month!, han.day!)
+    }
+
+    /// Câu hạn mẫu cho màn xem thử: xem như đang ở ngày 1 tháng sau (bản thật do máy chủ gửi).
+    private static func hanChuVoucher() -> String {
+        "Hạn sử dụng còn \((Int(hetHanVoucher().dropFirst(8).prefix(2)) ?? 30) - 1) ngày"
     }
 
     private static func thangNay() -> String {

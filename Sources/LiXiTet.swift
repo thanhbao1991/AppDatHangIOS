@@ -7,7 +7,7 @@ import SwiftUI
 // Giao diện: ảnh phong bì `LiXiBao` + nền `LiXiNen` vẽ bằng Gemini (ô tròn giữa phong bì để trống, chữ "Lộc" do app vẽ);
 // phong bì LẬT 3D như lật bài; pháo hoa vàng khi mở.
 
-/// Chữ trên phong bì — máy chủ ráp sẵn ("Voucher", "20.000đ", "Cho đơn từ 50.000đ", "Dùng đến hết 28/02").
+/// Chữ trên phong bì — máy chủ ráp sẵn ("Voucher", "20.000đ", "Cho đơn từ 50.000đ", "Hạn sử dụng còn 22 ngày").
 struct LiXiTetVoucher: Decodable, Equatable {
     let nhan: String
     let soTien: String
