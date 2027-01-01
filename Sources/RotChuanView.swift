@@ -2111,6 +2111,7 @@ struct RotChuanView: View {
                     }
                 }.foregroundColor(Theme.primary.opacity(0.85)))
         }
+        .id(d.avatarUrl) // bảng xếp lại thì người khác vào chỗ này: bỏ ảnh người cũ ngay, không chờ tải xong ảnh mới
         .frame(width: duongKinh, height: duongKinh)
         .overlay(Circle().stroke(vien ?? .white, lineWidth: vien == nil ? 1.5 : 2.5))
         .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
@@ -2124,10 +2125,11 @@ struct RotChuanView: View {
     /// Bục 3 cột (2 · 1 · 3), cột giữa cao hơn: ảnh + tên + điểm trên, vé giảm (khung cuống vé như Giỏ hàng, chủ quán 27/12) dưới chân.
     /// Máy chủ gửi ít hơn 3 giải thì chừa chỗ trống cho cột không có giải.
     private func bucGiai(_ t: RCTrangThaiDto) -> some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        let ve: [String?] = Self.veTrenBuc(t.bang, giai: t.giaiChu)
+        return HStack(alignment: .bottom, spacing: 8) {
             ForEach([1, 0, 2], id: \.self) { (i: Int) in
                 if i < t.giaiChu.count {
-                    cotBuc(i: i, d: i < t.bang.count ? khung(t.bang[i]) : nil, giai: t.giaiChu[i])
+                    cotBuc(i: i, d: i < t.bang.count ? khung(t.bang[i]) : nil, giai: ve[i])
                 } else {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 }
@@ -2135,11 +2137,22 @@ struct RotChuanView: View {
         }
     }
 
+    /// Vé dưới từng cột: cột có người → đúng giải máy chủ tính cho người đó (hai tài khoản chung một máy chỉ một giải, giải dồn cho
+    /// người kế → hạng 2 có thể không có vé, hạng 3 nhận vé của hạng 2); cột trống → giải kế tiếp chưa ai giữ. nil = không có vé.
+    nonisolated static func veTrenBuc(_ bang: [RCDongBangDto], giai: [String]) -> [String?] {
+        let daTrao: Int = bang.filter { !($0.giaiChu ?? "").isEmpty }.count
+        return giai.indices.map { (i: Int) -> String? in
+            if i < bang.count { return (bang[i].giaiChu ?? "").isEmpty ? nil : bang[i].giaiChu }
+            let k: Int = daTrao + i - bang.count
+            return k < giai.count ? giai[k] : nil
+        }
+    }
+
     private func khung(_ d: RCDongBangDto) -> RCDongBangKhung {
         RCDongBangKhung(viTri: d.viTri, ten: d.ten, diem: d.diem, laBan: d.laBan, giaiChu: d.giaiChu, avatarUrl: d.avatarUrl)
     }
 
-    private func cotBuc(i: Int, d: RCDongBangKhung?, giai: String) -> some View {
+    private func cotBuc(i: Int, d: RCDongBangKhung?, giai: String?) -> some View {
         let hc: (nhat: Color, dam: Color) = Self.huyChuong[i]
         let giua: Bool = i == 0
         // Máy hẹp (iPhone SE 320pt): cột ≈ (bề ngang màn − lề thẻ/khoảng cách 80) / 3 − lề trong 16 → ảnh không to hơn cột, không tràn
@@ -2173,14 +2186,18 @@ struct RotChuanView: View {
             .foregroundColor(Theme.primary)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            Text(giai)
-                .font(.system(size: giua ? 18 : 16, weight: .heavy))
-                .foregroundColor(VeVoucherMau.chu)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .khungVeVoucher()
+            if let giai {
+                Text(giai)
+                    .font(.system(size: giua ? 18 : 16, weight: .heavy))
+                    .foregroundColor(VeVoucherMau.chu)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .khungVeVoucher()
+            } else {
+                Color.clear.frame(height: 40) // giữ chiều cao cột, không hứa giải người này không nhận
+            }
         }
         .padding(.horizontal, 8)
         .padding(.top, giua ? 16 : 10)
