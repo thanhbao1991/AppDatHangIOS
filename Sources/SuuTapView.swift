@@ -412,6 +412,7 @@ private struct TamVoucherSuuTap: View {
         }
         .foregroundColor(Self.chuDam)
         .frame(minHeight: 122) // máy hẹp chữ xuống dòng thì tấm cao thêm, không cắt chữ
+        .fixedSize(horizontal: false, vertical: true) // 2 tấm xếp chồng: không để cột ép tấm về 122
         .background(
             HinhVeSuuTap(xCat: Self.rongCuong)
                 .fill(Self.nen)
