@@ -24,18 +24,9 @@ struct SuuTap: Decodable {
         let lanCuoi: LanCuoi?
         var daUong: Bool { soLy > 0 }
     }
-    /// Khung voucher dưới tiến độ — chữ và số ô do máy chủ gửi.
-    struct KhungVoucher: Decodable {
-        let tieuDe: String
-        let moTa: String
-        let dat: Int
-        let can: Int
-        /// Đang có voucher chưa dùng → chạm vào khung là sang ngăn Voucher.
-        let daCo: Bool
-    }
-    /// Tấm voucher vàng đầu màn: quà mở hết món (chủ quán 01/01/2027: "voucher 100k thể hiện chưa hấp dẫn" → chọn kiểu A).
-    /// Mọi chữ do máy chủ gửi.
-    struct VoucherHet: Decodable {
+    /// Một tấm vé vàng (chủ quán 01/01/2027: "voucher 100k thể hiện chưa hấp dẫn" → chọn kiểu A; rồi "lấy voucher 100k làm chuẩn
+    /// voucher 10 món học theo"). Mọi chữ do máy chủ gửi.
+    struct TamVoucher: Decodable {
         let nhan: String
         let muc: String
         let tieuDe: String
@@ -64,12 +55,10 @@ struct SuuTap: Decodable {
     let tong: Int
     let tienDo: String
     let qua: String?
-    /// nil = quà chưa mở cho khách này (hoặc máy chủ bản cũ) → không hiện khung.
-    let voucher: KhungVoucher?
-    /// nil = quà chưa mở, thực đơn đang gọn, hoặc máy chủ bản cũ → vẽ số món + dòng chữ như trước.
-    let voucherHet: VoucherHet?
-    /// Khung xanh. Đang giữ voucher mở hết món thì tấm vàng đã nói rồi (máy chủ vẫn gửi khung này cho app cũ).
-    var khungXanh: KhungVoucher? { voucherHet?.daCo == true ? nil : voucher }
+    /// Quà mở hết món. nil = quà chưa mở, thực đơn đang gọn, hoặc máy chủ bản cũ → vẽ số món + dòng chữ như trước.
+    let voucherHet: TamVoucher?
+    /// Quà mỗi 10 món, nằm dưới tấm trên. nil = quà chưa mở, hoặc chỉ còn nhắm voucher mở hết món.
+    let voucherMoc: TamVoucher?
     let nhom: [Nhom]
     let mon: [Mon]
 }
@@ -337,7 +326,7 @@ struct SuuTapView: View {
     }
 }
 
-/// Đầu màn: tấm voucher vàng + khung xanh + dòng cách mở khoá. Không có tấm vàng thì như cũ: số món, dòng chữ, khung xanh.
+/// Đầu màn: tấm mở hết món + tấm mỗi 10 món + dòng cách mở khoá. Không có tấm mở hết thì số món + dòng chữ thế chỗ.
 struct DauSuuTap: View {
     let d: SuuTap?
     let moVoucher: () -> Void
@@ -345,7 +334,7 @@ struct DauSuuTap: View {
     var body: some View {
         VStack(spacing: 12) {
             if let h = d?.voucherHet {
-                TamVoucherHet(v: h, bam: moVoucher)
+                TamVoucherSuuTap(v: h, bam: moVoucher)
             } else {
                 VStack(spacing: 4) {
                     Text(d?.tienDo ?? "")
@@ -355,8 +344,8 @@ struct DauSuuTap: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            if let v = d?.khungXanh {
-                KhungVoucherSuuTap(v: v, bam: moVoucher)
+            if let m = d?.voucherMoc {
+                TamVoucherSuuTap(v: m, bam: moVoucher)
             }
             if let h = d?.voucherHet {
                 DongXamSuuTap(chu: h.cachMo).frame(maxWidth: .infinity)
@@ -378,8 +367,8 @@ private struct DongXamSuuTap: View {
 }
 
 /// Tấm vé vàng: cuống bên trái ghi mức giảm thật to, bên phải là tiến độ. Màu cố định, không theo hạng / dịp lễ.
-private struct TamVoucherHet: View {
-    let v: SuuTap.VoucherHet
+private struct TamVoucherSuuTap: View {
+    let v: SuuTap.TamVoucher
     let bam: () -> Void
 
     private static let rongCuong: CGFloat = 146
@@ -423,6 +412,7 @@ private struct TamVoucherHet: View {
         }
         .foregroundColor(Self.chuDam)
         .frame(minHeight: 122) // máy hẹp chữ xuống dòng thì tấm cao thêm, không cắt chữ
+        .fixedSize(horizontal: false, vertical: true) // 2 tấm xếp chồng: không để cột ép tấm về 122
         .background(
             HinhVeSuuTap(xCat: Self.rongCuong)
                 .fill(Self.nen)
@@ -473,48 +463,6 @@ private struct HinhVeSuuTap: Shape {
         p.closeSubpath()
         return p
     }
-}
-
-/// Khung voucher (chủ quán 31/12: "chưa có khung voucher để khách thấy động lực"): còn mấy món thì được quà + thanh chia ô.
-private struct KhungVoucherSuuTap: View {
-    let v: SuuTap.KhungVoucher
-    let bam: () -> Void
-
-    var body: some View {
-        if v.daCo {
-            Button(action: bam) { khung }.buttonStyle(.plain)
-        } else {
-            khung.accessibilityElement(children: .combine)
-        }
-    }
-
-    private var khung: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(v.tieuDe).font(.system(size: 18, weight: .bold))
-                    Text(v.moTa).font(.system(size: 14)).opacity(0.88)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Text("🎁").font(.system(size: 30)).accessibilityHidden(true)
-                if v.daCo { Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)) }
-            }
-            HStack(spacing: 5) {
-                ForEach(0..<max(v.can, 1), id: \.self) { i in
-                    Capsule().fill(i < v.dat ? Self.vang : Color.white.opacity(0.22)).frame(height: 7)
-                }
-            }
-            .accessibilityHidden(true)
-        }
-        .foregroundColor(.white)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.primaryGradient))
-        .contentShape(Rectangle())
-    }
-
-    private static let vang = Color(red: 0xFF / 255, green: 0xD2 / 255, blue: 0x5E / 255)
 }
 
 /// Một dòng nhóm: tên, thanh tiến độ, số đếm. Uống đủ cả nhóm → huy hiệu trước tên.

@@ -7,7 +7,7 @@ final class SuuTapTests: XCTestCase {
     /// Y dạng GET /dat-hang/suu-tap (SuuTapDto).
     private static let json = """
     {"daUong":2,"tong":4,"tienDo":"2 / 4 món","qua":null,
-     "voucher":{"tieuDe":"Còn 8 món nữa","moTa":"nhận voucher giảm 20%, tối đa 15k","dat":2,"can":10,"daCo":false},
+     "voucherMoc":{"nhan":"VOUCHER","muc":"20%","tieuDe":"Còn 8 món nữa","moTa":"Giảm tối đa 15k","dat":2,"can":10,"daCo":false,"cachMo":"Món mở khoá khi bạn đặt đơn 1 ly."},
      "nhom":[{"id":"n1","ten":"Bạc Xỉu","daUong":2,"tong":2,"tienDo":"2/2","du":true,"qua":null},
              {"id":"n2","ten":"Latte","daUong":0,"tong":2,"tienDo":"0/2","du":false,"qua":null}],
      "mon":[{"id":"m2","nhomId":"n1","soLy":3,"nhanSoLy":"3 ly","nut":"Đặt lại",
@@ -54,70 +54,71 @@ final class SuuTapTests: XCTestCase {
         XCTAssertNil(OSuuTap.bongChung([]))
     }
 
-    /// Máy chủ chưa gửi khung voucher (quà chưa mở) thì vẫn đọc được, chỉ ẩn khung.
-    func test_khungVoucher_coHoacKhong() throws {
-        let v = try XCTUnwrap(try duLieu().voucher)
+    /// Máy chủ không gửi tấm nào (quà chưa mở), hoặc máy chủ bản cũ còn gửi khung "voucher" thì vẫn đọc được, chỉ ẩn tấm.
+    func test_tamVoucherMoc_coHoacKhong() throws {
+        let v = try XCTUnwrap(try duLieu().voucherMoc)
+        XCTAssertEqual(v.muc, "20%")
         XCTAssertEqual(v.tieuDe, "Còn 8 món nữa")
-        XCTAssertEqual(v.dat, 2)
-        XCTAssertEqual(v.can, 10)
+        XCTAssertEqual(v.phan, 0.2, accuracy: 0.0001)
         XCTAssertFalse(v.daCo)
-        let cu = #"{"daUong":0,"tong":1,"tienDo":"0 / 1 món","qua":null,"nhom":[],"mon":[]}"#
-        XCTAssertNil(try JSONDecoder().decode(SuuTap.self, from: Data(cu.utf8)).voucher)
+        XCTAssertNil(try duLieu().voucherHet)
+        for cu in [#"{"daUong":0,"tong":1,"tienDo":"0 / 1 món","qua":null,"nhom":[],"mon":[]}"#,
+                   #"{"daUong":0,"tong":1,"tienDo":"0 / 1 món","qua":null,"voucherMoc":null,"voucherHet":null,"nhom":[],"mon":[],"voucher":{"tieuDe":"Còn 9 món nữa","moTa":"x","dat":1,"can":10,"daCo":false}}"#] {
+            let d = try JSONDecoder().decode(SuuTap.self, from: Data(cu.utf8))
+            XCTAssertNil(d.voucherMoc)
+            XCTAssertNil(d.voucherHet)
+        }
     }
 
-    private func dau(_ het: String?, voucher: String = "null") throws -> SuuTap {
-        let h: String = het.map { ",\"voucherHet\":\($0)" } ?? ""
-        let js: String = "{\"daUong\":21,\"tong\":216,\"tienDo\":\"21 / 216 món\",\"qua\":\"Món mở khoá khi bạn đặt đơn 1 ly. Mở hết 216 món tặng voucher 100k.\","
-            + "\"voucher\":\(voucher)\(h),\"nhom\":[],\"mon\":[]}"
+    private func dau(het: String? = nil, moc: String? = nil) throws -> SuuTap {
+        let h: String = het ?? "null"
+        let m: String = moc ?? "null"
+        let js: String = "{\"daUong\":21,\"tong\":216,\"tienDo\":\"21 / 216 món\",\"qua\":\"Món mở khoá khi bạn đặt đơn 1 ly.\","
+            + "\"voucherHet\":\(h),\"voucherMoc\":\(m),\"nhom\":[],\"mon\":[]}"
         return try JSONDecoder().decode(SuuTap.self, from: Data(js.utf8))
     }
 
-    private static let xanh = #"{"tieuDe":"Còn 9 món nữa","moTa":"nhận voucher giảm 20%, tối đa 15k","dat":1,"can":10,"daCo":false}"#
-
-    private static func vang(_ tieuDe: String, _ moTa: String, _ dat: Int, daCo: Bool = false) -> String {
-        "{\"nhan\":\"VOUCHER\",\"muc\":\"100k\",\"tieuDe\":\"\(tieuDe)\",\"moTa\":\"\(moTa)\",\"dat\":\(dat),\"can\":216,\"daCo\":\(daCo),"
+    private static func tam(_ muc: String, _ tieuDe: String, _ moTa: String, _ dat: Int, _ can: Int, daCo: Bool = false) -> String {
+        "{\"nhan\":\"VOUCHER\",\"muc\":\"\(muc)\",\"tieuDe\":\"\(tieuDe)\",\"moTa\":\"\(moTa)\",\"dat\":\(dat),\"can\":\(can),\"daCo\":\(daCo),"
             + "\"cachMo\":\"Món mở khoá khi bạn đặt đơn 1 ly.\"}"
     }
 
-    /// Tấm voucher vàng "100k" (01/01/2027): máy chủ cũ không gửi thì vẽ như trước; đang giữ voucher thì bỏ khung xanh nói trùng.
-    func test_tamVoucherHet() throws {
-        XCTAssertNil(try duLieu().voucherHet)
-        XCTAssertNotNil(try duLieu().khungXanh)
-        let dangChoi = try dau(Self.vang("Mở hết bộ sưu tập", "21 / 216 món", 21), voucher: Self.xanh)
-        let h = try XCTUnwrap(dangChoi.voucherHet)
-        XCTAssertEqual(h.muc, "100k")
-        XCTAssertEqual(h.phan, 21.0 / 216.0, accuracy: 0.0001)
-        XCTAssertNotNil(dangChoi.khungXanh)
-        let dangGiu = try dau(Self.vang("Bạn có voucher giảm 100k", "Hạn sử dụng còn 30 ngày", 216, daCo: true), voucher: Self.xanh)
-        XCTAssertNil(dangGiu.khungXanh)
-        XCTAssertEqual(dangGiu.voucherHet?.phan, 1)
-        XCTAssertEqual(try dau(Self.vang("a", "b", 0)).voucherHet?.phan, 0)
-        XCTAssertEqual(try dau(Self.vang("a", "b", 1)).voucherHet?.phan, 0.04)
+    /// Thanh tiến độ: mở 0 món thì trống, 1 món cũng thấy một chấm, không vượt quá đầy.
+    func test_phanThanhTienDo() throws {
+        func phan(_ dat: Int) throws -> Double? { try dau(het: Self.tam("100k", "a", "b", dat, 216)).voucherHet?.phan }
+        XCTAssertEqual(try phan(0), 0)
+        XCTAssertEqual(try phan(1), 0.04)
+        XCTAssertEqual(try XCTUnwrap(try phan(21)), 21.0 / 216.0, accuracy: 0.0001)
+        XCTAssertEqual(try phan(216), 1)
+        XCTAssertEqual(try phan(300), 1)
     }
 
-    /// Chụp đầu màn ở mọi trạng thái (xem trong kết quả test), bề ngang iPhone nhỏ nhất và lớn.
+    /// Chụp đầu màn ở mọi trạng thái (xem trong kết quả test): màn hẹp, màn rộng, và chữ hệ thống cỡ to.
     @MainActor
     func test_veDauMan_moiTrangThai() throws {
+        let het: String = Self.tam("100k", "Mở hết bộ sưu tập", "21 / 216 món", 21, 216)
         let ds: [SuuTap] = [
-            try dau(Self.vang("Mở hết bộ sưu tập", "21 / 216 món", 21), voucher: Self.xanh),
-            try dau(Self.vang("Mở hết bộ sưu tập", "Vòng 2: 0 / 216 món", 0), voucher: Self.xanh),
-            try dau(Self.vang("Bạn có voucher giảm 100k", "Hạn sử dụng còn 30 ngày", 216, daCo: true), voucher: Self.xanh),
-            try dau(nil, voucher: Self.xanh),
-            try dau(nil),
+            try dau(het: het, moc: Self.tam("20%", "Còn 9 món nữa", "Giảm tối đa 15k", 1, 10)),
+            try dau(het: het, moc: Self.tam("20%", "Bạn có voucher giảm 20%", "Hạn sử dụng còn 13 ngày", 10, 10, daCo: true)),
+            try dau(het: Self.tam("100k", "Bạn có voucher giảm 100k", "Hạn sử dụng còn 30 ngày", 216, 216, daCo: true)),
+            try dau(moc: Self.tam("15k", "Còn 9 món nữa", "1 / 10 món", 1, 10)),
+            try dau(),
         ]
-        for rong: CGFloat in [320, 414] {
+        let kieu: [(String, CGFloat, DynamicTypeSize)] = [("320", 320, .large), ("414", 414, .large), ("320-chu-to", 320, .accessibility3)]
+        for (ten, rong, co) in kieu {
             let v = VStack(spacing: 28) {
                 ForEach(0..<ds.count, id: \.self) { i in DauSuuTap(d: ds[i], moVoucher: {}) }
             }
             .padding(.vertical, 20)
             .frame(width: rong)
             .background(Color(red: 0.965, green: 0.96, blue: 1))
+            .dynamicTypeSize(co)
             let r = ImageRenderer(content: v)
             r.scale = 2
             let anh = try XCTUnwrap(r.uiImage)
             XCTAssertGreaterThan(anh.size.height, 600)
             let kem = XCTAttachment(image: anh)
-            kem.name = "suu-tap-\(Int(rong))"
+            kem.name = "suu-tap-\(ten)"
             kem.lifetime = .keepAlways
             add(kem)
         }
