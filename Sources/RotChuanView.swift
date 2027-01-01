@@ -1998,7 +1998,7 @@ struct RotChuanView: View {
                         .monospacedDigit()
                 }
             }
-            // 02/01/2027 (chủ quán "khu vực này ko ổn" → chọn kiểu B "bục 3 cột"): bỏ hàng vé riêng — mỗi mức giảm chỉ hiện MỘT lần,
+            // 01/01/2027 (chủ quán "khu vực này ko ổn" → chọn kiểu B "bục 3 cột"): bỏ hàng vé riêng — mỗi mức giảm chỉ hiện MỘT lần,
             // dưới chân cột của hạng nhận nó; cột chưa ai giữ vẫn hiện vé + "?" nên tuần mới chưa ai chơi vẫn hiểu. Khớp Android.
             bucGiai(t)
             if t.bang.isEmpty {
@@ -2142,7 +2142,10 @@ struct RotChuanView: View {
     private func cotBuc(i: Int, d: RCDongBangKhung?, giai: String) -> some View {
         let hc: (nhat: Color, dam: Color) = Self.huyChuong[i]
         let giua: Bool = i == 0
-        let co: CGFloat = giua ? 60 : 50
+        // Máy hẹp (iPhone SE 320pt): cột ≈ (bề ngang màn − lề thẻ/khoảng cách 80) / 3 − lề trong 16 → ảnh không to hơn cột, không tràn
+        // sang cột bên (frame cố định của ảnh không tự co). 01/01/2027.
+        let cot: CGFloat = (UIScreen.main.bounds.width - 80) / 3 - 16
+        let co: CGFloat = min(giua ? 60 : 50, max(36, cot))
         let hinh = RoundedRectangle(cornerRadius: 16, style: .continuous)
         let laBan: Bool = d?.laBan ?? false
         return VStack(spacing: 4) {
