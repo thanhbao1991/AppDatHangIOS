@@ -1978,6 +1978,8 @@ struct RotChuanView: View {
             HStack {
                 Text(chu("Bảng tuần"))
                     .font(.headline)
+                    .lineLimit(1)
+                    .layoutPriority(1)
                 Button {
                     xemTheLe = true
                 } label: {
@@ -1990,15 +1992,15 @@ struct RotChuanView: View {
                 TimelineView(.periodic(from: Date(), by: 30)) { ctx in
                     Text(chuConLai(t.conGiay - ctx.date.timeIntervalSince(taiLuc)))
                         .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundColor(Theme.textMuted)
                         .monospacedDigit()
                 }
             }
-            HStack(spacing: 8) {
-                ForEach(0..<t.giaiChu.count, id: \.self) { k in
-                    chipGiai(rcHuy(k + 1), t.giaiChu[k])
-                }
-            }
+            // 01/01/2027 (chủ quán "khu vực này ko ổn" → chọn kiểu B "bục 3 cột"): bỏ hàng vé riêng — mỗi mức giảm chỉ hiện MỘT lần,
+            // dưới chân cột của hạng nhận nó; cột chưa ai giữ vẫn hiện vé + "?" nên tuần mới chưa ai chơi vẫn hiểu. Khớp Android.
+            bucGiai(t)
             if t.bang.isEmpty {
                 Text(chu("Chưa ai chơi tuần này"))
                     .font(.subheadline)
@@ -2006,7 +2008,7 @@ struct RotChuanView: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(spacing: 6) {
-                    ForEach(t.bang) { d in dong(d) }
+                    ForEach(Array(t.bang.dropFirst(min(t.giaiChu.count, 3)))) { d in dong(d) }
                     if cuaBanNgoaiTop, let h = t.hangTuan {
                         Text("···")
                             .font(.caption)
@@ -2119,19 +2121,94 @@ struct RotChuanView: View {
         t.theLe.map { "• " + $0 }.joined(separator: "\n")
     }
 
-    private func chipGiai(_ huy: String, _ giaTri: String) -> some View {
-        // Cùng khung cuống vé nét đứt với ô voucher ở Giỏ hàng (chủ quán 27/12).
-        HStack(spacing: 4) {
-            Text(huy)
-            Text(giaTri)
-                .font(.system(size: 15, weight: .heavy))
+    /// Bục 3 cột (2 · 1 · 3), cột giữa cao hơn: ảnh + tên + điểm trên, vé giảm (khung cuống vé như Giỏ hàng, chủ quán 27/12) dưới chân.
+    /// Máy chủ gửi ít hơn 3 giải thì chừa chỗ trống cho cột không có giải.
+    private func bucGiai(_ t: RCTrangThaiDto) -> some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach([1, 0, 2], id: \.self) { (i: Int) in
+                if i < t.giaiChu.count {
+                    cotBuc(i: i, d: i < t.bang.count ? khung(t.bang[i]) : nil, giai: t.giaiChu[i])
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                }
+            }
+        }
+    }
+
+    private func khung(_ d: RCDongBangDto) -> RCDongBangKhung {
+        RCDongBangKhung(viTri: d.viTri, ten: d.ten, diem: d.diem, laBan: d.laBan, giaiChu: d.giaiChu, avatarUrl: d.avatarUrl)
+    }
+
+    private func cotBuc(i: Int, d: RCDongBangKhung?, giai: String) -> some View {
+        let hc: (nhat: Color, dam: Color) = Self.huyChuong[i]
+        let giua: Bool = i == 0
+        // Máy hẹp (iPhone SE 320pt): cột ≈ (bề ngang màn − lề thẻ/khoảng cách 80) / 3 − lề trong 16 → ảnh không to hơn cột, không tràn
+        // sang cột bên (frame cố định của ảnh không tự co). 01/01/2027.
+        let cot: CGFloat = (UIScreen.main.bounds.width - 80) / 3 - 16
+        let co: CGFloat = min(giua ? 60 : 50, max(36, cot))
+        let hinh = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let laBan: Bool = d?.laBan ?? false
+        return VStack(spacing: 4) {
+            ZStack(alignment: .bottom) {
+                Group {
+                    if let d {
+                        avatar(d, duongKinh: co, vien: hc.dam)
+                    } else {
+                        anhTrong(co, mau: hc.dam)
+                    }
+                }
+                .padding(.bottom, 10)
+                huyHieu(i + 1, hc)
+            }
+            Text(d?.ten ?? "···")
+                .font(.system(size: 14, weight: laBan ? .heavy : .semibold))
+                .foregroundColor(d == nil ? Theme.textFaint : .black)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Group {
+                if let d { Text("\(d.diem)") } else { Text(" ") }
+            }
+            .font(.system(size: giua ? 19 : 16, weight: .heavy, design: .rounded))
+            .monospacedDigit()
+            .foregroundColor(Theme.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            Text(giai)
+                .font(.system(size: giua ? 18 : 16, weight: .heavy))
                 .foregroundColor(VeVoucherMau.chu)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .khungVeVoucher()
         }
-        .padding(.leading, 10).padding(.trailing, 14)
-        .frame(minHeight: 40)
-        .khungVeVoucher()
+        .padding(.horizontal, 8)
+        .padding(.top, giua ? 16 : 10)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity)
+        .background(hinh.fill(LinearGradient(colors: [hc.nhat.opacity(0.55), hc.nhat.opacity(0.12)],
+                                             startPoint: .top, endPoint: .bottom)))
+        .overlay {
+            if laBan { hinh.stroke(Theme.primary.opacity(0.45), lineWidth: 1.5) }
+        }
+    }
+
+    /// Cột chưa ai giữ: vòng tròn nét đứt màu huy chương + "?".
+    private func anhTrong(_ co: CGFloat, mau: Color) -> some View {
+        Circle().fill(Color.white.opacity(0.7))
+            .overlay(Circle().inset(by: 1).stroke(mau, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+            .overlay(Text("?").font(.system(size: co * 0.4, weight: .heavy, design: .rounded)).foregroundColor(mau))
+            .frame(width: co, height: co)
+    }
+
+    private func huyHieu(_ so: Int, _ hc: (nhat: Color, dam: Color)) -> some View {
+        Text("\(so)")
+            .font(.system(size: 13, weight: .heavy, design: .rounded))
+            .foregroundColor(.white)
+            .frame(width: 24, height: 24)
+            .background(Circle().fill(LinearGradient(colors: [hc.nhat, hc.dam], startPoint: .top, endPoint: .bottom)))
+            .overlay(Circle().stroke(.white, lineWidth: 1.5))
+            .shadow(color: hc.dam.opacity(0.35), radius: 2, y: 1)
     }
 }
 
