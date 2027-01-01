@@ -372,6 +372,7 @@ private struct DongXamSuuTap: View {
     var body: some View {
         if let chu, !chu.isEmpty {
             Text(chu).font(.system(size: 13)).foregroundColor(Theme.textMuted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -408,10 +409,11 @@ private struct TamVoucherHet: View {
             .padding(.horizontal, 10)
             .frame(width: Self.rongCuong)
             VStack(alignment: .leading, spacing: 8) {
-                Text(v.tieuDe).font(.system(size: 17, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
+                Text(v.tieuDe).font(.system(size: 17, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 thanh
-                Text(v.moTa).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(v.moTa).font(.system(size: 14, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 16)
             .padding(.trailing, v.daCo ? 6 : 16)
@@ -420,18 +422,20 @@ private struct TamVoucherHet: View {
             }
         }
         .foregroundColor(Self.chuDam)
-        .frame(height: 122)
+        .frame(minHeight: 122) // máy hẹp chữ xuống dòng thì tấm cao thêm, không cắt chữ
         .background(
             HinhVeSuuTap(xCat: Self.rongCuong)
                 .fill(Self.nen)
                 .shadow(color: Color(red: 0xD6 / 255, green: 0x8A / 255, blue: 0).opacity(0.33), radius: 7, y: 4)
         )
         .overlay(alignment: .topLeading) {
-            Path { p in
-                p.move(to: CGPoint(x: Self.rongCuong, y: 13))
-                p.addLine(to: CGPoint(x: Self.rongCuong, y: 109))
+            GeometryReader { g in
+                Path { p in
+                    p.move(to: CGPoint(x: Self.rongCuong, y: 13))
+                    p.addLine(to: CGPoint(x: Self.rongCuong, y: g.size.height - 13))
+                }
+                .stroke(Self.chuDam.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
             }
-            .stroke(Self.chuDam.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
             .accessibilityHidden(true)
         }
         .contentShape(Rectangle())
