@@ -94,6 +94,8 @@ struct RCDongBangDto: Decodable, Identifiable {
     let laBan: Bool
     /// Chữ giải máy chủ gửi sẵn, vd "-30%" (nil = không có giải).
     let giaiChu: String?
+    /// 01/01/2027: hình tròn cạnh tên, máy chủ chọn (ảnh mình đặt / ảnh người khác đã duyệt / con vật). nil = máy chủ cũ → chữ cái.
+    let avatarUrl: String?
     var id: Int { viTri }
 }
 
@@ -2003,14 +2005,15 @@ struct RotChuanView: View {
                     .foregroundColor(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                VStack(spacing: 0) {
+                VStack(spacing: 6) {
                     ForEach(t.bang) { d in dong(d) }
                     if cuaBanNgoaiTop, let h = t.hangTuan {
                         Text("···")
                             .font(.caption)
                             .foregroundColor(Theme.textFaint)
                             .padding(.vertical, 2)
-                        dong(RCDongBangKhung(viTri: h, ten: chu("Bạn"), diem: t.diemTuan, laBan: true, giaiChu: nil))
+                        dong(RCDongBangKhung(viTri: h, ten: chu("Bạn"), diem: t.diemTuan, laBan: true, giaiChu: nil,
+                                             avatarUrl: Prefs.avatarUrl))
                     }
                 }
             }
@@ -2018,38 +2021,97 @@ struct RotChuanView: View {
     }
 
     private func dong(_ d: RCDongBangDto) -> some View {
-        dong(RCDongBangKhung(viTri: d.viTri, ten: d.ten, diem: d.diem, laBan: d.laBan, giaiChu: d.giaiChu))
+        dong(RCDongBangKhung(viTri: d.viTri, ten: d.ten, diem: d.diem, laBan: d.laBan, giaiChu: d.giaiChu, avatarUrl: d.avatarUrl))
     }
 
+    /// Màu huy chương hạng 1–3 (nhạt, đậm) — cùng bộ màu bục Bảng xếp hạng tháng.
+    private static let huyChuong: [(nhat: Color, dam: Color)] = [
+        (Color(red: 1.00, green: 0.86, blue: 0.40), Color(red: 0.90, green: 0.62, blue: 0.10)),
+        (Color(red: 0.90, green: 0.92, blue: 0.95), Color(red: 0.62, green: 0.66, blue: 0.73)),
+        (Color(red: 0.96, green: 0.72, blue: 0.55), Color(red: 0.76, green: 0.45, blue: 0.27)),
+    ]
+
+    /// Làm lại 01/01/2027 (chủ quán: "nhìn hơi chán"): top 3 là thẻ nền vàng/bạc/đồng, số hạng trong huy hiệu tròn, ảnh to có
+    /// viền màu huy chương, giải nằm dưới tên; từ hạng 4 là dòng gọn (số xám + ảnh nhỏ). Ảnh đặt trong khung rộng bằng nhau nên
+    /// tên mọi dòng thẳng hàng. Dòng của mình: viền màu chủ đạo.
     private func dong(_ d: RCDongBangKhung) -> some View {
-        HStack(spacing: 10) {
-            Text(rcHuy(d.viTri))
-                .font(d.viTri <= 3 ? .system(size: 20) : .system(size: 14, weight: .bold, design: .rounded))
-                .foregroundColor(Theme.textMuted)
-                .frame(width: 30)
-            Text(d.ten)
-                .font(.subheadline.weight(d.laBan ? .heavy : .semibold))
-                .foregroundColor(.black)
-                .lineLimit(1)
-            Spacer()
-            if let g = d.giaiChu, !g.isEmpty {
-                Text(g)
-                    .font(.caption.weight(.bold))
-                    .foregroundColor(Theme.xuTangChu)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Theme.xuTangNen))
+        let hc = (1...3).contains(d.viTri) ? Self.huyChuong[d.viTri - 1] : nil
+        let hinh = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return HStack(spacing: 10) {
+            Group {
+                if let hc {
+                    Text("\(d.viTri)")
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(LinearGradient(colors: [hc.nhat, hc.dam], startPoint: .top, endPoint: .bottom)))
+                        .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                        .shadow(color: hc.dam.opacity(0.35), radius: 2, y: 1)
+                } else {
+                    Text("\(d.viTri)")
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(Theme.textFaint)
+                }
             }
+            .frame(width: 26)
+            avatar(d, duongKinh: hc == nil ? 34 : 42, vien: hc?.dam)
+                .frame(width: 42)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(d.ten)
+                    .font(.system(size: hc == nil ? 15 : 16, weight: d.laBan ? .heavy : .semibold))
+                    .foregroundColor(.black)
+                    .lineLimit(1)
+                if let g = d.giaiChu, !g.isEmpty {
+                    Text(g)
+                        .font(.system(size: 12, weight: .heavy))
+                        .foregroundColor(Theme.xuTangChu)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(hc == nil ? Theme.xuTangNen : Color.white.opacity(0.85)))
+                }
+            }
+            Spacer(minLength: 8)
             Text("\(d.diem)")
-                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                .font(.system(size: hc == nil ? 16 : 19, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .foregroundColor(Theme.primary)
-                .frame(minWidth: 44, alignment: .trailing)
         }
-        .padding(.vertical, 7)
-        .padding(.horizontal, 8)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(d.laBan ? Theme.xuTangNen.opacity(0.6) : Color.clear))
+        .padding(.vertical, hc == nil ? 6 : 9)
+        .padding(.horizontal, 10)
+        .background {
+            if let hc {
+                hinh.fill(LinearGradient(colors: [hc.nhat.opacity(0.45), hc.nhat.opacity(0.14)],
+                                         startPoint: .leading, endPoint: .trailing))
+            } else if d.laBan {
+                hinh.fill(Theme.xuTangNen.opacity(0.7))
+            }
+        }
+        .overlay {
+            if d.laBan { hinh.stroke(Theme.primary.opacity(0.45), lineWidth: 1.5) }
+        }
+    }
+
+    /// Avatar tròn cạnh tên (01/01/2027, chủ quán "thêm avatar khách vào màn này") — máy chủ chọn ảnh (cùng luật Bảng xếp hạng
+    /// tháng); đang tải/không có ảnh thì ô màu pastel + chữ cái (dòng của mình: hình người). vien = màu huy chương top 3.
+    private func avatar(_ d: RCDongBangKhung, duongKinh: CGFloat, vien: Color?) -> some View {
+        // Ảnh khách tự tải là 3:4 → cạnh dài lớn hơn đường kính, giữ đủ nét sau khi cắt tròn.
+        CachedAsyncImage(url: d.avatarUrl.flatMap(URL.init(string:)), kichThuoc: duongKinh * 1.4) {
+            $0.resizable().aspectRatio(contentMode: .fill)
+                .frame(width: duongKinh, height: duongKinh).clipShape(Circle())
+        } placeholder: {
+            Circle().fill(BangXepHangView.mauPastel(d.ten))
+                .overlay(Group {
+                    if d.laBan {
+                        Image(systemName: "person.fill").font(.system(size: duongKinh * 0.42, weight: .bold))
+                    } else {
+                        Text(BangXepHangView.kyTuDaiDien(d.ten)).font(.system(size: duongKinh * 0.42, weight: .heavy, design: .rounded))
+                    }
+                }.foregroundColor(Theme.primary.opacity(0.85)))
+        }
+        .frame(width: duongKinh, height: duongKinh)
+        .overlay(Circle().stroke(vien ?? .white, lineWidth: vien == nil ? 1.5 : 2.5))
+        .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
     }
 
     /// Thể lệ (nút ⓘ cạnh "Bảng tuần") — máy chủ gửi từng câu (có câu Apple không tài trợ — App Store 5.3.2).
@@ -2080,4 +2142,5 @@ struct RCDongBangKhung {
     let diem: Int
     let laBan: Bool
     let giaiChu: String?
+    let avatarUrl: String?
 }
