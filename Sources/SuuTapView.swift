@@ -33,6 +33,25 @@ struct SuuTap: Decodable {
         /// Đang có voucher chưa dùng → chạm vào khung là sang ngăn Voucher.
         let daCo: Bool
     }
+    /// Tấm voucher vàng đầu màn: quà mở hết món (chủ quán 01/01/2027: "voucher 100k thể hiện chưa hấp dẫn" → chọn kiểu A).
+    /// Mọi chữ do máy chủ gửi.
+    struct VoucherHet: Decodable {
+        let nhan: String
+        let muc: String
+        let tieuDe: String
+        let moTa: String
+        let dat: Int
+        let can: Int
+        /// Đang giữ voucher này → chạm là sang ngăn Voucher.
+        let daCo: Bool
+        let cachMo: String
+
+        /// Phần thanh tiến độ được tô: đã mở dù 1 món cũng thấy một chấm.
+        var phan: Double {
+            guard dat > 0, can > 0 else { return 0 }
+            return min(max(Double(dat) / Double(can), 0.04), 1)
+        }
+    }
     struct LanCuoi: Decodable {
         let bienTheId: String
         let tenBienThe: String
@@ -47,6 +66,10 @@ struct SuuTap: Decodable {
     let qua: String?
     /// nil = quà chưa mở cho khách này (hoặc máy chủ bản cũ) → không hiện khung.
     let voucher: KhungVoucher?
+    /// nil = quà chưa mở, thực đơn đang gọn, hoặc máy chủ bản cũ → vẽ số món + dòng chữ như trước.
+    let voucherHet: VoucherHet?
+    /// Khung xanh. Đang giữ voucher mở hết món thì tấm vàng đã nói rồi (máy chủ vẫn gửi khung này cho app cũ).
+    var khungXanh: KhungVoucher? { voucherHet?.daCo == true ? nil : voucher }
     let nhom: [Nhom]
     let mon: [Mon]
 }
@@ -160,12 +183,7 @@ struct SuuTapView: View {
         let da: [OSuuTap] = tatCa.filter { $0.mon.daUong }
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                dauTrang
-                if let v = d?.voucher {
-                    KhungVoucherSuuTap(v: v, bam: moVoucher)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 12)
-                }
+                DauSuuTap(d: d, moVoucher: moVoucher)
                 if !da.isEmpty {
                     HStack {
                         tieuDe(chu("Đã uống"))
@@ -191,25 +209,6 @@ struct SuuTapView: View {
             .padding(.bottom, 20)
         }
         .refreshable { await tai() }
-    }
-
-    /// Số món đã uống / tổng + dòng máy chủ gửi (cách mở khoá, voucher).
-    private var dauTrang: some View {
-        VStack(spacing: 4) {
-            Text(d?.tienDo ?? "")
-                .font(.system(size: 28, weight: .heavy, design: .rounded))
-                .foregroundColor(Theme.primary)
-            dongQua(d?.qua)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
-    }
-
-    @ViewBuilder
-    private func dongQua(_ qua: String?) -> some View {
-        if let qua, !qua.isEmpty {
-            Text(qua).font(.system(size: 13)).foregroundColor(Theme.textMuted).multilineTextAlignment(.center)
-        }
     }
 
     private func tieuDe(_ s: String) -> some View {
@@ -261,7 +260,7 @@ struct SuuTapView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            dongQua(qua)
+            DongXamSuuTap(chu: qua)
             ScrollView {
                 luoi(ds, bong: bong, rongMin: 100)
                     .padding(.top, 4)
@@ -335,6 +334,140 @@ struct SuuTapView: View {
             loi = st.message
         }
         dangTai = false
+    }
+}
+
+/// Đầu màn: tấm voucher vàng + khung xanh + dòng cách mở khoá. Không có tấm vàng thì như cũ: số món, dòng chữ, khung xanh.
+struct DauSuuTap: View {
+    let d: SuuTap?
+    let moVoucher: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let h = d?.voucherHet {
+                TamVoucherHet(v: h, bam: moVoucher)
+            } else {
+                VStack(spacing: 4) {
+                    Text(d?.tienDo ?? "")
+                        .font(.system(size: 28, weight: .heavy, design: .rounded))
+                        .foregroundColor(Theme.primary)
+                    DongXamSuuTap(chu: d?.qua)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            if let v = d?.khungXanh {
+                KhungVoucherSuuTap(v: v, bam: moVoucher)
+            }
+            if let h = d?.voucherHet {
+                DongXamSuuTap(chu: h.cachMo).frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+}
+
+private struct DongXamSuuTap: View {
+    let chu: String?
+
+    var body: some View {
+        if let chu, !chu.isEmpty {
+            Text(chu).font(.system(size: 13)).foregroundColor(Theme.textMuted).multilineTextAlignment(.center)
+        }
+    }
+}
+
+/// Tấm vé vàng: cuống bên trái ghi mức giảm thật to, bên phải là tiến độ. Màu cố định, không theo hạng / dịp lễ.
+private struct TamVoucherHet: View {
+    let v: SuuTap.VoucherHet
+    let bam: () -> Void
+
+    private static let rongCuong: CGFloat = 146
+    private static let chuDam = Color(red: 0x4A / 255, green: 0x25 / 255, blue: 0)
+    private static let xanhDam = Color(red: 0x16 / 255, green: 0x24 / 255, blue: 0x5C / 255)
+    private static let nen = LinearGradient(
+        colors: [Color(red: 1, green: 0xE3 / 255, blue: 0x8A / 255), Color(red: 1, green: 0xC2 / 255, blue: 0x33 / 255),
+                 Color(red: 0xF5 / 255, green: 0xA3 / 255, blue: 0x14 / 255)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    var body: some View {
+        if v.daCo {
+            Button(action: bam) { tam }.buttonStyle(.plain)
+        } else {
+            tam.accessibilityElement(children: .combine)
+        }
+    }
+
+    private var tam: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                Text(v.nhan).font(.system(size: 12, weight: .bold)).tracking(1.5)
+                Text(v.muc).font(.system(size: 50, weight: .black)).tracking(-1.5)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 10)
+            .frame(width: Self.rongCuong)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(v.tieuDe).font(.system(size: 17, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
+                thanh
+                Text(v.moTa).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 16)
+            .padding(.trailing, v.daCo ? 6 : 16)
+            if v.daCo {
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).padding(.trailing, 12)
+            }
+        }
+        .foregroundColor(Self.chuDam)
+        .frame(height: 122)
+        .background(
+            HinhVeSuuTap(xCat: Self.rongCuong)
+                .fill(Self.nen)
+                .shadow(color: Color(red: 0xD6 / 255, green: 0x8A / 255, blue: 0).opacity(0.33), radius: 7, y: 4)
+        )
+        .overlay(alignment: .topLeading) {
+            Path { p in
+                p.move(to: CGPoint(x: Self.rongCuong, y: 13))
+                p.addLine(to: CGPoint(x: Self.rongCuong, y: 109))
+            }
+            .stroke(Self.chuDam.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+            .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var thanh: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Self.chuDam.opacity(0.18))
+                Capsule().fill(Self.xanhDam).frame(width: g.size.width * v.phan)
+            }
+        }
+        .frame(height: 9)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Khung bo góc bị khoét 2 nửa vòng tròn ở mép trên và dưới chỗ xé cuống.
+private struct HinhVeSuuTap: Shape {
+    let xCat: CGFloat
+
+    func path(in r: CGRect) -> Path {
+        let bo: CGFloat = 18, khoet: CGFloat = 9
+        let x = r.minX + xCat
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + bo, y: r.minY))
+        p.addLine(to: CGPoint(x: x - khoet, y: r.minY))
+        p.addArc(center: CGPoint(x: x, y: r.minY), radius: khoet, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: true)
+        p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.minY), tangent2End: CGPoint(x: r.maxX, y: r.maxY), radius: bo)
+        p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.maxY), tangent2End: CGPoint(x: r.minX, y: r.maxY), radius: bo)
+        p.addLine(to: CGPoint(x: x + khoet, y: r.maxY))
+        p.addArc(center: CGPoint(x: x, y: r.maxY), radius: khoet, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: true)
+        p.addArc(tangent1End: CGPoint(x: r.minX, y: r.maxY), tangent2End: CGPoint(x: r.minX, y: r.minY), radius: bo)
+        p.addArc(tangent1End: CGPoint(x: r.minX, y: r.minY), tangent2End: CGPoint(x: r.maxX, y: r.minY), radius: bo)
+        p.closeSubpath()
+        return p
     }
 }
 
