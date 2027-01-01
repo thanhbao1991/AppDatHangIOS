@@ -2188,9 +2188,7 @@ struct RotChuanView: View {
         .frame(maxWidth: .infinity)
         .background(hinh.fill(LinearGradient(colors: [hc.nhat.opacity(0.55), hc.nhat.opacity(0.12)],
                                              startPoint: .top, endPoint: .bottom)))
-        .overlay {
-            if laBan { hinh.stroke(Theme.primary.opacity(0.45), lineWidth: 1.5) }
-        }
+        // Cột của "Bạn" không viền khung (chủ quán 01/01/2027 "hạng 1 bỏ khung đi"): chữ "Bạn" đậm là đủ. Khớp Android.
     }
 
     /// Cột chưa ai giữ: vòng tròn nét đứt màu huy chương + "?".
