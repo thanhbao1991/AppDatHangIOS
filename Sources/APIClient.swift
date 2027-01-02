@@ -225,11 +225,21 @@ actor APIClient {
     }
     #endif
 
-    struct OtpResponse: Decodable { let moPhong: Bool?; let otp: String?; let boQuaMa: Bool? }
+    // thongBaoGuiLai (02/01/2027): mã đang chờ quán gọi đọc, "Gửi lại mã" không gửi tin nào → hiện câu này. nil = như cũ.
+    struct OtpResponse: Decodable { let moPhong: Bool?; let otp: String?; let boQuaMa: Bool?; let thongBaoGuiLai: String? }
     // hoTroBoQuaMa (26/12/2026): Zalo hỏng cho mọi khách + SĐT mới → backend trả boQuaMa = true, app sang thẳng bước đặt mật khẩu.
     struct GuiOtpBody: Encodable { let soDienThoai: String; let hoTroBoQuaMa: Bool }
     func guiOtp(_ soDienThoai: String) async -> ApiEnvelope<OtpResponse> {
         await decode("/khachhang-auth/gui-otp", method: "POST", body: jsonBody(GuiOtpBody(soDienThoai: soDienThoai, hoTroBoQuaMa: true)), authorized: false)
+    }
+
+    struct SdtChoMaBody: Encodable { let soDienThoai: String }
+    /// Quán gọi đọc mã mà số không đúng → bấm "SĐT không đúng" ở AppQuanLy (02/01/2027). Trả câu báo của server, nil = chưa / lỗi mạng
+    /// (máy chủ cũ chưa có API này cũng rơi vào nil).
+    func sdtKhongDung(_ soDienThoai: String) async -> String? {
+        let r: ApiEnvelope<String> = await decode("/khachhang-auth/sdt-khong-dung", method: "POST", body: jsonBody(SdtChoMaBody(soDienThoai: soDienThoai)), authorized: false)
+        guard r.isSuccess, let cau = r.data, !cau.isEmpty else { return nil }
+        return cau
     }
 
     struct KiemTraOtpBody: Encodable { let soDienThoai: String; let otp: String }
