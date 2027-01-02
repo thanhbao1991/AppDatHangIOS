@@ -225,7 +225,8 @@ actor APIClient {
     }
     #endif
 
-    struct OtpResponse: Decodable { let moPhong: Bool?; let otp: String?; let boQuaMa: Bool? }
+    // thongBaoGuiLai (02/01/2027): mã đang chờ quán gọi đọc, "Gửi lại mã" không gửi tin nào → hiện câu này. nil = như cũ.
+    struct OtpResponse: Decodable { let moPhong: Bool?; let otp: String?; let boQuaMa: Bool?; let thongBaoGuiLai: String? }
     // hoTroBoQuaMa (26/12/2026): Zalo hỏng cho mọi khách + SĐT mới → backend trả boQuaMa = true, app sang thẳng bước đặt mật khẩu.
     struct GuiOtpBody: Encodable { let soDienThoai: String; let hoTroBoQuaMa: Bool }
     func guiOtp(_ soDienThoai: String) async -> ApiEnvelope<OtpResponse> {

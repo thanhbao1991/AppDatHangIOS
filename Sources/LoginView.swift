@@ -83,6 +83,8 @@ struct LoginView: View {
     @State private var showChinhSach = false
     /// SĐT đã xin mã và đang chờ (02/01/2027) — kể cả khi Zalo không gửi được nên vẫn đứng ở bước nhập SĐT chờ quán gọi.
     @State private var sdtChoMa = ""
+    /// Máy chủ gửi khi lần "Gửi lại mã" này không có tin Zalo nào (đang chờ quán gọi đọc mã).
+    @State private var thongBaoGuiLai: String?
     /// Câu server báo khi quán gọi mà số không đúng ("Bạn vui lòng kiểm tra lại SĐT …").
     @State private var baoSdtSai: String?
     @FocusState private var focusedField: String?
@@ -505,6 +507,7 @@ struct LoginView: View {
 
     private func sendOtp() async -> Bool {
         let result = await APIClient.shared.guiOtp(phone)
+        thongBaoGuiLai = result.data?.thongBaoGuiLai
         sdtChoMa = phone
         if !result.isSuccess {
             error = result.message ?? chu("Không gửi được mã xác thực.")
@@ -622,7 +625,7 @@ struct LoginView: View {
         loading = true; error = ""
         defer { loading = false }
         if await sendOtp() {
-            error = chu("Đã gửi lại mã xác thực.")
+            if let cau = thongBaoGuiLai, !cau.isEmpty { error = cau } else { error = chu("Đã gửi lại mã xác thực.") }
             if !boQuaMa { otpCode = "" } // mã cũ còn nằm trong ô thì khách phải tự xoá mới gõ được mã mới
             resendConLai = otpResendCooldown
             OtpDangCho.luu(phone: phone, laDangKy: laDangKy)
