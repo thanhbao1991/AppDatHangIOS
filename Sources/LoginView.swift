@@ -6,6 +6,8 @@ private enum LoginStep { case phone, password, otpCode, otpPassword }
 
 // Khớp OtpResendCooldownSeconds phía backend.
 private let otpResendCooldown = 60
+// Nhịp hỏi server "quán có báo SĐT không đúng chưa" khi khách đang chờ mã (server cho 60 lượt/phút/IP).
+private let nhipHoiSdtGiay: UInt64 = 8
 
 /// Bước nhập mã đang dở (04/12/2026). iOS hay TẮT app khi khách sang Zalo xem mã; trước đây mở lại là về bước nhập SĐT,
 /// nhập lại thì gặp "đợi 60 giây" và không có chỗ nhập mã đang có — tối 03/12 có khách nhận đủ 3 tin mà bỏ cuộc. Giờ nhớ
@@ -79,10 +81,23 @@ struct LoginView: View {
     @State private var error = ""
     @State private var resendConLai = 0
     @State private var showChinhSach = false
+    /// SĐT đã xin mã và đang chờ (02/01/2027) — kể cả khi Zalo không gửi được nên vẫn đứng ở bước nhập SĐT chờ quán gọi.
+    @State private var sdtChoMa = ""
+    /// Câu server báo khi quán gọi mà số không đúng ("Bạn vui lòng kiểm tra lại SĐT …").
+    @State private var baoSdtSai: String?
     @FocusState private var focusedField: String?
 
     private let phoneRegex = try! NSRegularExpression(pattern: "^0\\d{9}$")
     private var isPhoneValid: Bool { phoneRegex.firstMatch(in: phone, range: NSRange(phone.startIndex..., in: phone)) != nil }
+
+    /// Số đang cần hỏi server: ở ô nhập mã, hoặc ở bước nhập SĐT sau khi đã xin mã mà chưa sửa số. Rỗng = không hỏi.
+    private var sdtDangHoi: String {
+        switch step {
+        case .otpCode: return boQuaMa ? "" : phone
+        case .phone, .password: return sdtChoMa == phone ? sdtChoMa : ""
+        case .otpPassword: return ""
+        }
+    }
 
     private let resendTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -162,6 +177,11 @@ struct LoginView: View {
         // Đăng nhập xong hoặc bấm đóng → không còn bước dở. App bị tắt thì không chạy tới đây → lần mở sau còn khôi phục.
         .onDisappear { OtpDangCho.xoa() }
         .onChange(of: step) { s in BaoLoi.manHinh = "dang-nhap:\(s)" }
+        .task(id: sdtDangHoi) { await theoDoiSdtSai(sdtDangHoi) }
+        .alert(baoSdtSai ?? "", isPresented: Binding(get: { baoSdtSai != nil }, set: { if !$0 { baoSdtSai = nil } })) {
+            Button(chu("Đổi SĐT khác")) { backToPhone(); focusedField = "phone" }
+            Button(chu("Đóng"), role: .cancel) {}
+        }
         .alert(moiBanLoi ? chu("Người giới thiệu") : chu("Đã xác nhận người giới thiệu"), isPresented: Binding(get: { ketQuaMoiBan != nil }, set: { if !$0 { ketQuaMoiBan = nil } })) {
             // 03/12: nhập sai SĐT người giới thiệu → "Nhập lại" ngay (server nhận trong 15 phút đầu), không mất lượt mời.
             if moiBanLoi {
@@ -449,6 +469,24 @@ struct LoginView: View {
         step = .phone
         resetFields()
         OtpDangCho.xoa()
+        sdtChoMa = ""
+    }
+
+    /// Hỏi server đều đặn tới khi quán báo số này không đúng → hiện câu báo ngay, khách không phải bấm gì. Đổi số / qua bước khác /
+    /// đóng màn thì .task tự huỷ.
+    private func theoDoiSdtSai(_ sdt: String) async {
+        guard !sdt.isEmpty else { return }
+        while !Task.isCancelled {
+            let cau = await APIClient.shared.sdtKhongDung(sdt)
+            if Task.isCancelled { return }
+            if let cau {
+                focusedField = nil
+                error = cau
+                baoSdtSai = cau
+                return
+            }
+            try? await Task.sleep(nanoseconds: nhipHoiSdtGiay * 1_000_000_000)
+        }
     }
 
     /// Mở lại màn đăng nhập (kể cả sau khi app bị tắt) mà còn bước nhập mã dở → vào thẳng ô nhập mã. Mã đã nhập đúng từ trước thì
@@ -467,6 +505,7 @@ struct LoginView: View {
 
     private func sendOtp() async -> Bool {
         let result = await APIClient.shared.guiOtp(phone)
+        sdtChoMa = phone
         if !result.isSuccess {
             error = result.message ?? chu("Không gửi được mã xác thực.")
             return false
